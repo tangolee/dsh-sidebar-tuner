@@ -99,9 +99,16 @@ export class MiniElement {
   }
 
   dispatchEvent(event) {
+    // 事件对象有时来自 Node 的 Event（没有气泡概念），这里只按 type 派发
     const list = this._listeners.get(event.type) || [];
     for (const handler of list) handler.call(this, event);
     return true;
+  }
+
+  /** 真实 DOM 的 click()：合成一次 click 事件，供「点了原生按钮」这类断言使用。 */
+  click() {
+    const event = { type: 'click', target: this, currentTarget: this, preventDefault() {}, stopPropagation() {} };
+    return this.dispatchEvent(event);
   }
 
   matches(selector) {

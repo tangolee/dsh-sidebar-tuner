@@ -73,14 +73,14 @@ check('有 style 行（侧栏样式）', table.some((row) => row.kind === 'style
 check('有 tuner.css 的 link 行', table.some((row) => row.kind === 'html' && String(row.html).includes('/sidebar-tuner/tuner.css')));
 check('有 head 里的开关脚本', table.some((row) => row.kind === 'script' && row.placement === 'head'));
 check('有 canary 探针脚本', table.some((row) => row.kind === 'script' && String(row.text).includes("stage:'canary'")));
-check('面板脚本走外部路由', table.some((row) => row.kind === 'script-src' && row.src === '/sidebar-tuner/ui.js'), kinds.join(' / '));
-check('悬停脚本走外部路由', table.some((row) => row.kind === 'script-src' && row.src === '/sidebar-tuner/tip.js'));
-const uiRow = table.find((row) => row.kind === 'script-src' && row.src === '/sidebar-tuner/ui.js');
+check('面板脚本内联下发（不再有 script-src 路由）', !table.some((row) => row.kind === 'script-src'), kinds.join(' / '));
+const uiRow = table.find((row) => row.kind === 'script' && String(row.text).includes('__dstUI'));
 check('面板脚本挂在 body', Boolean(uiRow && uiRow.placement === 'body'));
+check('悬停脚本内联下发', table.some((row) => row.kind === 'script' && String(row.text).includes('__dstTip')));
 
 console.log('\n== 路由 ==');
-check('注册了 /sidebar-tuner/ui.js', routes.has('/sidebar-tuner/ui.js'));
-check('注册了 /sidebar-tuner/tip.js', routes.has('/sidebar-tuner/tip.js'));
+check('不再注册 /sidebar-tuner/ui.js（unlag 启动清单会把它判成缺插件）', !routes.has('/sidebar-tuner/ui.js'));
+check('不再注册 /sidebar-tuner/tip.js', !routes.has('/sidebar-tuner/tip.js'));
 check('注册了 /sidebar-tuner/state', routes.has('/sidebar-tuner/state'));
 check('注册了 /sidebar-tuner/probe', routes.has('/sidebar-tuner/probe'));
 check('注册了 /sidebar-tuner/tuner.css', routes.has('/sidebar-tuner/tuner.css'));
@@ -99,17 +99,17 @@ const serve = async (routePath, requestPatch) => {
   return captured;
 };
 
-console.log('\n== 路由返回的内容 ==');
-for (const [routePath, label] of [['/sidebar-tuner/ui.js', '面板脚本'], ['/sidebar-tuner/tip.js', '悬停脚本']]) {
-  const res = await serve(routePath);
-  check(`${label} 返回 200`, res.code === 200, String(res.code));
-  check(`${label} content-type 是 JS`, String(res.headers['content-type'] || '').includes('application/javascript'), res.headers['content-type']);
-  check(`${label} 内容非空`, res.body.length > 500, res.body.length + ' 字节');
-  // 真正跑一次能不能解析：用 new Function 做作用域解析
+console.log('\n== 内联脚本的可执行性（原先按路由校验的那套断言）==');
+for (const [marker, label] of [['__dstUI', '面板脚本'], ['__dstTip', '悬停脚本']]) {
+  const row = table.find((item) => item.kind === 'script' && String(item.text).includes(marker));
+  check(`${label} 存在`, Boolean(row));
+  if (!row) continue;
+  const text = String(row.text);
+  check(`${label} 内容非空`, text.length > 500, text.length + ' 字节');
   let parseOk = true;
-  try { new Function(res.body); } catch (error) { parseOk = false; check(`${label} 可被 JS 解析`, false, String(error.message).split('\n')[0]); }
+  try { new Function(text); } catch (error) { parseOk = false; check(`${label} 可被 JS 解析`, false, String(error.message).split('\n')[0]); }
   if (parseOk) check(`${label} 可被 JS 解析`, true);
-  check(`${label} 不含 </script`, !res.body.includes('</script'));
+  check(`${label} 不含 </script`, !text.includes('</script'));
 }
 
 console.log('\n== 本机字体清单 ==');
@@ -153,59 +153,11 @@ console.log('\n== 本机字体清单 ==');
   check('枚举期间事件循环未被卡住（最长停顿 < 120ms）', worstGap < 120, `最长停顿 ${worstGap}ms，请求耗时 ${elapsed}ms`);
 }
 
-console.log('\n== 宿主版本自报（rc.5 起前端不再给版本） ==');
+console.log('\n== 版本自报：已交给 __DSH_BOOT__，宿主不再开路由 ==');
 {
-  check('注册了 /sidebar-tuner/version', routes.has('/sidebar-tuner/version'));
-  const res = await serve('/sidebar-tuner/version');
-  check('版本路由返回 200', res.code === 200, String(res.code));
-  let data = null;
-  try { data = JSON.parse(res.body); } catch { /* 下面报 */ }
-  check('版本路由返回 JSON', Boolean(data));
-  if (data) {
-    // 纯 Node 下没有 resources\app.asar，空版本是正常结果；只要求两个字段自洽
-    const hasVersion = /^\d+\.\d+\.\d+/.test(String(data.version || ''));
-    check('ok 与 version 是否存在保持一致', data.ok === hasVersion, `ok=${data.ok} version=${data.version || '（空）'}`);
-  }
-
-  // 环境变量优先，用它验证「拿到版本后能正确回传」这条路径
-  const saved = process.env.DSH_VERSION;
-  process.env.DSH_VERSION = '0.2.2-rc.99-test';
-  const forced = await serve('/sidebar-tuner/version');
-  if (saved === undefined) delete process.env.DSH_VERSION; else process.env.DSH_VERSION = saved;
-  const forcedData = JSON.parse(forced.body || '{}');
-  check('环境变量指定的版本能被读出来', forcedData.version === '0.2.2-rc.99-test', String(forcedData.version));
-
-  const denied = await serve('/sidebar-tuner/version', { socket: { remoteAddress: '10.0.0.7' } });
-  check('非本机访问被拒', denied.code === 403, String(denied.code));
-}
-
-console.log('\n== 版本首选来源：clientModules 服务（与安装形态无关）==');
-{
-  // 普通用户是 asar-only 安装，任何按文件探测都可能落空；
-  // 宿主自己把版本发布到 clientModules.release，这条路径不依赖磁盘布局。
-  const routes2 = new Map();
-  const web2 = { register(route) { routes2.set(route.path, route.handler); return () => {}; } };
-  const ctx2 = {
-    on() {},
-    inject(names, cb) { if (names.includes('webServer')) cb(ctx2); },
-    get(name) {
-      if (name === 'webServer') return web2;
-      if (name === 'clientModules') return { release: { version: '0.2.2-rc.5' } };
-      return undefined;
-    },
-    effect(fn) { fn(); },
-    logger: { warn() {}, info() {} },
-  };
-  mod.apply(ctx2, {});
-  const handler = routes2.get('/sidebar-tuner/version');
-  check('服务存在时仍注册版本路由', Boolean(handler));
-  let body = '';
-  await handler({ method: 'GET', socket: { remoteAddress: '127.0.0.1' } }, {
-    writeHead() {},
-    end(chunk) { body = String(chunk || ''); },
-  });
-  const data2 = JSON.parse(body || '{}');
-  check('优先采用 clientModules.release.version', data2.version === '0.2.2-rc.5', String(data2.version));
+  check('没有 /sidebar-tuner/version（版本统一读启动载荷）', !routes.has('/sidebar-tuner/version'));
+  const routeList = [...routes.keys()].join(' / ');
+  check('路由表只剩样式/状态/字体/探针', routes.size === 4, routeList);
 }
 
 console.log('\n' + (failed === 0 ? '全部通过' : failed + ' 项未通过'));

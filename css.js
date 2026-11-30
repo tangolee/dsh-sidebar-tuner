@@ -23,33 +23,20 @@ export const DEFAULTS = Object.freeze({
   railTooltips: true,
   // 图标列入口用哪一枚图标：palette / sliders / swatch / brush（都来自 Lucide）
   railIcon: 'sliders',
-  // 内容区（对话）字体。空 / 0 表示跟随 DSH 自己的「设置 → 外观」。
-  contentFont: '',
-  contentFontZh: '',
-  contentFontEn: '',
-  contentFontFallbacks: ['system-ui', 'sans-serif'],
-  contentFontSize: 0,
+  // 对话正文行高倍数。字体、代码字体、字号都已由 DSH 原生「设置 → 通用 → 字体」
+  // 负责（text/code/terminal 三个角色各有一族一字号），这里不再重复接管。
   contentLineHeight: 0,
-  // 内容区的等宽字体（代码块 / 行内代码）。空 = 跟随 DSH 的代码字体设置。
-  contentCodeFont: '',
-  contentCodeFontSize: 0,
   // ── 0.3.0 新增：字距 / 字重 / OpenType 特性（侧栏与对话共用一套取值）──
   // letterSpacing 单位 em，0 = 不改；fontWeight 0 = 不改（用 DSH 自己的字重）
   letterSpacing: 0,
   fontWeight: 0,
   // 支持的 OpenType 特性：calt / case / tnum / ss01 / cv11
   fontFeatures: [],
-  // ── 0.3.0 新增：终端（xterm）──────
-  // 终端字体族：空 = 跟随代码字体；只作用于终端容器，不动全局 --ds-font-family-code
-  terminalFontFamily: '',
-  // 终端字号 px，0 = 关闭（xterm 内部硬编码 13，改动有度量错位风险，默认关）
-  terminalFontSize: 0,
-  // 终端字距 px（xterm 的 letterSpacing 选项，同样只在创建时读）
+  // ── 终端：字体族与字号归原生设置，这里只留原生没有的两项 ──
+  // 终端字距 px（原生没有对应设置项）
   terminalLetterSpacing: 0,
   // 终端连字（font-feature-settings: calt/liga）
   terminalLigatures: false,
-  // 跟随代码字体：勾上时忽略 terminalFontFamily
-  terminalFollowCode: true,
   // 不跟字体/行高/缩放走的区域。默认是侧栏底部的动作槽：
   // 计费卡片按自己的像素排版，跟着放大缩小只会挤成一团。
   fontExclude: ['[data-slot="sidebar.footer.action"]'],
@@ -414,36 +401,11 @@ ${win} [class*="_panelEntry"]{
 }`);
   rules.push(`html[data-dst-tip] #dst-tip[data-show]{display:block !important}`);
 
-  // ── 9. 内容区（对话）字体 ─────────────────────────────────────────
-  // DSH 把内容字号拆成一串派生变量（size / delta / secondary），而且都在
-  // :root 上就算完了；所以在内容列上覆盖时必须四件套一起给，否则字变大了
-  // 行高还按 14px 的 delta 算，行会挤在一起。
-  // 0 表示「跟随 DSH」，所以先按 0 兜住再判断，不要一上来就夹到区间下限
-  const contentSizeRaw = num(c.contentFontSize, 0, 0, 28);
-  const contentSize = contentSizeRaw > 0 ? num(contentSizeRaw, 14, 10, 28) : 0;
-  if (contentSize > 0) {
-    rules.push(`${CENTER}{
-  --dst-content-size:${contentSize}px;
-  --dsh-content-font-size:var(--dst-content-size);
-  --dsh-content-font-delta:calc(var(--dst-content-size) - 14px);
-  --dsh-content-font-size-secondary:min(calc(var(--dst-content-size) - 1px), max(13px, calc(var(--dst-content-size) - 2px)));
-  --dsh-content-font-delta-secondary:calc(var(--dsh-content-font-size-secondary) - 13px);
-}`);
-  }
-
-  const contentStack = buildStack({
-    fontFamily: c.contentFont,
-    fontFamilyZh: c.contentFontZh,
-    fontFamilyEn: c.contentFontEn,
-    fontFallbacks: c.contentFontFallbacks,
-  });
-  if (contentStack) {
-    // 代码块、行内代码、终端、输入框保留各自的等宽字体
-    const skipCode = ':not(pre):not(pre *):not(code):not(kbd):not(samp):not(textarea)';
-    rules.push(`${CENTER}${skipCode}, ${CENTER} *${skipCode}{font-family:${contentStack} !important}`);
-    rules.push(`${CENTER}{--dsw-font-family:${contentStack} !important}`);
-  }
-
+  // ── 9. 内容区（对话）行高 ─────────────────────────────────────────
+  // 字体族、字号、代码字体、代码字号都归 DSH 原生「设置 → 通用 → 字体」管：
+  // 原生已经把 --dsh-content-font-size / --dsh-font-family-code 这些变量写到
+  // body 上并带一整套派生量，这里再写一遍只会和设置面板互相覆盖，所以只保留
+  // 原生没有的那一项——正文行高。
   const contentLhRaw = num(c.contentLineHeight, 0, 0, 2.4);
   const contentLh = contentLhRaw > 0 ? num(contentLhRaw, 1.5, 1.1, 2.4) : 0;
   if (contentLh > 0) {
@@ -453,48 +415,13 @@ ${win} [class*="_panelEntry"]{
     rules.push(`${blocks}{line-height:${contentLh} !important}`);
   }
 
-  // 代码：DSH 用 --ds-font-family-code（注意是 ds 不是 dsh）和 --dsh-code-font-size，
-  // 两者同样在 :root 就解析成了具体值，所以既要给变量，也要直接落到 pre/code 上。
-  const rawCodeFont = String(c.contentCodeFont || '').trim();
-  const codeStack = rawCodeFont
-    ? (rawCodeFont.includes(',')
-      ? rawCodeFont
-      : buildStack({ fontFamilyZh: rawCodeFont, fontFallbacks: ['ui-monospace', 'monospace'] }))
-    : '';
-  if (codeStack) {
-    rules.push(`${CENTER}{--dsh-font-family-code:${codeStack} !important; --ds-font-family-code:${codeStack} !important}`);
-    rules.push(`${CENTER} pre, ${CENTER} pre *, ${CENTER} code, ${CENTER} code *, ${CENTER} kbd, ${CENTER} samp{
-  font-family:${codeStack} !important;
-}`);
-  }
+  // 代码块的字体与字号同样由原生负责（「代码字体 / 代码字号」），这里不接管。
 
-  const codeSizeRaw = num(c.contentCodeFontSize, 0, 0, 20);
-  const codeSize = codeSizeRaw > 0 ? num(codeSizeRaw, 11, 10, 20) : 0;
-  if (codeSize > 0) {
-    rules.push(`${CENTER}{
-  --dsh-code-font-size:${codeSize}px;
-  --dsh-code-font-delta:calc(${codeSize}px - 11px);
-}`);
-    rules.push(`${CENTER} pre, ${CENTER} pre *, ${CENTER} code, ${CENTER} kbd, ${CENTER} samp{
-  font-size:${codeSize}px !important;
-}`);
-  }
-
-
-  // ── 10. 终端（xterm）字体 ──────────────────────────────────────────
-  // better-sidebar 的 xterm 只在创建时读一次「容器的计算样式」：
-  //   new Terminal({ fontFamily: getComputedStyle(node).fontFamily, fontSize: 13 })
-  // 所以这里只影响终端容器，不碰全局 --ds-font-family-code（那会连带改代码块）。
-  // 约束：已打开的终端不会重读，必须关掉该标签重新打开才生效。
-  const termFont = c.terminalFollowCode === false ? quoteFamily(c.terminalFontFamily) : '';
-  if (termFont && !GENERIC.has(termFont.replace(/"/g, '').toLowerCase())) {
-    rules.push(`:root{--dst-terminal-font:${termFont}}`);
-    rules.push(`div:has(> .xterm){font-family:var(--dst-terminal-font) !important}`);
-    rules.push(`div:has(> .xterm) .xterm{font-family:var(--dst-terminal-font) !important}`);
-  }
-  // 以下三项都是「实验性」：xterm 内部尺寸缓存创建时就算好了，改了会有错位风险。
-  const termSize = num(c.terminalFontSize, 0, 0, 20);
-  if (termSize > 0) rules.push(`.xterm{font-size:${termSize}px !important}`);
+  // ── 10. 终端（xterm）字距与连字 ─────────────────────────────────────
+  // 终端字体族与字号由原生「设置 → 通用 → 字体 → 终端字体 / 终端字号」管，
+  // 原生改完会把值写进 xterm.options 再按新单元格尺寸重排，这里不重复接管。
+  // 剩下两项原生没有：字距（只影响绘制，xterm 的列宽仍按字体的默认度量算，
+  // 开大了会有轻微错位，所以是实验项）与连字。
   const termTracking = num(c.terminalLetterSpacing, 0, 0, 4);
   if (termTracking > 0) rules.push(`.xterm .xterm-rows{letter-spacing:${termTracking}px !important}`);
   if (c.terminalLigatures === true) {

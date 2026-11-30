@@ -1,10 +1,28 @@
 # dsh-sidebar-tuner
 
-给 DSH 桌面端换字体、调排版的小插件。侧栏和对话区都能改，改完立即可见，设置存在本机。
+给 DSH 桌面端重排侧栏的小插件：并排双栏、图标列、侧栏字号与行距、字距与字形。字体族和字号本身交给 DSH 自带的设置，这个插件只管它没有的那部分。
 
 ![dsh-sidebar-tuner：给 DSH 的侧栏换一种排法](https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/hero-1280x640.png)
 
-DSH 自带的「设置 → 外观 → 字号」只管对话内容区，左侧栏的字号、行距是写死的，一直调不动。这个插件把两边一起接管了。
+## 和 DSH 自带设置怎么分工
+
+DSH 自己有「设置 → 通用 → 更多字体设置」，正文字体、字号大小、代码字体、代码字号、终端字体、终端字号都在那儿，连侧栏也一起跟着变。从 0.4.0 起这个插件不再重复摆一套：
+
+| 想让 DSH 变成什么样 | 去哪儿改 |
+|---|---|
+| 界面与会话正文的字形 | DSH 设置 → 通用 → 正文字体 |
+| 会话字号 / 代码字号 / 终端字号 | DSH 设置 → 通用 → 字号大小、更多字体设置 |
+| 终端用什么等宽字体 | DSH 设置 → 通用 → 终端字体 |
+| **侧栏字号、行高、行距、整列缩放** | 本插件 → 侧栏排版 |
+| **中英文字体分开挑，按顺序回退** | 本插件 → 侧栏字体 |
+| **图标列 + 会话列并排、折叠后保留图标栏** | 本插件 → 侧栏布局 |
+| **字距、字重、等宽数字等 OpenType 特性** | 本插件 → 字距与字形 |
+| **对话正文行高** | 本插件 → 对话区 |
+| **终端字距与连字** | 本插件 → 终端 |
+
+插件面板里「对话区」和「终端」两页各有一个「打开 DSH 设置」按钮，点了直接弹出 DSH 自己的设置面板，不用在两个地方各调一遍。
+
+![设置面板](https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/panel.png)
 
 ## 能改什么
 
@@ -12,13 +30,11 @@ DSH 自带的「设置 → 外观 → 字号」只管对话内容区，左侧栏
 |---|---|
 | 侧栏字太小、太挤 | 侧栏字号、行高、行距、整列缩放 |
 | 中文和西文想用不同字体 | 中文字体 / 西文字体分开选，还能排回退顺序 |
-| 字体列表里找不到自己想要的那款 | 字体选择器直接搜整台电脑的字体 |
+| 字体列表里找不到自己想要的那款 | 字体选择器直接搜整台电脑的字体，并标出本机装没装 |
 | 侧栏太长，一屏放不下几个工作区 | 排成「图标列 + 会话列」两栏，折叠时只留图标栏 |
-| 对话区想用自己的正文字体 | 对话区字体、字号、行高、代码字体单独设 |
-| 终端字太小/不清晰 | 终端字体、字号、连字（实验项） |
 | 数字挤在一起、看不出区别 | 字距、字重、`tnum` 等 OpenType 特性 |
-
-![设置面板](https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/panel.png)
+| 对话正文行距偏紧 | 对话区行高（DSH 没有这一项） |
+| 终端里的箭头想连起来 | 终端连字、字距（实验项） |
 
 ## 安装
 
@@ -33,7 +49,7 @@ https://github.com/tangolee/dsh-sidebar-tuner
 这个链接装的是仓库最新提交。想要固定下来的版本，用 Release 里打好的包：
 
 ```
-https://github.com/tangolee/dsh-sidebar-tuner/releases/download/v0.3.2/dsh-sidebar-tuner.tgz
+https://github.com/tangolee/dsh-sidebar-tuner/releases/download/v0.4.0-beta.1/dsh-sidebar-tuner.tgz
 ```
 
 命令行等价写法（桌面端的 profile 由应用独占管理，命令行只对 `web` / headless 有效）：
@@ -48,21 +64,22 @@ dsh plugin --profile web add https://github.com/tangolee/dsh-sidebar-tuner
 dsh plugin --profile web add dsh-sidebar-tuner
 ```
 
-> npm 上刚发布的版本会被 profile 的供应链延迟（`minimumReleaseAge`）挡回上一个，装不到就显式写版本号：`dsh-sidebar-tuner@0.3.2`。
+> npm 上刚发布的版本会被 profile 的供应链延迟（`minimumReleaseAge`）挡回上一个，装不到就显式写版本号：`dsh-sidebar-tuner@0.4.0-beta.1`。
 
 上面这些装法都会自己把插件登记进 `dsh.profile.bundles`，不用手改配置文件。唯一的例外是自己改代码：`corepack pnpm@11 add "dsh-sidebar-tuner@link:<你的源码目录>"` 之后，得在 profile 的 `dsh.profile.bundles` 里手动加一行 `"dsh-sidebar-tuner"`。
+
 ## 怎么用
 
 侧栏图标列里有个画笔图标（可以在设置里换成滑杆、色卡或调色板），点它打开面板。左边一列是分类，右边是这一类的设置项，不再需要一路往下滚：
 
 ```
 侧栏字体 · 侧栏排版 · 侧栏布局 · 入口图标
-对话区字体 · 字距与字形 · 终端 · 高级
+对话区 · 字距与字形 · 终端 · 高级
 ```
 
-左栏底部一直显示当前生效的中文、西文、字号和终端字体，不用切来切去确认。面板会记住你上次停在哪个分类。
+左栏底部一直显示当前生效的中文、西文、字号和终端状态，不用切来切去确认。面板会记住你上次停在哪个分类。
 
-- **开关类**（并排布局、折叠行为、悬停名称等）点一下立即生效
+- **开关类**（并排布局、折叠行为等）点一下立即生效
 - **数字类**（字号、行高、行距等）改完点「应用并保存」
 - 想全部回到初始状态点「恢复默认」
 - 面板底部的「应用并保存」会写进本机的 `override.json`，下次打开还在
@@ -86,9 +103,11 @@ dsh plugin --profile web add dsh-sidebar-tuner
 - 右边的 ✓ 表示本机装了，`?` 表示没检测到，选了会退回下一个字体
 - `Esc` 关掉，`Enter` 直接选第一个匹配项
 
+侧栏这两个字体字段写在 DSH「正文字体」之上：两个都留空就是完全跟随 DSH 自己的设置。
+
 ### 关于终端
 
-终端的字体是在终端标签创建时读一次的，所以**改完字体要关掉那个终端标签再重开**才会变。字号和字距默认是关的——xterm 内部按 13px 固定排版，强行改会有光标错位风险，需要时再开。
+终端字体和字号在 DSH 设置里改，改完已打开的标签会跟着重排，不用关掉重开。插件这一页只剩 DSH 没有的两项：字距与连字。字距只影响绘制、不影响 xterm 的列宽计算，开大了会有轻微错位，默认关着。
 
 ## 常见问题
 
@@ -96,11 +115,18 @@ dsh plugin --profile web add dsh-sidebar-tuner
 |---|---|
 | 装完没反应 | 没完全退出 DSH。托盘图标右键退出，再打开 |
 | 数字改了没变化 | 数字项要点「应用并保存」，开关类才是即时生效 |
+| 找不到对话区字号 / 代码字体 | 这些归 DSH 自己的设置管了，见上面「和 DSH 自带设置怎么分工」 |
 | 选了字体没变 | 选择器里标 `?` 的表示本机没装，会退回下一个字体 |
 | 折叠后没有会话列表 | 折叠就是全部收起。两栏布局要在展开状态用 |
 | 侧栏底部的计费卡没跟着缩放 | 故意的。计费卡按自己的像素排版，跟着缩放会挤成一团，可以在「高级」里调整这个名单 |
 | `dsh plugin add` 装不上 | 桌面端的 profile 由 Electron 独占，命令行会被拒绝，按上面的 `pnpm add` 装 |
 | 改了 `cordis.patch.yml` 要重启吗 | 要。面板里改设置不用重启 |
+| 装了 dsh-unlag，还要重启 DSH 吗 | 不用。按它的刷新按钮换插件代码即可；本插件的样式 3 秒内自己跟上。面板里有「应用并保存」以外的改动，先存一次再按刷新 |
+| 装了主题插件，原生「正文字体」不生效 | 主题插件（如 dsh-theme）选了字体就会把字体变量内联写到 body，盖过 DSH 自己的设置。想把字体交回原生，先把主题插件的字体调回默认；本插件面板会提示这件事 |
+
+## 从 0.3.x 升级
+
+0.4.0 把和 DSH 自带设置重复的几项交回去了：对话区字体与字号、代码字体与字号、终端字体与字号。原来在插件里调过这些的，去 DSH 设置 → 通用里重新设一遍即可；`override.json` 里残留的旧字段会被忽略，不影响使用。
 
 ## 兼容性
 
@@ -112,7 +138,7 @@ DSH 桌面端 0.2.x，声明 `engines.dsh: >=0.2.0-rc.1 <0.3.0-0`，实测 0.2.2
 
 - 完整配置项与注释示例：[examples/cordis.patch.example.yml](examples/cordis.patch.example.yml)
 - 每个版本改了什么：[Releases](https://github.com/tangolee/dsh-sidebar-tuner/releases)
-- 老版本：[0.2.x](https://github.com/tangolee/dsh-sidebar-tuner/tree/v0.2.3)
+- 老版本：[0.3.x](https://github.com/tangolee/dsh-sidebar-tuner/tree/v0.3.7)
 
 ## 许可
 

@@ -4,27 +4,27 @@
 #      或只贴 `insert:` 部分（已有 bundle 补丁的话，bundle 已经帮你插了这一行）。
 #
 # 优先级：设置面板写入的 override.json > 这里的 config
+#
+# 字体族、字号、代码字体、终端字体这些 DSH 自带（设置 → 通用 → 更多字体设置），
+# 这里不放对应字段；下面只列原生没有、由本插件负责的项。
 
 - insert:
     - id: sidebar-tuner
       name: dsh-sidebar-tuner
       config:
-        # ── 字体：中文 / 英文 / 回退（三段式）─────────────────────
-        # 原始字体栈，非空时压过下面三项（想手写完整栈才用）
+        # ── 侧栏字体：中文 / 英文 / 回退（三段式）─────────────────
+        # 写在原生「正文字体」之上：留空 = 完全跟随原生设置
         fontFamily: ''
-        # 中文字体名，留空表示不指定
         fontFamilyZh: 'HarmonyOS Sans SC'
-        # 英文字体名，留空表示不指定
         fontFamilyEn: 'Inter'
-        # 回退项，按顺序追加到栈尾；generic 不会加引号
         fontFallbacks:
           - system-ui
           - sans-serif
         # 生成结果示例：
         #   font-family: "HarmonyOS Sans SC", "Inter", system-ui, sans-serif;
 
-        # ── 字号与行距 ──────────────────────────────────────────
-        # 扁平字号 px，0 = 关闭（会抹平层级）
+        # ── 侧栏字号与行距 ──────────────────────────────────────
+        # 扁平字号 px，0 = 关闭（会抹平层级；注意这不是对话区字号）
         fontSize: 0
         # 整列等比缩放，1 = 关闭（保留层级）
         fontScale: 1
@@ -32,31 +32,29 @@
         lineHeight: 1.55
         # 行距 px，0 = 关闭
         rowGap: 2
+
         # ── 内容区（对话）───────────────────────────────────────
-        # 只作用于对话区，侧栏不受影响；留空 = 跟随 DSH「设置 → 外观」的文字字体
-        contentFontZh: ''
-        contentFontEn: ''
-        contentFontFallbacks:
-          - system-ui
-          - sans-serif
-        # 正文/对话字号 px，0 = 跟随 DSH 设置（DSH 允许 10–22）
-        contentFontSize: 0
-        # 正文行高倍数，0 = 用 DSH 自己的换算
+        # 字体与字号归原生设置，插件只补原生没有的正文字高
         contentLineHeight: 0
-        # 对话区代码的等宽字体，留空 = 跟随 DSH 代码字体
-        contentCodeFont: ''
-        # 对话区代码字号 px，0 = 跟随 DSH（DSH 允许 10–16）
-        contentCodeFontSize: 0
 
         # 不跟字体/行高/整列缩放的区域（选择器列表，逗号或 YAML 列表写法都行）
         # 留空 = 整个侧栏都跟着变；默认排除侧栏底部动作槽里的计费卡片
         fontExclude:
           - '[data-slot="sidebar.footer.action"]'
 
+        # ── 字距与字形（原生没有）───────────────────────────────
+        letterSpacing: 0
+        fontWeight: 0
+        fontFeatures: []
+
+        # ── 终端：字体与字号归原生，这里只剩字距与连字 ───────────
+        terminalLetterSpacing: 0
+        terminalLigatures: false
+
         # ── 布局 ────────────────────────────────────────────────
         # 图标列 + 会话列并排（展开态生效）
         compactLayout: true
-        # 鼠标停在图标上浮出该图标的名称（图标列只留图标时用）
+        # 并排布局下鼠标停在图标上浮出名称（折叠态由 DSH 自带提示负责）
         railTooltips: true
         # 折叠侧栏时保留图标栏
         collapsedRail: true
@@ -72,4 +70,3 @@
         settingsUi: true
         # 把侧栏真实 DOM 结构回传到 ~/.dsh/sidebar-tuner/probe.jsonl（排查用，平时关）
         debugDump: false
-

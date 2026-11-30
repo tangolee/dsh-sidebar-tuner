@@ -18,3 +18,4 @@ Thumbs.db
 # 编辑器
 .vscode/
 .idea/
+docs/AUDIT-*.md

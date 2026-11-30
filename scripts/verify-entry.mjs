@@ -164,11 +164,15 @@ console.log('\n== 场景 4：打开面板 → 点「应用并保存」==');
     const body = posted.length ? posted[posted.length - 1].body : null;
     if (body) {
       const expected = ['fontFamilyZh', 'fontFamilyEn', 'fontFallbacks', 'fontSize', 'letterSpacing', 'fontWeight', 'fontFeatures',
-        'terminalFollowCode', 'terminalFontFamily', 'terminalFontSize', 'terminalLigatures',
+        'terminalLetterSpacing', 'terminalLigatures', 'contentLineHeight',
         'compactLayout', 'collapsedRail', 'pushContent', 'railTooltips',
-        'railWidth', 'panelWidth', 'fontExclude', 'railIcon', 'contentFontSize', 'contentCodeFont'];
+        'railWidth', 'panelWidth', 'fontExclude', 'railIcon'];
       const missing = expected.filter((key) => !(key in body));
       check('提交内容含全部关键字段', missing.length === 0, missing.length ? missing.join(', ') : expected.length + ' 项');
+      // 字体族/字号/代码字号/终端字体字号归原生设置，插件不该再把它们写回配置
+      const nativeOwned = ['contentFontSize', 'contentCodeFont', 'contentCodeFontSize', 'terminalFontFamily', 'terminalFontSize', 'terminalFollowCode'];
+      const leaked = nativeOwned.filter((key) => key in body);
+      check('不再提交原生负责的字段', leaked.length === 0, leaked.join(', '));
       const badValues = Object.entries(body).filter(([, value]) => value === undefined || (typeof value === 'number' && Number.isNaN(value)));
       check('没有 undefined / NaN', badValues.length === 0, badValues.map(([k]) => k).join(', '));
     }
@@ -193,7 +197,7 @@ console.log('\n== 场景 5：字体选择器（搜索 + 选中）==');
     await tick(1);
     totalPickers += harness.body.querySelectorAll('[data-dst-font-picker]').length;
   }
-  check('逐域累计出现六个选择器', totalPickers === 6, totalPickers + ' 个');
+  check('逐域累计出现两个选择器（只剩侧栏中/西文）', totalPickers === 2, totalPickers + ' 个');
   navButtons[0] && navButtons[0].dispatchEvent(new Event('click'));
   await tick(1);
 
@@ -383,6 +387,8 @@ console.log('\n== 场景 8：键盘导航与字体重扫 ==');
 console.log('\n== 场景 9：适配声明跟随宿主版本 ==');
 {
   const harness = createHarness();
+  // 版本只读启动载荷（rc.5 的 __DSH_BOOT__.release.version），不再由宿主路由自报
+  harness.sandbox.window.__DSH_BOOT__ = { release: { version: '0.2.2-rc.5', commit: 'abc1234' } };
   buildSidebar(harness.body);
   runScript(script, harness.sandbox);
   const tick = async (times = 6) => { for (let i = 0; i < times; i += 1) await new Promise((resolve) => setImmediate(resolve)); };
@@ -397,7 +403,7 @@ console.log('\n== 场景 9：适配声明跟随宿主版本 ==');
   check('显示检测到的宿主版本', panelText.includes('检测到 DSH 0.2.2-rc.5'), panelText.slice(0, 90));
   check('措辞是「检测到」而不是「测到」', panelText.includes('（检测到 DSH') && !panelText.includes('（测到'));
   check('不再残留 rc.3', !panelText.includes('rc.3'));
-  check('请求过 /sidebar-tuner/version', harness.requests.some((req) => String(req.url).includes('/sidebar-tuner/version')));
+  check('不再请求宿主的版本路由（版本只读启动载荷）', !harness.requests.some((req) => String(req.url).includes('/sidebar-tuner/version')));
 }
 
 console.log('\n== 场景 10：搜索框占位按 DOM 实际情况决定（rc.5 左栏已无搜索框）==');
@@ -442,7 +448,52 @@ console.log('\n== 场景 11：前端优先读 boot.release.version（rc.5 的载
 
   const panelText = String((harness.body.querySelector('[data-dst-panel]') || {}).textContent || '');
   check('读到 boot.release.version', panelText.includes('检测到 DSH 0.2.2-rc.9-test'), panelText.slice(0, 90));
-  check('有 boot 版本时不再打宿主路由', !harness.requests.some((req) => String(req.url).includes('/sidebar-tuner/version')));
+  check('全程不请求宿主的版本路由', !harness.requests.some((req) => String(req.url).includes('/sidebar-tuner/version')));
+}
+
+console.log('\n== 场景 12：字体/字号不再自摆控件，入口直达原生设置 ==');
+{
+  const harness = createHarness();
+  buildSidebar(harness.body);
+  // 原生设置入口：侧栏底部 sidebar.settings 里的触发按钮
+  const settingsSlot = new MiniElement('div');
+  settingsSlot.setAttribute('data-slot', 'sidebar.settings');
+  const nativeTrigger = new MiniElement('button');
+  nativeTrigger.setAttribute('aria-haspopup', 'dialog');
+  nativeTrigger.setAttribute('aria-label', '设置');
+  let nativeClicks = 0;
+  nativeTrigger.addEventListener('click', () => { nativeClicks += 1; });
+  settingsSlot.appendChild(nativeTrigger);
+  harness.body.appendChild(settingsSlot);
+
+  runScript(script, harness.sandbox);
+  const tick = async (times = 6) => { for (let i = 0; i < times; i += 1) await new Promise((resolve) => setImmediate(resolve)); };
+  await tick();
+
+  const railEntry = harness.document.getElementById('dst-rail-entry');
+  if (railEntry) railEntry.dispatchEvent(new Event('click'));
+  await tick(4);
+
+  const panel = harness.body.querySelector('[data-dst-panel]');
+  const nav = panel ? panel.querySelector('[data-dst-nav]') : null;
+  const navButtons = nav ? nav.querySelectorAll('button') : [];
+  const contentBtn = navButtons.find((button) => String(button.textContent || '').includes('对话区'));
+  check('左栏有「对话区」域', Boolean(contentBtn));
+  if (contentBtn) contentBtn.dispatchEvent(new Event('click'));
+  await tick(2);
+
+  const contentBox = panel ? panel.querySelector('[data-dst-content]') : null;
+  const buttons = contentBox ? contentBox.querySelectorAll('button') : [];
+  const openers = buttons.filter((button) => String(button.textContent || '').trim() === '打开 DSH 设置');
+  check('对话区里有直达原生设置的按钮', openers.length === 1, openers.length + ' 个');
+
+  if (openers[0]) openers[0].dispatchEvent(new Event('click'));
+  await tick(2);
+  check('点按钮触发的是原生设置入口', nativeClicks === 1, String(nativeClicks));
+
+  const panelText = String((panel || {}).textContent || '');
+  check('对话区不再出现字号输入框文案', !panelText.includes('字号 px（0=跟随）'));
+  check('说明里点名了原生设置路径', panelText.includes('设置 → 通用'));
 }
 
 console.log('\n' + (failed === 0 ? '全部通过' : failed + ' 项未通过'));

@@ -67,6 +67,16 @@ console.log('\n== 宿主下发文本（关键：不是源码原文）==');
   }
   if (inlineOk) check('内联脚本可解析', true, payload.inlineScripts.length + ' 段');
   check('开关脚本含 canary 探针', payload.inlineScripts.some((text) => text.includes("stage:'canary'")));
+  // 重复原生设置的那几个控件必须真的从面板里消失，只留直达原生设置的入口
+  const droppedControls = ['终端字号 px', '代码字号 px', '跟随代码字体', '字号 px（0=跟随）'];
+  const leftControls = droppedControls.filter((text) => payload.uiScript.includes(text));
+  check('面板不再摆重复原生的控件', leftControls.length === 0, leftControls.join(', '));
+  const pickers = (payload.uiScript.match(/buildFontPicker\(/g) || []).length;
+  check('字体选择器只剩侧栏两处', pickers === 2, String(pickers));
+  check('面板有直达原生设置的入口', payload.uiScript.includes('打开 DSH 设置'));
+  check('入口点的是原生设置按钮', payload.uiScript.includes('aria-haspopup'));
+  // 折叠态由原生 Tooltip 负责，自绘气泡只在并排布局里出现
+  check('悬停气泡让位给原生折叠提示', payload.tipScript.includes('data-dst-rail'));
 }
 
 try {
@@ -76,14 +86,24 @@ try {
   check('默认配置可生成 CSS', css.buildCss({ ...css.DEFAULTS }).length > 100);
   check('默认配置不产生字距规则', !/letter-spacing:\s*-/.test(css.buildCss({ ...css.DEFAULTS })));
   check('字距可生成', /letter-spacing:-0\.011em/.test(css.buildCss({ ...css.DEFAULTS, letterSpacing: -0.011 })));
-  check('终端字体可生成', /--dst-terminal-font/.test(css.buildCss({ ...css.DEFAULTS, terminalFollowCode: false, terminalFontFamily: 'Maple Mono NF CN' })));
-  check('终端跟随代码字体时不覆盖', !/--dst-terminal-font/.test(css.buildCss({ ...css.DEFAULTS, terminalFollowCode: true, terminalFontFamily: 'X' })));
-  const newKeys = ['letterSpacing', 'fontWeight', 'fontFeatures', 'terminalFollowCode', 'terminalFontFamily', 'terminalFontSize', 'terminalLetterSpacing', 'terminalLigatures'];
+  const cssText = css.buildCss({ ...css.DEFAULTS, contentLineHeight: 1.6, contentFontSize: 18, contentCodeFont: 'X', terminalFontSize: 16, terminalFontFamily: 'Y' });
+  // 字体族/字号/代码字号/终端字体字号归原生设置：插件不再写这些变量
+  const nativeVars = ['--dsh-content-font-size', '--dsh-code-font-size', '--dsh-font-family-code', '--dsw-font-family:', '--dst-terminal-font'];
+  const leaked = nativeVars.filter((name) => cssText.includes(name));
+  check('不覆盖原生的字体/字号变量', leaked.length === 0, leaked.join(', '));
+  check('不再用 CSS 改终端字号', !/\.xterm\{font-size/.test(cssText));
+  check('正文行高仍然生效', /line-height:1\.6 !important/.test(cssText));
+  const newKeys = ['letterSpacing', 'fontWeight', 'fontFeatures', 'terminalLetterSpacing', 'terminalLigatures', 'contentLineHeight'];
   const missing = newKeys.filter((key) => !keys.includes(key));
-  check('DEFAULTS 含 0.3.0 新增键', missing.length === 0, missing.join(', '));
+  check('DEFAULTS 含保留键', missing.length === 0, missing.join(', '));
+  const gone = ['contentFont', 'contentFontSize', 'contentCodeFont', 'contentCodeFontSize', 'terminalFontFamily', 'terminalFontSize', 'terminalFollowCode'];
+  const stale = gone.filter((key) => keys.includes(key));
+  check('DEFAULTS 已移除重复原生设置的键', stale.length === 0, stale.join(', '));
   const yaml = fs.readFileSync(path.join(root, 'cordis.patch.yml'), 'utf8');
   const yamlMissing = newKeys.filter((key) => !yaml.includes(key + ':'));
-  check('cordis.patch.yml 含新增键', yamlMissing.length === 0, yamlMissing.join(', '));
+  check('cordis.patch.yml 含保留键', yamlMissing.length === 0, yamlMissing.join(', '));
+  const yamlStale = gone.filter((key) => yaml.includes(key + ':'));
+  check('cordis.patch.yml 不含已移除的键', yamlStale.length === 0, yamlStale.join(', '));
 } catch (error) {
   check('css.js 检查', false, error.message);
 }
