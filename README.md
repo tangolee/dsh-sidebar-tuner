@@ -47,7 +47,7 @@ https://github.com/tangolee/dsh-sidebar-tuner
 这个链接装的是仓库最新提交。想要固定下来的版本，用 Release 里打好的包：
 
 ```
-https://github.com/tangolee/dsh-sidebar-tuner/releases/download/v0.4.0-beta.4/dsh-sidebar-tuner.tgz
+https://github.com/tangolee/dsh-sidebar-tuner/releases/download/v0.4.0/dsh-sidebar-tuner.tgz
 ```
 
 命令行等价写法（桌面端的 profile 由应用独占管理，命令行只对 `web` / headless 有效）：
