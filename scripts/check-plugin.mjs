@@ -96,7 +96,9 @@ try {
   const newKeys = ['letterSpacing', 'fontWeight', 'fontFeatures', 'terminalLetterSpacing', 'terminalLigatures', 'contentLineHeight'];
   const missing = newKeys.filter((key) => !keys.includes(key));
   check('DEFAULTS 含保留键', missing.length === 0, missing.join(', '));
-  const gone = ['contentFont', 'contentFontSize', 'contentCodeFont', 'contentCodeFontSize', 'terminalFontFamily', 'terminalFontSize', 'terminalFollowCode'];
+  const gone = ['contentFont', 'contentFontSize', 'contentCodeFont', 'contentCodeFontSize', 'terminalFontFamily', 'terminalFontSize', 'terminalFollowCode',
+    // 0.4.0-beta.1 起精简掉的冗余项：扁平字号与整列缩放重复；图标样式/推挤/悬停开关全是派生
+    'fontSize', 'railIcon', 'pushContent', 'railTooltips'];
   const stale = gone.filter((key) => keys.includes(key));
   check('DEFAULTS 已移除重复原生设置的键', stale.length === 0, stale.join(', '));
   const yaml = fs.readFileSync(path.join(root, 'cordis.patch.yml'), 'utf8');

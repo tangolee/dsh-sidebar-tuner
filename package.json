@@ -1,6 +1,6 @@
 {
   "name": "dsh-sidebar-tuner",
-  "version": "0.4.0-beta.1",
+  "version": "0.4.0-beta.2",
   "description": "DSH 桌面端侧栏排版与布局：图标列+会话列并排、折叠保留图标栏、侧栏字号行高行距、中英分栈字体与回退、字距字重 OpenType、正文行高、终端字距连字，配可视化设置面板。字体族与字号交给 DSH 自带设置，插件不重复一份，并提供直达原生设置的入口。 | Sidebar typography and layout for the DSH desktop app: two-column rail layout, collapsible rail, sidebar size/leading, per-language font stacks, tracking/weight/OpenType, content line-height, terminal spacing. Native DSH settings own font families and sizes; the panel links straight to them instead of duplicating.",
   "type": "module",
   "main": "index.js",

@@ -96,7 +96,7 @@ console.log('== 场景 1：正常侧栏（有「更多」锚点）==');
     check('面板挂到了 body', Boolean(panel));
     const mounted = harness.reports.find((item) => item.stage === 'panel-mounted');
     check('上报了 panel-mounted', Boolean(mounted));
-    check('八个域都注册了', Boolean(mounted && mounted.sections && mounted.sections.length === 8),
+    check('七个域都注册了', Boolean(mounted && mounted.sections && mounted.sections.length === 7),
       mounted && mounted.sections ? mounted.sections.length + ' 个：' + mounted.sections.join(' / ') : '');
     // 两栏设计下同一时刻只挂一个域，这里顺带钉住这个行为
     const visibleSections = panel ? panel.querySelectorAll('[data-dst-section]').length : 0;
@@ -163,10 +163,10 @@ console.log('\n== 场景 4：打开面板 → 点「应用并保存」==');
     check('保存请求发出去了', posted.length > 0, posted.length + ' 次');
     const body = posted.length ? posted[posted.length - 1].body : null;
     if (body) {
-      const expected = ['fontFamilyZh', 'fontFamilyEn', 'fontFallbacks', 'fontSize', 'letterSpacing', 'fontWeight', 'fontFeatures',
+      const expected = ['fontFamilyZh', 'fontFamilyEn', 'fontFallbacks', 'fontScale', 'letterSpacing', 'fontWeight', 'fontFeatures',
         'terminalLetterSpacing', 'terminalLigatures', 'contentLineHeight',
-        'compactLayout', 'collapsedRail', 'pushContent', 'railTooltips',
-        'railWidth', 'panelWidth', 'fontExclude', 'railIcon'];
+        'compactLayout', 'collapsedRail',
+        'railWidth', 'panelWidth', 'fontExclude'];
       const missing = expected.filter((key) => !(key in body));
       check('提交内容含全部关键字段', missing.length === 0, missing.length ? missing.join(', ') : expected.length + ' 项');
       // 字体族/字号/代码字号/终端字体字号归原生设置，插件不该再把它们写回配置
@@ -356,7 +356,7 @@ console.log('\n== 场景 8：键盘导航与字体重扫 ==');
 
   const panel = harness.body.querySelector('[data-dst-panel]');
   const navButtons = collect(panel, 'button').filter((button) => /^(侧栏|入口|对话区|字距|终端|高级)/.test(String(button.textContent || '')));
-  check('左栏导航按钮齐全', navButtons.length >= 8, navButtons.length + ' 个');
+  check('左栏导航按钮齐全', navButtons.length >= 7, navButtons.length + ' 个');
 
   const navcol = navButtons[0] ? (navButtons[0].parentElement || navButtons[0].parentNode) : null;
   const activeTitle = () => {
@@ -494,6 +494,59 @@ console.log('\n== 场景 12：字体/字号不再自摆控件，入口直达原�
   const panelText = String((panel || {}).textContent || '');
   check('对话区不再出现字号输入框文案', !panelText.includes('字号 px（0=跟随）'));
   check('说明里点名了原生设置路径', panelText.includes('设置 → 通用'));
+
+  // 打开后要落在「通用设置」那一栏，而不是上次停留的分区（比如「上下文」）
+  const dialog = new MiniElement('div');
+  dialog.setAttribute('role', 'dialog');
+  dialog.setAttribute('data-shortcut-modal', 'settings');
+  const contextCell = new MiniElement('button');
+  contextCell.setAttribute('aria-current', 'true');
+  contextCell.textContent = '上下文';
+  let generalClicks = 0;
+  const generalCell = new MiniElement('button');
+  const generalLabel = new MiniElement('span');
+  generalLabel.className = 'SettingsRoot_navLabel_ab12';
+  generalLabel.textContent = '通用设置';
+  generalCell.appendChild(generalLabel);
+  generalCell.addEventListener('click', () => { generalClicks += 1; });
+  dialog.appendChild(contextCell);
+  dialog.appendChild(generalCell);
+  harness.body.appendChild(dialog);
+
+  if (openers[0]) openers[0].dispatchEvent(new Event('click'));
+  await new Promise((resolve) => setTimeout(resolve, 300));
+  check('切到「通用设置」分区', generalClicks === 1, String(generalClicks));
+  check('不会误点上次停留的分区', contextCell.getAttribute('aria-current') === 'true');
+}
+
+console.log('\n== 场景 13：数字项是滑动条 ==');
+{
+  const harness = createHarness();
+  buildSidebar(harness.body);
+  runScript(script, harness.sandbox);
+  const tick = async (times = 6) => { for (let i = 0; i < times; i += 1) await new Promise((resolve) => setImmediate(resolve)); };
+  await tick();
+
+  const railEntry = harness.document.getElementById('dst-rail-entry');
+  if (railEntry) railEntry.dispatchEvent(new Event('click'));
+  await tick(4);
+
+  const panel = harness.body.querySelector('[data-dst-panel]');
+  const nav = panel ? panel.querySelector('[data-dst-nav]') : null;
+  const navButtons = nav ? nav.querySelectorAll('button') : [];
+  let ranges = 0;
+  let numbers = 0;
+  let badges = 0;
+  for (const button of navButtons) {
+    button.dispatchEvent(new Event('click'));
+    await tick(1);
+    const box = panel.querySelector('[data-dst-content]');
+    ranges += (box.querySelectorAll('input[type="range"]') || []).length;
+    numbers += (box.querySelectorAll('input[type="number"]') || []).length;
+    badges += (box.querySelectorAll('[data-dst-slider-badge]') || []).length;
+  }
+  check('数字项全部是滑动条', ranges >= 8 && numbers === 0, `range=${ranges} number=${numbers}`);
+  check('每个滑动条带数值徽标', badges === ranges, `badge=${badges}`);
 }
 
 console.log('\n' + (failed === 0 ? '全部通过' : failed + ' 项未通过'));

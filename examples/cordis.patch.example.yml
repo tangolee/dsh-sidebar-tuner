@@ -24,9 +24,7 @@
         #   font-family: "HarmonyOS Sans SC", "Inter", system-ui, sans-serif;
 
         # ── 侧栏字号与行距 ──────────────────────────────────────
-        # 扁平字号 px，0 = 关闭（会抹平层级；注意这不是对话区字号）
-        fontSize: 0
-        # 整列等比缩放，1 = 关闭（保留层级）
+        # 整列等比缩放，1 = 关闭（保留层级）；面板里是滑动条
         fontScale: 1
         # 行高倍数，0 = 关闭
         lineHeight: 1.55
@@ -52,18 +50,14 @@
         terminalLigatures: false
 
         # ── 布局 ────────────────────────────────────────────────
-        # 图标列 + 会话列并排（展开态生效）
+        # 图标列 + 会话列并排（展开态生效；并排时图标悬停会自动浮出名称）
         compactLayout: true
-        # 并排布局下鼠标停在图标上浮出名称（折叠态由 DSH 自带提示负责）
-        railTooltips: true
-        # 折叠侧栏时保留图标栏
+        # 折叠侧栏时保留图标栏，并把内容列右推（不覆盖）
         collapsedRail: true
-        # 折叠侧栏时推挤中间内容列（false = 覆盖）
-        pushContent: true
         # 图标列宽 px
         railWidth: 56
-        # 图标列入口的图标：palette 调色板 / sliders 滑杆 / swatch 色卡 / brush 画笔（来自 Lucide）
-        railIcon: sliders
+        # 并排/折叠时右侧会话列宽 px
+        panelWidth: 232
 
         # ── 其它 ────────────────────────────────────────────────
         # 注入图标列里的调色板入口与设置面板

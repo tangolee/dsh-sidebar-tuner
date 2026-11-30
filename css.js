@@ -13,16 +13,13 @@ export const DEFAULTS = Object.freeze({
   fontFamilyZh: '',
   fontFamilyEn: '',
   fontFallbacks: ['system-ui', 'sans-serif'],
-  fontSize: 0,
+  // 侧栏整列缩放（1 = 原样）。原来的「扁平字号 fontSize」与它重复，0.4.0 起去掉。
   fontScale: 1,
   lineHeight: 0,
   rowGap: 0,
   compactLayout: true,
   collapsedRail: false,
   settingsUi: true,
-  railTooltips: true,
-  // 图标列入口用哪一枚图标：palette / sliders / swatch / brush（都来自 Lucide）
-  railIcon: 'sliders',
   // 对话正文行高倍数。字体、代码字体、字号都已由 DSH 原生「设置 → 通用 → 字体」
   // 负责（text/code/terminal 三个角色各有一族一字号），这里不再重复接管。
   contentLineHeight: 0,
@@ -42,7 +39,6 @@ export const DEFAULTS = Object.freeze({
   fontExclude: ['[data-slot="sidebar.footer.action"]'],
   railWidth: 56,
   panelWidth: 232,
-  pushContent: true,
   zIndex: 30,
 });
 
@@ -159,15 +155,11 @@ export function buildCss(input) {
     if (keepRoots) rules.push(`${keepRoots}{zoom:${(1 / scale).toFixed(4)} !important}`);
   }
 
-  // ── 3. 扁平字号 ────────────────────────────────────────────────────
-  const size = num(c.fontSize, 0, 0, 32);
-  if (size > 0) rules.push(`${COL}${keep}, ${COL} *${keep}{font-size:${size}px !important}`);
-
-  // ── 4. 行高 ────────────────────────────────────────────────────────
+  // ── 3. 行高 ────────────────────────────────────────────────────────
   const lineHeight = num(c.lineHeight, 0, 0, 3);
   if (lineHeight > 0) rules.push(`${COL} *${keep}{line-height:${lineHeight} !important}`);
 
-  // ── 5. 行距 ────────────────────────────────────────────────────────
+  // ── 4. 行距 ────────────────────────────────────────────────────────
   const gap = num(c.rowGap, 0, 0, 24);
   if (gap > 0) {
     const rows = ['_row', '_entry', '_item', '_sessionRow', '_panelRow', '_label', '_title']
@@ -176,7 +168,7 @@ export function buildCss(input) {
     rules.push(`${rows}{margin-block:${gap}px !important}`);
   }
 
-  // ── 5.2 字距 / 字重 / OpenType 特性 ────────────────────────────────
+  // ── 5. 字距 / 字重 / OpenType 特性 ────────────────────────────────
   // 三项合并成一条规则，避免同一选择器重复三次把样式表撑大。
   const tracking = num(c.letterSpacing, 0, -0.05, 0.08);
   const weight = num(c.fontWeight, 0, 0, 900);

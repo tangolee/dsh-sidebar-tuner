@@ -205,32 +205,27 @@ const UI_SCRIPT = `(() => {
   // 可变版 Inter Variable。三者字距与笔画都不同，所以分别列出由用户挑。
   const EN_FONTS = ['Inter','Inter Display','Inter Variable','Segoe UI','Segoe UI Variable','SF Pro Text','Helvetica Neue','Arial','Roboto','Geist','JetBrains Mono','Maple Mono NF CN','Cascadia Code','Consolas','Fira Code'];
   const FALLBACKS = ['system-ui','sans-serif','serif','monospace'];
+  // 数字项一律做成滑动条（0/1 这类「关闭」含义写进 hint 与数值徽标）
   const NUM_FIELDS = [
-    { key: 'fontSize',   label: '字号 px（0=关）', min: 0, max: 32, step: 1,
-      hint: '侧栏文字统一成这个大小；0 = 关闭。' },
-    { key: 'fontScale',  label: '整列缩放（1=关）', min: 0.7, max: 1.6, step: 0.02,
+    { key: 'fontScale',  label: '整列缩放', min: 0.7, max: 1.6, step: 0.02, unit: '×', off: 1,
       hint: '整体放大缩小，保留层级；1 = 原样。' },
-    { key: 'lineHeight', label: '行高（0=关）', min: 0, max: 3, step: 0.05,
-      hint: '行高倍数，1.5 ≈ 字号的 1.5 倍。' },
-    { key: 'rowGap',     label: '行距 px（0=关）', min: 0, max: 24, step: 1,
-      hint: '每条上下再补的空白。' },
+    { key: 'lineHeight', label: '行高', min: 0, max: 3, step: 0.05, unit: '×',
+      hint: '行高倍数，1.5 ≈ 字号的 1.5 倍；0 = 用 DSH 自己的。' },
+    { key: 'rowGap',     label: '行距', min: 0, max: 24, step: 1, unit: 'px',
+      hint: '每条上下再补的空白；0 = 不加。' },
   ];
   // 图标列宽属于布局，跟折叠开关放一起，不塞进排版里
   const LAYOUT_NUMS = [
-    { key: 'railWidth',  label: '图标列宽 px', min: 40, max: 96, step: 2,
+    { key: 'railWidth',  label: '图标列宽', min: 40, max: 96, step: 2, unit: 'px',
       hint: '图标列宽度，40–96。' },
-    { key: 'panelWidth', label: '会话列宽 px', min: 180, max: 420, step: 4,
+    { key: 'panelWidth', label: '会话列宽', min: 180, max: 420, step: 4, unit: 'px',
       hint: '并排布局里右侧会话列的宽度，180–420。' },
   ];
   const BOOL_FIELDS = [
     { key: 'compactLayout', label: '图标列+会话列并排',
-      hint: '左图标列 + 右会话列；不勾＝原布局。' },
+      hint: '左图标列 + 右会话列；不勾＝原布局。并排时图标悬停会浮出名称。' },
     { key: 'collapsedRail', label: '折叠时保留图标栏',
-      hint: '折叠后仍留一列图标。' },
-    { key: 'pushContent',   label: '折叠时推挤内容列',
-      hint: '折叠时把内容右推，不覆盖。' },
-    { key: 'railTooltips',  label: '图标悬停显示名称',
-      hint: '鼠标停上去浮出图标名字。' },
+      hint: '折叠后仍留一列图标，并把内容列右推（不覆盖）。' },
   ];
   // 「不改字体的区域」的可勾选项。选择器是给 CSS 用的，勾选框是给人用的。
   const KEEP_PRESETS = [
@@ -239,7 +234,8 @@ const UI_SCRIPT = `(() => {
   ];
 
   // 入口图标：取自 Lucide（ISC，https://lucide.dev），按 24 网格原样内联，
-  // 只把 stroke-width 调到 1.8，跟侧栏邻居的线宽对齐。用哪一枚由 railIcon 决定。
+  // 只把 stroke-width 调到 1.8，跟侧栏邻居的线宽对齐。0.4.0 起固定用滑杆图标，
+  // 「换哪一枚图标」这类纯外观选项已去掉。
   const RAIL_ICONS = {
     palette: '<path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/>'
       + '<circle cx="13.5" cy="6.5" r=".5" fill="currentColor"/><circle cx="17.5" cy="10.5" r=".5" fill="currentColor"/>'
@@ -253,11 +249,10 @@ const UI_SCRIPT = `(() => {
       + '<path d="M18.376 2.622a1 1 0 1 1 3.002 3.002L17.36 9.643a.5.5 0 0 0 0 .707l.944.944a2.41 2.41 0 0 1 0 3.408l-.944.944a.5.5 0 0 1-.707 0L8.354 7.348a.5.5 0 0 1 0-.707l.944-.944a2.41 2.41 0 0 1 3.408 0l.944.944a.5.5 0 0 0 .707 0z"/>'
       + '<path d="M9 8c-1.804 2.71-3.97 3.46-6.583 3.948a.507.507 0 0 0-.302.819l7.32 8.883a1 1 0 0 0 1.185.204C12.735 20.405 16 16.792 16 15"/>',
   };
-  const ICON_NAMES = ['palette', 'sliders', 'swatch', 'brush'];
+  const ICON_NAME = 'sliders';
   const svgOf = (name) => '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"'
     + ' stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
     + (RAIL_ICONS[name] || RAIL_ICONS.palette) + '</svg>';
-  const ICON_NAME = RAIL_ICONS[window.__dstIcon] ? window.__dstIcon : 'sliders';
 
   const el = (tag, props) => {
     const node = document.createElement(tag);
@@ -621,6 +616,47 @@ const UI_SCRIPT = `(() => {
   };
 
   /**
+   * 滑动条字段：range 本体 + 右侧数值徽标。
+   * 数字项（缩放 / 行高 / 行距 / 列宽 / 字距 / 字重）统一走这里，
+   * 不用在输入框里手打小数点和 px。
+   */
+  const fmtValue = (spec, raw) => {
+    const n = Number(raw);
+    if (!Number.isFinite(n)) return '—';
+    const decimals = spec.step >= 1 ? 0 : (String(spec.step).split('.')[1] || '').length;
+    return n.toFixed(decimals) + (spec.unit || '');
+  };
+  const SLIDER_SYNCS = [];
+  const sliderField = (spec) => {
+    const field = fieldOf(spec.label, spec.hint);
+    const box = el('div', { style: { flex: '1 1 auto', display: 'flex', alignItems: 'center', gap: '10px', minWidth: '0' } });
+    const input = el('input', { type: 'range', min: String(spec.min), max: String(spec.max), step: String(spec.step) });
+    Object.assign(input.style, {
+      flex: '1 1 auto', minWidth: '0', height: '18px', margin: '0', cursor: 'pointer',
+      accentColor: 'var(--dsw-alias-brand-primary, #4176e6)', background: 'transparent',
+    });
+    const badge = el('span', {
+      'data-dst-slider-badge': '1',
+      text: '',
+      style: {
+        flex: '0 0 auto', minWidth: '54px', textAlign: 'right', fontSize: '11px',
+        color: 'var(--dsw-alias-label-secondary, #666)', fontVariantNumeric: 'tabular-nums',
+      },
+    });
+    const sync = () => { badge.textContent = fmtValue(spec, input.value); };
+    input.addEventListener('input', () => {
+      sync();
+      status.textContent = '已改，点「应用并保存」后生效';
+    });
+    SLIDER_SYNCS.push(sync);
+    box.appendChild(input);
+    box.appendChild(badge);
+    field.row.appendChild(box);
+    sync();
+    return { field, input, sync };
+  };
+
+  /**
    * 胶囊开关：真身还是一个隐藏的 checkbox，
    * 这样 fill / collect 里读 .checked 的逻辑一行都不用改。
    */
@@ -923,17 +959,14 @@ const UI_SCRIPT = `(() => {
   const secType = sectionOf('侧栏排版');
   const numInputs = {};
   for (const f of NUM_FIELDS) {
-    const field = fieldOf(f.label, f.hint);
-    const input = el('input', { type: 'number', style: inputStyle });
-    input.min = f.min; input.max = f.max; input.step = f.step;
-    field.row.appendChild(input);
+    const { field, input } = sliderField(f);
     numInputs[f.key] = input;
     secType.body.appendChild(field.wrap);
   }
 
   const secLayout = sectionOf('侧栏布局');
   const boolInputs = {};
-  const FLAG_OF = { compactLayout: 'compact', collapsedRail: 'rail', pushContent: 'push', railTooltips: 'tip' };
+  const FLAG_OF = { compactLayout: 'compact', collapsedRail: 'rail' };
   for (const f of BOOL_FIELDS) {
     const field = fieldOf(f.label, f.hint);
     const box = el('input', { type: 'checkbox' });
@@ -941,10 +974,11 @@ const UI_SCRIPT = `(() => {
     box.style.margin = '0';
     // 勾选即刻生效：只增删 <html> 上的属性，不重算 CSS
     box.addEventListener('change', () => {
-      // 只有落成 <html> 属性的开关能即时生效；数字类与选择类要保存后重算 CSS
       const flag = FLAG_OF[f.key];
       if (flag && window.__dstSetFlag) {
         window.__dstSetFlag(flag, box.checked);
+        // 折叠栏打开时顺带把内容列右推，两个属性一起变，避免闪一下覆盖态
+        if (flag === 'rail') window.__dstSetFlag('push', box.checked);
         status.textContent = (box.checked ? '已开启' : '已关闭') + '（尚未保存）';
       } else {
         status.textContent = (box.checked ? '已开启' : '已关闭') + '，点「应用并保存」后生效';
@@ -955,57 +989,49 @@ const UI_SCRIPT = `(() => {
     secLayout.body.appendChild(field.wrap);
   }
   for (const f of LAYOUT_NUMS) {
-    const field = fieldOf(f.label, f.hint);
-    const input = el('input', { type: 'number', style: inputStyle });
-    input.min = f.min; input.max = f.max; input.step = f.step;
-    field.row.appendChild(input);
+    const { field, input } = sliderField(f);
     numInputs[f.key] = input;
     secLayout.body.appendChild(field.wrap);
   }
 
-  // ── 入口图标 ────────────────────────────────────────────────
-  const secIcon = sectionOf('入口图标');
-  const iconField = fieldOf('图标样式', '来自 Lucide，换完点保存。');
-  const ICON_LABELS = { palette: '调色板', sliders: '滑杆', swatch: '色卡', brush: '画笔' };
-  const iconSelect = el('select', { style: inputStyle });
-  for (const name of ICON_NAMES) {
-    iconSelect.appendChild(el('option', { value: name, text: ICON_LABELS[name] || name }));
-  }
-  iconSelect.addEventListener('change', () => {
-    railBtn.innerHTML = svgOf(iconSelect.value);
-    railBtn.appendChild(railLabel);
-    syncLabel();
-    status.textContent = '图标已换（尚未保存）';
-  });
-  iconField.row.appendChild(iconSelect);
-  secIcon.body.appendChild(iconField.wrap);
-
   // ── 原生设置入口块 ──────────────────────────────────────────
   // 字体族、字号、代码字体、终端字体这些 DSH 自己已经有设置项，插件不再摆第二套
   // 控件：只留一行说明 + 一个直达原生设置面板的按钮，避免两边各写一份、互相覆盖。
-  const openNativeSettings = (sectionLabel) => {
+  //
+  // 注意：分区按钮上没有 id 之类的稳定属性，只能按文案找。中文界面里这一栏叫
+  // 「通用设置」（不是「通用」），英文是 General；漏了它就会落在上次停留的分区
+  // （比如「上下文」），按钮看着就像点错了。
+  const NATIVE_GENERAL_LABELS = ['通用设置', '通用', '常规', 'General', '一般', '設定', '一般設定'];
+  const openNativeSettings = () => {
     try {
       const foot = document.querySelector('[data-slot="sidebar.settings"]');
-      const trigger = (foot && foot.querySelector('button[aria-haspopup="dialog"]'))
-        || document.querySelector('button[aria-haspopup="dialog"]');
+      const trigger = foot && foot.querySelector('button[aria-haspopup="dialog"]');
       if (!trigger) {
         if (status) status.textContent = '没找到 DSH 的设置入口，请点侧栏底部的设置';
         return;
       }
       trigger.click();
-      if (!sectionLabel) return;
-      // 分区按钮上没有稳定属性，只能按文案找；找不到就停在默认分区
-      setTimeout(() => {
-        try {
-          const dialog = document.querySelector('[role="dialog"]');
-          if (!dialog) return;
-          const buttons = dialog.querySelectorAll('button');
-          for (let i = 0; i < buttons.length; i += 1) {
-            const text = String(buttons[i].textContent || '').trim();
-            if (text === sectionLabel || text === '通用' || text === 'General') { buttons[i].click(); return; }
+
+      // 面板是异步挂载的：连试几次，找到「通用设置」那一格就点，找不到就只停在设置面板
+      let tries = 0;
+      const pick = () => {
+        tries += 1;
+        if (tries > 8) return;
+        const dialog = document.querySelector('[role="dialog"][data-shortcut-modal="settings"]')
+          || document.querySelector('[data-shortcut-modal="settings"]');
+        if (!dialog) { setTimeout(pick, 120); return; }
+        const cells = dialog.querySelectorAll('button');
+        for (let i = 0; i < cells.length; i += 1) {
+          const labelNode = cells[i].querySelector('[class*="_navLabel"]');
+          const text = String((labelNode || cells[i]).textContent || '').trim();
+          if (NATIVE_GENERAL_LABELS.indexOf(text) >= 0) {
+            if (cells[i].getAttribute('aria-current') !== 'true') cells[i].click();
+            return;
           }
-        } catch (e) { /* 结构变了就停在默认分区 */ }
-      }, 150);
+        }
+        setTimeout(pick, 120);
+      };
+      setTimeout(pick, 80);
     } catch (e) { /* 原生入口换了结构时静默 */ }
   };
 
@@ -1019,8 +1045,8 @@ const UI_SCRIPT = `(() => {
     row.appendChild(el('button', {
       type: 'button',
       text: '打开 DSH 设置',
-      title: '打开 DSH 自带的设置面板（通用 → 更多字体设置）',
-      onclick: () => { openNativeSettings('通用'); },
+      title: '打开 DSH 自带的设置面板，并切到「通用设置 → 更多字体设置」',
+      onclick: () => { openNativeSettings(); },
       style: {
         padding: '5px 12px', borderRadius: '7px', cursor: 'pointer',
         border: '1px solid rgba(127,127,127,.35)', background: 'transparent',
@@ -1071,11 +1097,12 @@ const UI_SCRIPT = `(() => {
     ));
   }
 
-  const cLhField = fieldOf('行高（0=关）', '倍数，0 = 用 DSH 换算。原生没有这一项，所以留在这里。');
-  const contentLhInput = el('input', { type: 'number', style: inputStyle });
-  contentLhInput.min = 0; contentLhInput.max = 2.4; contentLhInput.step = 0.05;
-  cLhField.row.appendChild(contentLhInput);
-  secContent.body.appendChild(cLhField.wrap);
+  const cLhSlider = sliderField({
+    key: 'contentLineHeight', label: '行高', min: 0, max: 2.4, step: 0.05, unit: '×',
+    hint: '倍数，0 = 用 DSH 换算。原生没有这一项，所以留在这里。',
+  });
+  const contentLhInput = cLhSlider.input;
+  secContent.body.appendChild(cLhSlider.field.wrap);
 
   // 只有侧栏字体下拉需要这句动态说明：本机装了几个，一眼就能数出来
   zhField.hint.textContent = fontCount(ZH_FONTS);
@@ -1085,16 +1112,13 @@ const UI_SCRIPT = `(() => {
   const secGlyph = sectionOf('字距与字形');
   const glyphNums = {};
   const GLYPH_NUMS = [
-    { key: 'letterSpacing', label: '字距 em', min: -0.05, max: 0.08, step: 0.005,
+    { key: 'letterSpacing', label: '字距', min: -0.05, max: 0.08, step: 0.005, unit: 'em',
       hint: '0 = 不改。负值更紧（Inter 官方建议 -0.011em），正值更松。' },
-    { key: 'fontWeight', label: '字重', min: 0, max: 900, step: 50,
+    { key: 'fontWeight', label: '字重', min: 0, max: 900, step: 50, unit: '',
       hint: '0 = 用 DSH 自己的字重。450 这类中间值需要可变字体（Inter Variable）。' },
   ];
   for (const f of GLYPH_NUMS) {
-    const field = fieldOf(f.label, f.hint);
-    const input = el('input', { type: 'number', style: inputStyle });
-    input.min = f.min; input.max = f.max; input.step = f.step;
-    field.row.appendChild(input);
+    const { field, input } = sliderField(f);
     glyphNums[f.key] = input;
     secGlyph.body.appendChild(field.wrap);
   }
@@ -1131,14 +1155,11 @@ const UI_SCRIPT = `(() => {
 
   const termNums = {};
   const TERM_NUMS = [
-    { key: 'terminalLetterSpacing', label: '终端字距 px', min: 0, max: 4, step: 0.5,
+    { key: 'terminalLetterSpacing', label: '终端字距', min: 0, max: 4, step: 0.5, unit: 'px',
       hint: '原生没有这一项。xterm 的列宽按字体默认度量算，开大了会有轻微错位，0 = 关闭。' },
   ];
   for (const f of TERM_NUMS) {
-    const field = fieldOf(f.label, f.hint);
-    const input = el('input', { type: 'number', style: inputStyle });
-    input.min = f.min; input.max = f.max; input.step = f.step;
-    field.row.appendChild(input);
+    const { field, input } = sliderField(f);
     termNums[f.key] = input;
     secTerm.body.appendChild(field.wrap);
   }
@@ -1325,13 +1346,19 @@ const UI_SCRIPT = `(() => {
     const fbs = Array.isArray(state.fontFallbacks) ? state.fontFallbacks : [];
     for (const name of FALLBACKS) fbBoxes[name].checked = fbs.indexOf(name) >= 0;
     for (const f of NUM_FIELDS.concat(LAYOUT_NUMS)) {
-      const v = state[f.key];
-      numInputs[f.key].value = v === undefined || v === null ? '' : String(v);
+      const v = Number(state[f.key]);
+      const fallback = f.unit === '×' && f.off === 1 ? 1 : f.min;
+      numInputs[f.key].value = String(Number.isFinite(v) ? v : fallback);
     }
     for (const f of BOOL_FIELDS) {
       const on = state[f.key] !== false;
       boolInputs[f.key].checked = on;
       if (window.__dstSetFlag) window.__dstSetFlag(FLAG_OF[f.key], on);
+    }
+    // 折叠栏与并排布局各自绑定一个派生开关：折叠时推挤内容、并排时显示悬停名称
+    if (window.__dstSetFlag) {
+      window.__dstSetFlag('push', state.collapsedRail !== false);
+      window.__dstSetFlag('tip', state.compactLayout !== false);
     }
     const keepNow = Array.isArray(state.fontExclude)
       ? state.fontExclude.map((item) => String(item).trim()).filter(Boolean)
@@ -1342,32 +1369,31 @@ const UI_SCRIPT = `(() => {
     customInput.value = keepNow
       .filter((item) => !KEEP_PRESETS.some((preset) => preset.selector === item))
       .join(', ');
-    iconSelect.value = ICON_NAMES.indexOf(state.railIcon) >= 0 ? state.railIcon : 'sliders';
-    contentLhInput.value = state.contentLineHeight ? String(state.contentLineHeight) : '';
+    contentLhInput.value = state.contentLineHeight ? String(state.contentLineHeight) : '0';
 
     // 0.3.0 新增域（终端只剩字距与连字，字体与字号归原生设置）
-    glyphNums.letterSpacing.value = state.letterSpacing ? String(state.letterSpacing) : '';
-    glyphNums.fontWeight.value = state.fontWeight ? String(state.fontWeight) : '';
+    glyphNums.letterSpacing.value = state.letterSpacing ? String(state.letterSpacing) : '0';
+    glyphNums.fontWeight.value = state.fontWeight ? String(state.fontWeight) : '0';
     const feats = Array.isArray(state.fontFeatures) ? state.fontFeatures : [];
     for (const item of FEATURES) featureBoxes[item.name].checked = feats.indexOf(item.name) >= 0;
-    termNums.terminalLetterSpacing.value = state.terminalLetterSpacing ? String(state.terminalLetterSpacing) : '';
+    termNums.terminalLetterSpacing.value = state.terminalLetterSpacing ? String(state.terminalLetterSpacing) : '0';
     termLigBox.checked = state.terminalLigatures === true;
 
-    // 程序写值不会触发 change，胶囊要手动同步一次
+    // 程序写值不会触发 change，胶囊与滑动条徽标要手动同步一次
     for (const sync of PILL_SYNCS) sync();
+    for (const sync of SLIDER_SYNCS) sync();
 
     // 左栏底部的「当前生效」摘要：不切域也能一眼看到关键三项
     if (summary) {
       const zhName = state.fontFamilyZh || '跟随 DSH';
       const enName = state.fontFamilyEn || '跟随 DSH';
-      const sizeName = state.fontSize
-        ? state.fontSize + 'px'
-        : (state.fontScale && state.fontScale !== 1 ? '×' + state.fontScale : '跟随 DSH');
+      const scale = Number(state.fontScale);
+      const sizeName = Number.isFinite(scale) && scale !== 1 ? '×' + scale : '跟随 DSH';
       const termName = state.terminalLetterSpacing || state.terminalLigatures
         ? '字距/连字已改'
         : '由 DSH 设置';
       summary.style.whiteSpace = 'pre-line';
-      summary.textContent = '中文 ' + zhName + '\\n西文 ' + enName + '\\n字号 ' + sizeName + '\\n终端 ' + termName;
+      summary.textContent = '中文 ' + zhName + '\\n西文 ' + enName + '\\n缩放 ' + sizeName + '\\n终端 ' + termName;
     }
   };
 
@@ -1404,7 +1430,7 @@ const UI_SCRIPT = `(() => {
     };
     for (const f of NUM_FIELDS.concat(LAYOUT_NUMS)) {
       const raw = numInputs[f.key].value;
-      out[f.key] = raw === '' ? 0 : Number(raw);
+      out[f.key] = raw === '' ? (f.off === undefined ? f.min : f.off) : Number(raw);
     }
     for (const f of BOOL_FIELDS) out[f.key] = boolInputs[f.key].checked;
     const keepOut = KEEP_PRESETS
@@ -1415,13 +1441,12 @@ const UI_SCRIPT = `(() => {
       if (keepOut.indexOf(item) < 0) keepOut.push(item);
     }
     out.fontExclude = keepOut;
-    out.railIcon = iconSelect.value;
-    out.contentLineHeight = contentLhInput.value === '' ? 0 : Number(contentLhInput.value);
+    out.contentLineHeight = Number(contentLhInput.value) || 0;
     // 0.3.0 新增域（终端只剩字距与连字）
-    out.letterSpacing = glyphNums.letterSpacing.value === '' ? 0 : Number(glyphNums.letterSpacing.value);
-    out.fontWeight = glyphNums.fontWeight.value === '' ? 0 : Number(glyphNums.fontWeight.value);
+    out.letterSpacing = Number(glyphNums.letterSpacing.value) || 0;
+    out.fontWeight = Number(glyphNums.fontWeight.value) || 0;
     out.fontFeatures = FEATURES.filter((item) => featureBoxes[item.name].checked).map((item) => item.name);
-    out.terminalLetterSpacing = termNums.terminalLetterSpacing.value === '' ? 0 : Number(termNums.terminalLetterSpacing.value);
+    out.terminalLetterSpacing = Number(termNums.terminalLetterSpacing.value) || 0;
     out.terminalLigatures = termLigBox.checked;
     return out;
   };
@@ -1661,7 +1686,11 @@ export function apply(ctx, config) {
   const home = resolveHome(ctx);
   const debugOn = merged.debugDump === true;
 
-  /** 三个布尔开关在页面里落到 <html> 的特性属性上，切换即生效。 */
+  /**
+   * 开关在页面里落到 <html> 的特性属性上，切换即生效。
+   * push / tip 不再单独配置：折叠栏打开就推挤内容，并排布局打开就显示悬停名称，
+   * 少两个「配了也不知道干嘛」的选项。
+   */
   const flagScript = `(() => {
   const d = document.documentElement;
   window.__dstSetFlag = function (key, on) {
@@ -1670,9 +1699,8 @@ export function apply(ctx, config) {
   };
   __dstSetFlag('compact', ${merged.compactLayout !== false});
   __dstSetFlag('rail', ${merged.collapsedRail !== false});
-  __dstSetFlag('push', ${merged.pushContent !== false});
-  __dstSetFlag('tip', ${merged.railTooltips !== false});
-  window.__dstIcon = ${JSON.stringify(String(merged.railIcon || 'sliders'))};
+  __dstSetFlag('push', ${merged.collapsedRail !== false});
+  __dstSetFlag('tip', ${merged.compactLayout !== false});
 })();`;
 
   // 用最新配置重建并落盘 live.css（热加载路由与页面 link 都读它）
@@ -1713,10 +1741,9 @@ export function apply(ctx, config) {
       if (merged.settingsUi !== false) {
         table.push({ kind: 'script', placement: 'body', text: UI_SCRIPT });
       }
-      // 悬停提示是独立的一小段脚本，开设置面板与否都能用
-      if (merged.railTooltips !== false) {
-        table.push({ kind: 'script', placement: 'body', text: TIP_SCRIPT });
-      }
+      // 悬停提示是独立的一小段脚本：只在并排布局里显示（折叠态交给原生 Tooltip），
+      // 是否显示由 <html data-dst-compact> / <html data-dst-rail> 决定，所以总是下发。
+      table.push({ kind: 'script', placement: 'body', text: TIP_SCRIPT });
       if (debugOn) {
         table.push({ kind: 'script', placement: 'body', text: DEBUG_DUMP_SCRIPT });
       }
