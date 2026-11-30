@@ -516,7 +516,7 @@ const UI_SCRIPT = `(() => {
       border: '1px solid rgba(127,127,127,.3)', background: 'var(--dsw-alias-bg-base, #fff)',
       color: 'inherit', fontSize: 'var(--dst-body-fs, 13px)', lineHeight: '1.5',
       // 必须低于 DSH 自己的设置浮层（.overlay 是 z-index:1000）：高过它的话，
-      // 点「打开 DSH 设置」后对话框确实弹了，却被本面板整块盖住，看起来像没反应。
+      // 开着本面板去点侧栏底部的设置，对话框会被整块盖住。
       zIndex: 'var(--dst-panel-z, 900)',
       display: 'none', flexDirection: 'column', boxSizing: 'border-box',
       boxShadow: '0 16px 40px rgba(0,0,0,.2)', fontFamily: 'inherit',
@@ -931,8 +931,24 @@ const UI_SCRIPT = `(() => {
   // 装了的打勾，没装的标问号：字体选择器里每一项都靠它标状态。
   const fontCount = (list) => '已装 ' + list.filter((name) => available(name)).length + '/' + list.length + '，问号＝未检测到。';
 
-  // ── 侧栏字体 ────────────────────────────────────────────────
-  const secFont = sectionOf('侧栏字体');
+  // 主题类插件（例如 dsh-theme）会把 --dsw-font-family 内联写到 body 上，
+  // 而 DSH 原生「正文字体」是靠 base.css 在 body 上算同一个变量——内联优先。
+  // 这里只在字体页说一句，提醒两层字体的先后关系。
+  const themedFontInline = (() => {
+    try {
+      return Boolean(document.body && String(document.body.style.getPropertyValue('--dsw-font-family') || '').trim());
+    } catch (e) { return false; }
+  })();
+  const themedNote = (text) => el('div', {
+    text,
+    style: {
+      marginTop: '6px', fontSize: 'var(--dst-hint-fs, 11px)', lineHeight: '1.55',
+      color: 'var(--dsw-alias-label-warning, #c47f00)',
+    },
+  });
+
+  // ── 字体 ────────────────────────────────────────────────────
+  const secFont = sectionOf('字体');
   const zhField = fieldOf('中文字体', '');
   const zhSelect = buildFontPicker(ZH_FONTS, '');
   zhField.row.appendChild(zhSelect.node);
@@ -958,8 +974,8 @@ const UI_SCRIPT = `(() => {
   fbField.row.appendChild(fbWrap);
   secFont.body.appendChild(fbField.wrap);
 
-  // ── 侧栏排版与布局 ──────────────────────────────────────────
-  const secType = sectionOf('侧栏排版');
+  // ── 排版（侧栏）：缩放 / 行高 / 行距 / 字距 / 字重 / OpenType ──
+  const secType = sectionOf('排版');
   const numInputs = {};
   for (const f of NUM_FIELDS) {
     const { field, input } = sliderField(f);
@@ -967,7 +983,7 @@ const UI_SCRIPT = `(() => {
     secType.body.appendChild(field.wrap);
   }
 
-  const secLayout = sectionOf('侧栏布局');
+  const secLayout = sectionOf('布局');
   const boolInputs = {};
   const FLAG_OF = { compactLayout: 'compact', collapsedRail: 'rail' };
   for (const f of BOOL_FIELDS) {
@@ -997,131 +1013,8 @@ const UI_SCRIPT = `(() => {
     secLayout.body.appendChild(field.wrap);
   }
 
-  // ── 原生设置入口块 ──────────────────────────────────────────
-  // 字体族、字号、代码字体、终端字体这些 DSH 自己已经有设置项，插件不再摆第二套
-  // 控件：只留一行说明 + 一个直达原生设置面板的按钮，避免两边各写一份、互相覆盖。
-  //
-  // 注意：分区按钮上没有 id 之类的稳定属性，只能按文案找。中文界面里这一栏叫
-  // 「通用设置」（不是「通用」），英文是 General；漏了它就会落在上次停留的分区
-  // （比如「上下文」），按钮看着就像点错了。
-  const NATIVE_GENERAL_LABELS = ['通用设置', '通用', '常规', 'General', '一般', '設定', '一般設定'];
-  const openNativeSettings = () => {
-    try {
-      const foot = document.querySelector('[data-slot="sidebar.settings"]');
-      const trigger = foot && foot.querySelector('button[aria-haspopup="dialog"]');
-      if (!trigger) {
-        if (status) status.textContent = '没找到 DSH 的设置入口，请点侧栏底部的设置';
-        return;
-      }
-      // 先收起自己的面板：它压在侧栏底部，挡住设置入口的落点；原生设置浮层
-      // 的层级是 1000，本面板现在是 900，收起后对话框才完整可见。
-      panel.style.display = 'none';
-      trigger.click();
-
-      // 面板是异步挂载的：连试几次，找到「通用设置」那一格就点，找不到就只停在设置面板
-      let tries = 0;
-      let opened = false;
-      const pick = () => {
-        tries += 1;
-        const dialog = document.querySelector('[role="dialog"][data-shortcut-modal="settings"]')
-          || document.querySelector('[data-shortcut-modal="settings"]');
-        if (!dialog) {
-          // 12 次 ≈ 1.2 秒还没出现，说明原生入口没被点开，明确说一句
-          if (tries >= 12 && !opened && status) status.textContent = '设置了入口但没看到设置窗口，请点侧栏底部的设置';
-          if (tries <= 12) setTimeout(pick, 100);
-          return;
-        }
-        opened = true;
-        const cells = dialog.querySelectorAll('button');
-        for (let i = 0; i < cells.length; i += 1) {
-          const labelNode = cells[i].querySelector('[class*="_navLabel"]');
-          const text = String((labelNode || cells[i]).textContent || '').trim();
-          if (NATIVE_GENERAL_LABELS.indexOf(text) >= 0) {
-            if (cells[i].getAttribute('aria-current') !== 'true') cells[i].click();
-            return;
-          }
-        }
-        if (tries <= 8) setTimeout(pick, 120);
-      };
-      setTimeout(pick, 80);
-    } catch (e) { /* 原生入口换了结构时静默 */ }
-  };
-
-  const nativeBlock = (labelText, items, hint) => {
-    const wrap = el('div', { style: { marginBottom: 'var(--dst-row-gap, 18px)' } });
-    const row = el('div', { style: { display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' } });
-    row.appendChild(el('span', {
-      text: labelText,
-      style: { flex: '0 0 var(--dst-label-w, 140px)', color: 'var(--dsw-alias-label-secondary, #666)' },
-    }));
-    row.appendChild(el('button', {
-      type: 'button',
-      text: '打开 DSH 设置',
-      title: '打开 DSH 自带的设置面板，并切到「通用设置 → 更多字体设置」',
-      onclick: () => { openNativeSettings(); },
-      style: {
-        padding: '5px 12px', borderRadius: '7px', cursor: 'pointer',
-        border: '1px solid rgba(127,127,127,.35)', background: 'transparent',
-        color: 'inherit', fontSize: '11px', fontFamily: 'inherit',
-      },
-    }));
-    wrap.appendChild(row);
-    wrap.appendChild(el('div', {
-      text: '由 DSH 自带的「设置 → 通用 → 更多字体设置」负责：' + items + (hint ? '。' + hint : '。'),
-      style: {
-        marginTop: 'var(--dst-hint-gap, 5px)', fontSize: 'var(--dst-hint-fs, 11px)',
-        lineHeight: '1.55', color: 'var(--dsw-alias-label-tertiary, #888)',
-      },
-    }));
-    return wrap;
-  };
-
-  // ── 对话区 ──────────────────────────────────────────────────
-  // 主题类插件（例如 dsh-theme）会把 --dsw-font-family 内联写到 body 上，
-  // 而 DSH 原生「正文字体」是靠 base.css 在 body 上算同一个变量——内联优先，
-  // 于是原生设置会静默失效。检测到这种情况就在面板里说清楚，免得用户以为插件没生效。
-  const themedFontInline = (() => {
-    try {
-      return Boolean(document.body && String(document.body.style.getPropertyValue('--dsw-font-family') || '').trim());
-    } catch (e) { return false; }
-  })();
-  const themedNote = (text) => el('div', {
-    text,
-    style: {
-      marginTop: '6px', fontSize: 'var(--dst-hint-fs, 11px)', lineHeight: '1.55',
-      color: 'var(--dsw-alias-label-warning, #c47f00)',
-    },
-  });
-
-  const secContent = sectionOf('对话区');
-  secContent.body.appendChild(nativeBlock(
-    '字体与字号',
-    '正文字体、字号大小、代码字体、代码字号',
-    '原生「正文字体」对界面和会话正文一起生效，插件不再单独改这一层',
-  ));
-  if (themedFontInline) {
-    secContent.body.appendChild(themedNote(
-      '注意：检测到主题类插件直接在 body 上写了 --dsw-font-family，它会盖过 DSH 的「正文字体」。'
-      + '想用原生设置，先把主题插件的字体调回默认。',
-    ));
-    secFont.body.appendChild(themedNote(
-      '主题插件已经定了一套全局字体；这里选中/西文字体只改侧栏，不影响其它区域。',
-    ));
-  }
-
-  const cLhSlider = sliderField({
-    key: 'contentLineHeight', label: '行高', min: 0, max: 2.4, step: 0.05, unit: '×',
-    hint: '倍数，0 = 用 DSH 换算。原生没有这一项，所以留在这里。',
-  });
-  const contentLhInput = cLhSlider.input;
-  secContent.body.appendChild(cLhSlider.field.wrap);
-
-  // 只有侧栏字体下拉需要这句动态说明：本机装了几个，一眼就能数出来
-  zhField.hint.textContent = fontCount(ZH_FONTS);
-  enField.hint.textContent = fontCount(EN_FONTS);
-
-  // ── 字距与字形（0.3.0 新增）────────────────────────────────
-  const secGlyph = sectionOf('字距与字形');
+  // ── 排版续：字距 / 字重 / OpenType 特性 ──────────────────────
+  // 这些同样只作用于侧栏，所以留在「排版」页，不再单开一个「字距与字形」。
   const glyphNums = {};
   const GLYPH_NUMS = [
     { key: 'letterSpacing', label: '字距', min: -0.05, max: 0.08, step: 0.005, unit: 'em',
@@ -1132,7 +1025,7 @@ const UI_SCRIPT = `(() => {
   for (const f of GLYPH_NUMS) {
     const { field, input } = sliderField(f);
     glyphNums[f.key] = input;
-    secGlyph.body.appendChild(field.wrap);
+    secType.body.appendChild(field.wrap);
   }
   const FEATURES = [
     { name: 'calt', label: 'calt 上下文替代', hint: '箭头、连写旁边会自动换字形' },
@@ -1155,42 +1048,56 @@ const UI_SCRIPT = `(() => {
     featureBoxes[item.name] = box;
   }
   featField.row.appendChild(featWrap);
-  secGlyph.body.appendChild(featField.wrap);
+  secType.body.appendChild(featField.wrap);
 
-  // ── 终端 ────────────────────────────────────────────────────
-  const secTerm = sectionOf('终端');
-  secTerm.body.appendChild(nativeBlock(
-    '字体与字号',
-    '终端字体、终端字号',
-    '原生改完会直接把值写进终端并按新尺寸重排，已打开的标签也会跟着变',
-  ));
+  // 只有侧栏字体下拉需要这句动态说明：本机装了几个，一眼就能数出来
+  zhField.hint.textContent = fontCount(ZH_FONTS);
+  enField.hint.textContent = fontCount(EN_FONTS);
+  if (themedFontInline) {
+    secFont.body.appendChild(themedNote(
+      '主题类插件已经定了一套全局字体；这里选中/西文字体只改侧栏，不影响其它区域，'
+      + '所以会和主题字体看起来不一样。留空即完全跟随 DSH。',
+    ));
+  }
+
+  // ── 对话与终端 ──────────────────────────────────────────────
+  // 两处都是「侧栏之外」的排版：对话正文行高、终端字距与连字。
+  // 字体与字号都归 DSH 自己的设置，这里不再重复，也不再摆跳转按钮。
+  const secArea = sectionOf('对话与终端');
+
+  const cLhSlider = sliderField({
+    key: 'contentLineHeight', label: '对话行高', min: 0, max: 2.4, step: 0.05, unit: '×',
+    hint: '正文段落的行高倍数，0 = 用 DSH 自己的换算。DSH 没有这一项。',
+  });
+  const contentLhInput = cLhSlider.input;
+  secArea.body.appendChild(cLhSlider.field.wrap);
 
   const termNums = {};
   const TERM_NUMS = [
     { key: 'terminalLetterSpacing', label: '终端字距', min: 0, max: 4, step: 0.5, unit: 'px',
-      hint: '原生没有这一项。xterm 的列宽按字体默认度量算，开大了会有轻微错位，0 = 关闭。' },
+      hint: 'xterm 的列宽按字体默认度量算，开大了会有轻微错位，0 = 关闭。DSH 没有这一项。' },
   ];
   for (const f of TERM_NUMS) {
     const { field, input } = sliderField(f);
     termNums[f.key] = input;
-    secTerm.body.appendChild(field.wrap);
+    secArea.body.appendChild(field.wrap);
   }
-  const termLigField = fieldOf('连字', '把 -> 、=> 连成箭头。字体不支持时无变化。原生没有这一项。');
+  const termLigField = fieldOf('终端连字', '把 -> 、=> 连成箭头。字体不支持时无变化。DSH 没有这一项。');
   const termLigBox = el('input', { type: 'checkbox' });
   termLigField.row.appendChild(pillOf(termLigBox));
-  secTerm.body.appendChild(termLigField.wrap);
+  secArea.body.appendChild(termLigField.wrap);
 
-  const termNote = el('div', {
-    text: '提示：终端字体与字号在原生设置里改，不需要关标签重开；这里只管字距与连字。',
+  const areaNote = el('div', {
+    text: '终端字体与字号在 DSH 设置里改，改完已开的标签会跟着重排；这里只管字距与连字。',
     style: {
       marginTop: '4px', fontSize: '10px', lineHeight: '1.5',
       color: 'var(--dsw-alias-label-tertiary, #888)',
     },
   });
-  secTerm.body.appendChild(termNote);
+  secArea.body.appendChild(areaNote);
 
   // ── 高级 ────────────────────────────────────────────────────
-  const secAdvanced = sectionOf('高级：不改字体的区域', { collapsed: true });
+  const secAdvanced = sectionOf('高级', { collapsed: true });
   const keepField = fieldOf('勾选保护', '勾上的位置保持原字号。');
   const keepBoxes = {};
   const keepPanel = el('div', { style: { flex: '1 1 auto', display: 'flex', flexDirection: 'column', gap: '8px' } });
@@ -1540,7 +1447,7 @@ const UI_SCRIPT = `(() => {
 
   let activeIndex = 0;
   const navButtons = [];
-  // 记住上次停留的分区：天天调的是「侧栏排版」，每次打开都回到第一个太烦
+  // 记住上次停留的分区：天天调的是「排版」，每次打开都回到第一个太烦
   const SECTION_KEY = 'dst-section-index';
   const rememberSection = (index) => {
     try { localStorage.setItem(SECTION_KEY, String(index)); } catch { /* 无存储就算了 */ }

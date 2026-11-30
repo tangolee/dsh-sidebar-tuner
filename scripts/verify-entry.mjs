@@ -96,7 +96,7 @@ console.log('== 场景 1：正常侧栏（有「更多」锚点）==');
     check('面板挂到了 body', Boolean(panel));
     const mounted = harness.reports.find((item) => item.stage === 'panel-mounted');
     check('上报了 panel-mounted', Boolean(mounted));
-    check('七个域都注册了', Boolean(mounted && mounted.sections && mounted.sections.length === 7),
+    check('五个域都注册了', Boolean(mounted && mounted.sections && mounted.sections.length === 5),
       mounted && mounted.sections ? mounted.sections.length + ' 个：' + mounted.sections.join(' / ') : '');
     // 两栏设计下同一时刻只挂一个域，这里顺带钉住这个行为
     const visibleSections = panel ? panel.querySelectorAll('[data-dst-section]').length : 0;
@@ -355,8 +355,8 @@ console.log('\n== 场景 8：键盘导航与字体重扫 ==');
   };
 
   const panel = harness.body.querySelector('[data-dst-panel]');
-  const navButtons = collect(panel, 'button').filter((button) => /^(侧栏|入口|对话区|字距|终端|高级)/.test(String(button.textContent || '')));
-  check('左栏导航按钮齐全', navButtons.length >= 7, navButtons.length + ' 个');
+  const navButtons = collect(panel, 'button').filter((button) => /^(字体|排版|布局|对话与终端|高级)/.test(String(button.textContent || '')));
+  check('左栏导航按钮齐全', navButtons.length >= 5, navButtons.length + ' 个');
 
   const navcol = navButtons[0] ? (navButtons[0].parentElement || navButtons[0].parentNode) : null;
   const activeTitle = () => {
@@ -451,11 +451,11 @@ console.log('\n== 场景 11：前端优先读 boot.release.version（rc.5 的载
   check('全程不请求宿主的版本路由', !harness.requests.some((req) => String(req.url).includes('/sidebar-tuner/version')));
 }
 
-console.log('\n== 场景 12：字体/字号不再自摆控件，入口直达原生设置 ==');
+console.log('\n== 场景 12：面板不再跳转原生设置，五个域各管一摊 ==');
 {
   const harness = createHarness();
   buildSidebar(harness.body);
-  // 原生设置入口：侧栏底部 sidebar.settings 里的触发按钮
+  // 侧栏底部的原生设置入口：面板不该再去点它
   const settingsSlot = new MiniElement('div');
   settingsSlot.setAttribute('data-slot', 'sidebar.settings');
   const nativeTrigger = new MiniElement('button');
@@ -477,47 +477,26 @@ console.log('\n== 场景 12：字体/字号不再自摆控件，入口直达原�
   const panel = harness.body.querySelector('[data-dst-panel]');
   const nav = panel ? panel.querySelector('[data-dst-nav]') : null;
   const navButtons = nav ? nav.querySelectorAll('button') : [];
-  const contentBtn = navButtons.find((button) => String(button.textContent || '').includes('对话区'));
-  check('左栏有「对话区」域', Boolean(contentBtn));
-  if (contentBtn) contentBtn.dispatchEvent(new Event('click'));
-  await tick(2);
+  const titles = navButtons.map((button) => String(button.textContent || '').trim());
+  check('左栏是五个域', titles.length === 5, titles.join(' / '));
+  check('域顺序：字体 / 排版 / 布局 / 对话与终端 / 高级',
+    titles[0] === '字体' && titles[1] === '排版' && titles[2] === '布局'
+      && titles[3] === '对话与终端' && titles[4] === '高级', titles.join(' / '));
 
-  const contentBox = panel ? panel.querySelector('[data-dst-content]') : null;
-  const buttons = contentBox ? contentBox.querySelectorAll('button') : [];
-  const openers = buttons.filter((button) => String(button.textContent || '').trim() === '打开 DSH 设置');
-  check('对话区里有直达原生设置的按钮', openers.length === 1, openers.length + ' 个');
-
-  if (openers[0]) openers[0].dispatchEvent(new Event('click'));
-  await tick(2);
-  check('点按钮触发的是原生设置入口', nativeClicks === 1, String(nativeClicks));
-
-  const panelText = String((panel || {}).textContent || '');
-  check('对话区不再出现字号输入框文案', !panelText.includes('字号 px（0=跟随）'));
-  check('说明里点名了原生设置路径', panelText.includes('设置 → 通用'));
-
-  // 打开后要落在「通用设置」那一栏，而不是上次停留的分区（比如「上下文」）
-  const dialog = new MiniElement('div');
-  dialog.setAttribute('role', 'dialog');
-  dialog.setAttribute('data-shortcut-modal', 'settings');
-  const contextCell = new MiniElement('button');
-  contextCell.setAttribute('aria-current', 'true');
-  contextCell.textContent = '上下文';
-  let generalClicks = 0;
-  const generalCell = new MiniElement('button');
-  const generalLabel = new MiniElement('span');
-  generalLabel.className = 'SettingsRoot_navLabel_ab12';
-  generalLabel.textContent = '通用设置';
-  generalCell.appendChild(generalLabel);
-  generalCell.addEventListener('click', () => { generalClicks += 1; });
-  dialog.appendChild(contextCell);
-  dialog.appendChild(generalCell);
-  harness.body.appendChild(dialog);
-
-  if (openers[0]) openers[0].dispatchEvent(new Event('click'));
-  await new Promise((resolve) => setTimeout(resolve, 300));
-  check('切到「通用设置」分区', generalClicks === 1, String(generalClicks));
-  check('点完先收起自己的面板（否则盖住设置对话框）', panel.style.display === 'none', String(panel.style.display));
-  check('不会误点上次停留的分区', contextCell.getAttribute('aria-current') === 'true');
+  let openers = 0;
+  let mentions = 0;
+  for (const button of navButtons) {
+    button.dispatchEvent(new Event('click'));
+    await tick(1);
+    const box = panel.querySelector('[data-dst-content]');
+    openers += (box.querySelectorAll('button') || []).filter((b) => String(b.textContent || '').trim() === '打开 DSH 设置').length;
+    if (String(box.textContent || '').includes('设置 → 通用')) mentions += 1;
+  }
+  check('面板里没有「打开 DSH 设置」按钮', openers === 0, openers + ' 个');
+  check('不再提示去原生设置路径', mentions === 0, mentions + ' 处');
+  check('全程没碰原生设置入口', nativeClicks === 0, String(nativeClicks));
+  check('字距与字形并入「排版」', !titles.includes('字距与字形'));
+  check('对话区与终端合并为一页', titles.includes('对话与终端'));
 }
 
 console.log('\n== 场景 13：数字项是滑动条 ==');

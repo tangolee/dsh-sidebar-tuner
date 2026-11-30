@@ -73,8 +73,8 @@ console.log('\n== 宿主下发文本（关键：不是源码原文）==');
   check('面板不再摆重复原生的控件', leftControls.length === 0, leftControls.join(', '));
   const pickers = (payload.uiScript.match(/buildFontPicker\(/g) || []).length;
   check('字体选择器只剩侧栏两处', pickers === 2, String(pickers));
-  check('面板有直达原生设置的入口', payload.uiScript.includes('打开 DSH 设置'));
-  check('入口点的是原生设置按钮', payload.uiScript.includes('aria-haspopup'));
+  check('面板不再摆「打开 DSH 设置」按钮', !payload.uiScript.includes('打开 DSH 设置'));
+  check('面板不再去找原生设置触发器', !payload.uiScript.includes('aria-haspopup') && !payload.uiScript.includes('data-shortcut-modal'));
   // 折叠态由原生 Tooltip 负责，自绘气泡只在并排布局里出现
   check('悬停气泡让位给原生折叠提示', payload.tipScript.includes('data-dst-rail'));
 }
