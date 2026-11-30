@@ -514,7 +514,10 @@ const UI_SCRIPT = `(() => {
       overflow: 'hidden', padding: 'var(--dst-pad, 22px)',
       borderRadius: 'var(--dst-panel-radius, 14px)',
       border: '1px solid rgba(127,127,127,.3)', background: 'var(--dsw-alias-bg-base, #fff)',
-      color: 'inherit', fontSize: 'var(--dst-body-fs, 13px)', lineHeight: '1.5', zIndex: '9999',
+      color: 'inherit', fontSize: 'var(--dst-body-fs, 13px)', lineHeight: '1.5',
+      // 必须低于 DSH 自己的设置浮层（.overlay 是 z-index:1000）：高过它的话，
+      // 点「打开 DSH 设置」后对话框确实弹了，却被本面板整块盖住，看起来像没反应。
+      zIndex: 'var(--dst-panel-z, 900)',
       display: 'none', flexDirection: 'column', boxSizing: 'border-box',
       boxShadow: '0 16px 40px rgba(0,0,0,.2)', fontFamily: 'inherit',
     },
@@ -1010,16 +1013,25 @@ const UI_SCRIPT = `(() => {
         if (status) status.textContent = '没找到 DSH 的设置入口，请点侧栏底部的设置';
         return;
       }
+      // 先收起自己的面板：它压在侧栏底部，挡住设置入口的落点；原生设置浮层
+      // 的层级是 1000，本面板现在是 900，收起后对话框才完整可见。
+      panel.style.display = 'none';
       trigger.click();
 
       // 面板是异步挂载的：连试几次，找到「通用设置」那一格就点，找不到就只停在设置面板
       let tries = 0;
+      let opened = false;
       const pick = () => {
         tries += 1;
-        if (tries > 8) return;
         const dialog = document.querySelector('[role="dialog"][data-shortcut-modal="settings"]')
           || document.querySelector('[data-shortcut-modal="settings"]');
-        if (!dialog) { setTimeout(pick, 120); return; }
+        if (!dialog) {
+          // 12 次 ≈ 1.2 秒还没出现，说明原生入口没被点开，明确说一句
+          if (tries >= 12 && !opened && status) status.textContent = '设置了入口但没看到设置窗口，请点侧栏底部的设置';
+          if (tries <= 12) setTimeout(pick, 100);
+          return;
+        }
+        opened = true;
         const cells = dialog.querySelectorAll('button');
         for (let i = 0; i < cells.length; i += 1) {
           const labelNode = cells[i].querySelector('[class*="_navLabel"]');
@@ -1029,7 +1041,7 @@ const UI_SCRIPT = `(() => {
             return;
           }
         }
-        setTimeout(pick, 120);
+        if (tries <= 8) setTimeout(pick, 120);
       };
       setTimeout(pick, 80);
     } catch (e) { /* 原生入口换了结构时静默 */ }

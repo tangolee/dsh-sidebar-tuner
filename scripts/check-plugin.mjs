@@ -93,6 +93,10 @@ try {
   check('不覆盖原生的字体/字号变量', leaked.length === 0, leaked.join(', '));
   check('不再用 CSS 改终端字号', !/\.xterm\{font-size/.test(cssText));
   check('正文行高仍然生效', /line-height:1\.6 !important/.test(cssText));
+  // 面板层级必须低于 DSH 设置浮层（.overlay 是 z-index:1000），否则设置对话框会被盖住
+  const panelZ = /--dst-panel-z:(\d+)/.exec(css.buildCss({ ...css.DEFAULTS }));
+  check('面板层级低于原生设置浮层', Boolean(panelZ) && Number(panelZ[1]) < 1000, panelZ ? panelZ[1] : 'missing');
+  check('面板不再用 9999 压住一切', !source.includes("'9999'"));
   const newKeys = ['letterSpacing', 'fontWeight', 'fontFeatures', 'terminalLetterSpacing', 'terminalLigatures', 'contentLineHeight'];
   const missing = newKeys.filter((key) => !keys.includes(key));
   check('DEFAULTS 含保留键', missing.length === 0, missing.join(', '));

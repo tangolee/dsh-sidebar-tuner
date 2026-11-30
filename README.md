@@ -49,7 +49,7 @@ https://github.com/tangolee/dsh-sidebar-tuner
 这个链接装的是仓库最新提交。想要固定下来的版本，用 Release 里打好的包：
 
 ```
-https://github.com/tangolee/dsh-sidebar-tuner/releases/download/v0.4.0-beta.2/dsh-sidebar-tuner.tgz
+https://github.com/tangolee/dsh-sidebar-tuner/releases/download/v0.4.0-beta.3/dsh-sidebar-tuner.tgz
 ```
 
 命令行等价写法（桌面端的 profile 由应用独占管理，命令行只对 `web` / headless 有效）：
@@ -118,6 +118,7 @@ dsh plugin --profile web add dsh-sidebar-tuner
 | 找不到对话区字号 / 代码字体 | 这些归 DSH 自己的设置管了，见上面「和 DSH 自带设置怎么分工」 |
 | 选了字体没变 | 选择器里标 `?` 的表示本机没装，会退回下一个字体 |
 | 折叠后没有会话列表 | 折叠就是全部收起。两栏布局要在展开状态用 |
+| 点「打开 DSH 设置」没反应 | 0.4.0-beta.3 起点它时插件面板会先收起、再弹 DSH 设置，并切到「通用设置」。仍没反应就点侧栏底部的设置 |
 | 点「打开 DSH 设置」落在别的分区 | 面板里那个按钮会把设置打开到「通用设置」；如果 DSH 改了分区名，它会只打开设置面板，按标题找一下 `通用设置` |
 | 侧栏底部的计费卡没跟着缩放 | 故意的。计费卡按自己的像素排版，跟着缩放会挤成一团，可以在「高级」里调整这个名单 |
 | `dsh plugin add` 装不上 | 桌面端的 profile 由 Electron 独占，命令行会被拒绝，按上面的 `pnpm add` 装 |

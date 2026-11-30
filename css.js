@@ -436,6 +436,8 @@ ${win} [class*="_panelEntry"]{
   --dst-hint-gap:5px;
   --dst-content-pad:22px;
   --dst-panel-radius:14px;
+  /* 必须低于 DSH 设置浮层的 1000，否则设置对话框会被本面板盖住 */
+  --dst-panel-z:900;
 }`);
 
   return rules.join('\n');

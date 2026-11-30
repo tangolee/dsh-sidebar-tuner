@@ -516,6 +516,7 @@ console.log('\n== 场景 12：字体/字号不再自摆控件，入口直达原�
   if (openers[0]) openers[0].dispatchEvent(new Event('click'));
   await new Promise((resolve) => setTimeout(resolve, 300));
   check('切到「通用设置」分区', generalClicks === 1, String(generalClicks));
+  check('点完先收起自己的面板（否则盖住设置对话框）', panel.style.display === 'none', String(panel.style.display));
   check('不会误点上次停留的分区', contextCell.getAttribute('aria-current') === 'true');
 }
 
