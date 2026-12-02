@@ -148,16 +148,15 @@ export function buildCss(input) {
   // 两条一起才「比例合适」：
   //   1) 内容 zoom：文字、图标、间距按比例放大；
   //   2) 轨道跟着放大：原生侧栏列宽是 frame 上的内联 grid-template-columns，
-  //      页面脚本把原生那一列读出来 ×scale 写进 --dst-frame-columns，这里再覆盖。
+  //      由页面脚本就地换算（连分隔条的 left 一起），CSS 不参与，避免 !important 互踩。
   // 只做 1) 的话内容会顶出 280px 的轨道（就是之前看到的溢出与挤）。
   const scale = num(c.fontScale, 1, 0.7, 1.6);
   if (scale !== 1) {
     rules.push(`${COL} > *{zoom:${scale} !important}`);
-    // 轨道覆盖只在脚本成功读到原生列宽时生效（html[data-dst-zoom] 由脚本打）
-    rules.push(`html[data-dst-zoom] [class*="_frame"]{grid-template-columns:var(--dst-frame-columns) !important}`);
-    // 分隔条的 left 是原生按未缩放的列宽算出来的，轨道放大后它就和侧栏边界错开了，
-    // 这里用脚本算好的缩放后列宽顶掉它。
-    rules.push(`html[data-dst-zoom] [data-side="sidebar"]{left:var(--dst-handle-left) !important}`);
+    // 轨道与分隔条不写 !important：宿主写在 style 属性上的内联值由页面脚本就地换算
+    // （frame 的 grid-template-columns、侧栏列的 width、分隔条的 left 三件一起改），
+    // 这样宿主每次重写（拖拽、窗口变化、折叠动画）都会在同一毫秒被换算，
+    // 分隔条不会停在未缩放的列宽上。
     // zoom 是沿树累乘的，给排除区补一个倒数就能把外层的放大抵消掉。
     // 实测（Chromium 157）：1.2 的外层 + 0.8333 的内层，100px 量回 99.98px。
     const keepRoots = normalizeExcludes(c.fontExclude).join(',');

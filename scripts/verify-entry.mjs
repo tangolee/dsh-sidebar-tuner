@@ -529,10 +529,10 @@ console.log('\n== 场景 13：数字项是滑动条 ==');
   check('每个滑动条带数值徽标', badges === ranges, `badge=${badges}`);
 }
 
-console.log('\n== 场景 14：缩放时把原生列宽一起放大 ==');
+console.log('\n== 场景 14：缩放时把原生列宽与分隔条一起换算 ==');
 {
-  const zoomScript = (inlineScripts || []).find((text) => text.includes('--dst-frame-columns'));
-  check('下发了轨道同步脚本', Boolean(zoomScript));
+  const zoomScript = (inlineScripts || []).find((text) => text.includes('data-dst-carry'));
+  check('下发了缩放换算脚本', Boolean(zoomScript));
   if (zoomScript) {
     const harness = createHarness();
     const frame = new MiniElement('div');
@@ -541,44 +541,53 @@ console.log('\n== 场景 14：缩放时把原生列宽一起放大 ==');
     // 垫片默认 200 宽，这里给一个真实窗口宽度，才能验证「中间列至少 400」
     frame.getBoundingClientRect = () => ({ width: 1280, height: 800, top: 0, left: 0, right: 1280, bottom: 800 });
     harness.body.appendChild(frame);
+    const handle = new MiniElement('div');
+    handle.setAttribute('data-side', 'sidebar');
+    handle.style.left = '280px';
+    harness.body.appendChild(handle);
 
     harness.sandbox.window.__dstZoom = 1.2;
     runScript(zoomScript, harness.sandbox);
-    const root = harness.document.documentElement;
-    check('放大后打上 data-dst-zoom', root.hasAttribute('data-dst-zoom'));
-    check('列宽按 1.2 倍写进变量', root.style.getPropertyValue('--dst-frame-columns') === '336px minmax(400px, 1fr) minmax(0px, 0px)',
-      root.style.getPropertyValue('--dst-frame-columns'));
-    // 分隔条的 left 由原生按未缩放列宽算，必须跟着缩放后的列宽走，否则拖拽点在对话区里
-    check('分隔条位置跟着缩放后的列宽', root.style.getPropertyValue('--dst-handle-left') === '336px',
-      root.style.getPropertyValue('--dst-handle-left'));
+    check('轨道按 1.2 倍换算', frame.style.gridTemplateColumns === '336px minmax(400px, 1fr) minmax(0px, 0px)',
+      frame.style.gridTemplateColumns);
+    check('分隔条跟着换到 336px', handle.style.left === '336px',
+      handle.style.left);
 
+    // 再跑一次不能叠加（carry 记录挡住自己写回去的值）
+    harness.sandbox.window.__dstZoomSync();
+    check('重复结算不会二次放大', frame.style.gridTemplateColumns === '336px minmax(400px, 1fr) minmax(0px, 0px)',
+      frame.style.gridTemplateColumns);
+
+    // 宿主重写（拖拽/窗口变化）后，按新值重新换算
+    frame.style.gridTemplateColumns = '300px minmax(400px, 1fr) minmax(0px, 0px)';
+    harness.sandbox.window.__dstZoomSync();
+    check('宿主重写后按新值换算', frame.style.gridTemplateColumns === '360px minmax(400px, 1fr) minmax(0px, 0px)',
+      frame.style.gridTemplateColumns);
+
+    // 系数变化时从宿主原值重算，而不是在放大值上再乘
+    harness.sandbox.window.__dstZoom = 1.1;
+    harness.sandbox.window.__dstZoomSync();
+    check('系数变化后从原值重算', frame.style.gridTemplateColumns === '330px minmax(400px, 1fr) minmax(0px, 0px)',
+      frame.style.gridTemplateColumns);
+
+    // 回到 1：还原成宿主写的值
     harness.sandbox.window.__dstZoom = 1;
     harness.sandbox.window.__dstZoomSync();
-    check('缩放回到 1 时撤掉接管', !root.hasAttribute('data-dst-zoom') && root.style.getPropertyValue('--dst-frame-columns') === ''
-      && root.style.getPropertyValue('--dst-handle-left') === '');
+    check('缩放回到 1 时还原宿主原值', frame.style.gridTemplateColumns === '300px minmax(400px, 1fr) minmax(0px, 0px)'
+      && handle.style.left === '280px', frame.style.gridTemplateColumns + ' / ' + handle.style.left);
 
-    // 折叠态轨道是 0，没有可放大的内容，不该接管
+    // 折叠态：frame 带 data-sidebar-collapsed 时不接管
     harness.sandbox.window.__dstZoom = 1.2;
-    frame.style.gridTemplateColumns = '0px minmax(400px, 1fr) minmax(0px, 0px)';
+    frame.setAttribute('data-sidebar-collapsed', '');
     harness.sandbox.window.__dstZoomSync();
-    check('折叠态（轨道 0）不接管', !root.hasAttribute('data-dst-zoom'));
+    check('折叠态不接管', frame.style.gridTemplateColumns === '300px minmax(400px, 1fr) minmax(0px, 0px)');
+    frame.removeAttribute('data-sidebar-collapsed');
 
-    // Windows 标题栏形态下宿主另发布 --dsh-windows-sidebar-width，优先用它
-    frame.style.gridTemplateColumns = '300px minmax(400px, 1fr) minmax(0px, 0px)';
-    frame.style.setProperty('--dsh-windows-sidebar-width', '320px');
-    frame.getBoundingClientRect = () => ({ width: 1280, height: 800, top: 0, left: 0, right: 1280, bottom: 800 });
-    harness.sandbox.window.__dstZoom = 1.25;
-    harness.sandbox.window.__dstZoomSync();
-    check('优先用宿主发布的 --dsh-windows-sidebar-width', root.style.getPropertyValue('--dst-frame-columns') === '400px minmax(400px, 1fr) minmax(0px, 0px)',
-      root.style.getPropertyValue('--dst-frame-columns'));
-    frame.style.removeProperty('--dsh-windows-sidebar-width');
-
-    // 窗口太窄时夹住，保证中间列至少 400
-    frame.style.gridTemplateColumns = '280px minmax(400px, 1fr) minmax(0px, 0px)';
+    // 窗口装不下更大的侧栏（中间列会跌破 400）时也不接管
     frame.getBoundingClientRect = () => ({ width: 600, height: 800, top: 0, left: 0, right: 600, bottom: 800 });
     harness.sandbox.window.__dstZoomSync();
-    check('窗口装不下时不接管（中间列不跌破 400）', !root.hasAttribute('data-dst-zoom'),
-      root.style.getPropertyValue('--dst-frame-columns'));
+    check('窗口装不下时不接管', frame.style.gridTemplateColumns === '300px minmax(400px, 1fr) minmax(0px, 0px)',
+      frame.style.gridTemplateColumns);
   }
 }
 

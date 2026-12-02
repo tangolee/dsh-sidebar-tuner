@@ -78,14 +78,16 @@ console.log('\n== 宿主下发文本（关键：不是源码原文）==');
   // 折叠态由原生 Tooltip 负责，自绘气泡只在并排布局里出现
   check('悬停气泡让位给原生折叠提示', payload.tipScript.includes('data-dst-rail'));
   // 缩放要与原生轨道一起放大：下发轨道同步脚本 + CSS 里有对应覆盖规则
-  check('下发了轨道同步脚本', payload.inlineScripts.some((text) => text.includes('--dst-frame-columns')));
+  check('下发了缩放换算脚本', payload.inlineScripts.some((text) => text.includes('data-dst-carry')));
   const cssMod = await import('file:///' + path.join(root, 'css.js').replace(/\\/g, '/'));
   const cssZoom = cssMod.buildCss({ ...cssMod.DEFAULTS, fontScale: 1.2 });
-  check('缩放时覆盖 frame 的 grid-template-columns', cssZoom.includes('[class*="_frame"]{grid-template-columns:var(--dst-frame-columns) !important}'));
-  check('缩放时把分隔条 left 也顶掉', cssZoom.includes('[data-side="sidebar"]{left:var(--dst-handle-left) !important}'));
+  check('缩放时内容仍按系数 zoom', cssZoom.includes('[class*="_sidebarCol"] > *{zoom:1.2 !important}'));
+  // 轨道与分隔条改为内联就地换算，CSS 不再用 !important 顶宿主的布局值
+  check('CSS 不再 !important 覆盖 frame 轨道', !cssZoom.includes('grid-template-columns:var(--dst-frame-columns)'));
+  check('CSS 不再 !important 覆盖分隔条', !cssZoom.includes('left:var(--dst-handle-left)'));
   check('缩放不再靠 overflow:visible 遮溢出', !/^\[class\*="_sidebarCol"\]\{overflow:visible/m.test(cssZoom));
   const cssNoZoom = cssMod.buildCss({ ...cssMod.DEFAULTS });
-  check('缩放为 1 时没有轨道覆盖规则', !cssNoZoom.includes('--dst-frame-columns'));
+  check('缩放为 1 时完全不碰内容尺寸', !cssNoZoom.includes('zoom:'));
 }
 
 try {

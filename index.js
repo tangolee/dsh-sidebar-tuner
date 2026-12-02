@@ -1630,65 +1630,162 @@ const UI_SCRIPT = `(() => {
  * - 中间列至少留 400px（原生 CENTER_MIN），不够就夹住，不出横向滚动条；
  * - MutationObserver 盯 frame 的内联样式，rAF 合并成每帧最多一次，拖拽时不抖。
  */
+/**
+ * 缩放同步：把宿主写在三个地方的内联像素长度换算成「缩放后」的值。
+ *
+ * 参照社区主题 Nwflower/dsh-claude-style 的 page-scale-columns.ts：它们处理的是
+ * 反方向（整页 zoom 后把宿主写的 px 除以系数换算成页面 px），但盯的正是同一个
+ * 三件套——frame 的 grid-template-columns、侧栏列的 width、分隔条的 left。
+ * 结论是：只改轨道不改分隔条，拖拽点必然错位；而用样式表 !important 顶掉内联，
+ * 又会让宿主每次重写都失效。它们的做法是「宿主写完就换算」（style 变更即微任务），
+ * 这里照抄这个模型：不写 !important，直接改写内联值。
+ *
+ * 附带一个防抖护身符：每个元素记一份 carry（宿主写的原值 / 我们写的值 / 当时的系数），
+ * 自己写回的值被观测到时不重复换算，系数变了就从宿主原值重算。
+ */
 const ZOOM_SCRIPT = `(() => {
-  if (window.__dstZoomSync) return;
+  if (window.__dstFrameScale) return;
+  const CARRY = 'data-dst-carry';
   const FRAME = '[class*="_frame"]';
-  const ATTR = 'data-dst-zoom';
+  const HANDLE = '[data-side="sidebar"]';
+  const COLUMN = '[class*="_sidebarCol"]';
+  const COLLAPSED = '[data-sidebar-collapsed]';
+  const PX = /^([0-9]+(?:\\.[0-9]+)?)px$/;
   const CENTER_MIN = 400;
-  let queued = false;
-  const raf = (fn) => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(fn) : setTimeout(fn, 16));
-  const clear = () => {
-    document.documentElement.removeAttribute(ATTR);
-    document.documentElement.style.removeProperty('--dst-frame-columns');
-    document.documentElement.style.removeProperty('--dst-handle-left');
+  /** 宿主窄布局（768 以下）自己管抽屉/图标栏，不接管 */
+  const NARROW = 768;
+  const carried = new Map();
+
+  const scaleNow = () => {
+    const n = Number(window.__dstZoom);
+    return Number.isFinite(n) && n > 0 ? n : 1;
   };
-  const sync = () => {
-    queued = false;
-    const scale = Number(window.__dstZoom);
-    if (!Number.isFinite(scale) || Math.abs(scale - 1) < 0.001) return clear();
-    const frame = document.querySelector(FRAME);
-    if (!frame) return clear();
-    const columns = frame.style.gridTemplateColumns || '';
-    const first = columns.split(' ', 1)[0] || '';
-    const matched = /^([0-9]+(?:\\.[0-9]+)?)px$/.exec(first);
-    // Windows 标题栏形态下，宿主把展开宽度另外发布在 --dsh-windows-sidebar-width 上，
-    // 这个变量比解析 gridTemplateColumns 稳（轨道格式换了也不受影响）。
+  const px = (value, s) => {
+    const m = PX.exec(String(value == null ? '' : value).trim());
+    return m === null ? null : Math.round(Number(m[1]) * s) + 'px';
+  };
+  const columns = (value, s) => {
+    const text = String(value == null ? '' : value);
+    const first = text.split(' ', 1)[0] || '';
+    const scaled = px(first, s);
+    return scaled === null ? null : scaled + text.slice(first.length);
+  };
+
+  const readCarry = (el, prop) => {
+    let raw;
+    try { raw = JSON.parse(el.getAttribute(CARRY) || 'null'); } catch (e) { raw = null; }
+    return raw && raw.prop === prop ? raw : null;
+  };
+  const writeCarry = (el, record) => {
+    try { el.setAttribute(CARRY, JSON.stringify(record)); } catch (e) { /* 属性写不进去就退化成每次重算 */ }
+  };
+  const dropCarry = (el) => {
+    try { el.removeAttribute(CARRY); } catch (e) { /* ignore */ }
+  };
+  /** 把宿主写下的值还原回去，并忘掉这条记录。 */
+  const restore = (el, prop) => {
+    const seen = readCarry(el, prop);
+    if (seen === null) return;
+    try { el.style[prop] = seen.from; } catch (e) { /* ignore */ }
+    dropCarry(el);
+  };
+
+  /** 换算一个元素上的一个属性；返回是否改写了。 */
+  const convert = (el, prop, convertFn, s) => {
+    if (!(s !== 1)) { restore(el, prop); return false; }
+    // 读、写都用驼峰属性名：getPropertyValue 要的是带连字符的名字，
+    // 传 'gridTemplateColumns' 会永远拿到空串。
+    const value = String(el.style[prop] == null ? '' : el.style[prop]);
+    if (value === '') { restore(el, prop); return false; }
+    const seen = readCarry(el, prop);
+    // 我们自己写回的值又触发了观察器：同系数下什么都不做，换了系数才从宿主原值重算
+    if (seen !== null && value === seen.to) {
+      if (seen.scale === s) return false;
+      const again = convertFn(seen.from, s);
+      if (again === null) { restore(el, prop); return false; }
+      writeCarry(el, { prop: prop, from: seen.from, to: again, scale: s });
+      el.style[prop] = again;
+      return true;
+    }
+    if (seen !== null && value === seen.from) {
+      const again = convertFn(seen.from, s);
+      if (again === null) return false;
+      writeCarry(el, { prop: prop, from: seen.from, to: again, scale: s });
+      el.style[prop] = again;
+      return true;
+    }
+    const next = convertFn(value, s);
+    if (next === null) return false;
+    writeCarry(el, { prop: prop, from: value, to: next, scale: s });
+    el.style[prop] = next;
+    return true;
+  };
+
+  /** 现在该不该接管：系数 ≠ 1、窗口够宽、不在折叠/抽屉态。 */
+  const gate = (frame, s) => {
+    if (!(s !== 1) || !frame) return false;
+    if (frame.hasAttribute('data-sidebar-drawer')) return false;
+    if (frame.hasAttribute('data-sidebar-collapsed')) return false;
+    const width = frame.getBoundingClientRect ? frame.getBoundingClientRect().width : 0;
+    if (width > 0) {
+      const native = firstTrack(frame);
+      if (native !== null && Math.floor(width - CENTER_MIN) < native) return false;
+    }
+    return true;
+  };
+  const firstTrack = (frame) => {
     const published = parseFloat(frame.style.getPropertyValue('--dsh-windows-sidebar-width') || '');
-    const track = Number.isFinite(published) ? published : (matched ? Number(matched[1]) : NaN);
-    if (!Number.isFinite(track)) return clear();
-    // 没有可比对的第一段轨道时（紧凑写法），用变量值补回一个等价的 rest
-    const rest = matched ? columns.slice(first.length) : ' minmax(400px, 1fr) minmax(0px, 0px)';
-    // 折叠态（0 / 56）没有可放大的内容，交给折叠态自己的规则
-    if (!(track > 60)) return clear();
-    const frameWidth = frame.getBoundingClientRect().width || 0;
-    const maxTrack = frameWidth > 0 ? Math.floor(frameWidth - CENTER_MIN) : Infinity;
-    // 窗口装不下更大的侧栏（中间列会掉到 400 以下）就不接管，宁可维持原样也不出横向滚动条
-    if (maxTrack < track) return clear();
-    const scaled = Math.min(Math.round(track * scale), maxTrack);
-    document.documentElement.style.setProperty('--dst-frame-columns', scaled + 'px' + rest);
-    // 分隔条的 left 由原生按「未缩放的列宽」算，轨道放大后要跟着缩放的列宽走
-    document.documentElement.style.setProperty('--dst-handle-left', scaled + 'px');
-    document.documentElement.setAttribute(ATTR, '1');
+    if (Number.isFinite(published)) return published;
+    const first = (frame.style.gridTemplateColumns || '').split(' ', 1)[0] || '';
+    const m = PX.exec(first);
+    return m === null ? null : Number(m[1]);
   };
+
+  /** 对页面上现存的 frame / 分隔条 / 侧栏列做一轮换算（或还原）。 */
+  const settle = () => {
+    const s = scaleNow();
+    const frame = document.querySelector(FRAME);
+    const on = gate(frame, s);
+    const frames = frame ? [frame] : [];
+    const handles = Array.prototype.slice.call(document.querySelectorAll(HANDLE));
+    const columnsEls = Array.prototype.slice.call(document.querySelectorAll(COLUMN));
+    for (const el of frames) convert(el, 'gridTemplateColumns', columns, on ? s : 1);
+    for (const el of handles) convert(el, 'left', px, on ? s : 1);
+    for (const el of columnsEls) convert(el, 'width', px, on ? s : 1);
+  };
+
+  let queued = false;
   const schedule = () => {
+    // style 变更走微任务，赶在绘制前换算，拖拽时不会有一帧的错位
     if (queued) return;
     queued = true;
-    raf(sync);
+    queueMicrotask(() => { queued = false; settle(); });
   };
-  window.__dstZoomSync = schedule;
-  const watchFrame = () => {
-    const frame = document.querySelector(FRAME);
-    if (!frame) { setTimeout(watchFrame, 400); return; }
-    if (typeof MutationObserver === 'function') {
-      new MutationObserver(schedule).observe(frame, { attributes: true, attributeFilter: ['style'] });
+
+  const observer = new MutationObserver((records) => {
+    for (const record of records) {
+      const target = record.target;
+      if (!(target instanceof Element)) continue;
+      if (target.matches(FRAME) || target.matches(HANDLE) || target.matches(COLUMN)) { schedule(); return; }
     }
-    schedule();
-  };
+  });
+  if (typeof MutationObserver === 'function') {
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['style', 'data-sidebar-collapsed', 'data-sidebar-drawer'], subtree: true });
+  }
+  window.__dstZoomSync = settle;
   window.addEventListener('resize', schedule);
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') schedule();
   });
-  watchFrame();
+  // 列/分隔条是宿主挂载后才出现的，前几秒补几次
+  settle();
+  let tries = 0;
+  const tick = () => {
+    settle();
+    tries += 1;
+    if (tries < 12) setTimeout(tick, 400);
+  };
+  setTimeout(tick, 400);
 })();`;
 
 export function apply(ctx, config) {
