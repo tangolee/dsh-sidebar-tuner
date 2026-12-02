@@ -155,6 +155,9 @@ export function buildCss(input) {
     rules.push(`${COL} > *{zoom:${scale} !important}`);
     // 轨道覆盖只在脚本成功读到原生列宽时生效（html[data-dst-zoom] 由脚本打）
     rules.push(`html[data-dst-zoom] [class*="_frame"]{grid-template-columns:var(--dst-frame-columns) !important}`);
+    // 分隔条的 left 是原生按未缩放的列宽算出来的，轨道放大后它就和侧栏边界错开了，
+    // 这里用脚本算好的缩放后列宽顶掉它。
+    rules.push(`html[data-dst-zoom] [data-side="sidebar"]{left:var(--dst-handle-left) !important}`);
     // zoom 是沿树累乘的，给排除区补一个倒数就能把外层的放大抵消掉。
     // 实测（Chromium 157）：1.2 的外层 + 0.8333 的内层，100px 量回 99.98px。
     const keepRoots = normalizeExcludes(c.fontExclude).join(',');

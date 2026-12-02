@@ -548,10 +548,14 @@ console.log('\n== 场景 14：缩放时把原生列宽一起放大 ==');
     check('放大后打上 data-dst-zoom', root.hasAttribute('data-dst-zoom'));
     check('列宽按 1.2 倍写进变量', root.style.getPropertyValue('--dst-frame-columns') === '336px minmax(400px, 1fr) minmax(0px, 0px)',
       root.style.getPropertyValue('--dst-frame-columns'));
+    // 分隔条的 left 由原生按未缩放列宽算，必须跟着缩放后的列宽走，否则拖拽点在对话区里
+    check('分隔条位置跟着缩放后的列宽', root.style.getPropertyValue('--dst-handle-left') === '336px',
+      root.style.getPropertyValue('--dst-handle-left'));
 
     harness.sandbox.window.__dstZoom = 1;
     harness.sandbox.window.__dstZoomSync();
-    check('缩放回到 1 时撤掉接管', !root.hasAttribute('data-dst-zoom') && root.style.getPropertyValue('--dst-frame-columns') === '');
+    check('缩放回到 1 时撤掉接管', !root.hasAttribute('data-dst-zoom') && root.style.getPropertyValue('--dst-frame-columns') === ''
+      && root.style.getPropertyValue('--dst-handle-left') === '');
 
     // 折叠态轨道是 0，没有可放大的内容，不该接管
     harness.sandbox.window.__dstZoom = 1.2;

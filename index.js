@@ -1640,6 +1640,7 @@ const ZOOM_SCRIPT = `(() => {
   const clear = () => {
     document.documentElement.removeAttribute(ATTR);
     document.documentElement.style.removeProperty('--dst-frame-columns');
+    document.documentElement.style.removeProperty('--dst-handle-left');
   };
   const sync = () => {
     queued = false;
@@ -1665,6 +1666,8 @@ const ZOOM_SCRIPT = `(() => {
     if (maxTrack < track) return clear();
     const scaled = Math.min(Math.round(track * scale), maxTrack);
     document.documentElement.style.setProperty('--dst-frame-columns', scaled + 'px' + rest);
+    // 分隔条的 left 由原生按「未缩放的列宽」算，轨道放大后要跟着缩放的列宽走
+    document.documentElement.style.setProperty('--dst-handle-left', scaled + 'px');
     document.documentElement.setAttribute(ATTR, '1');
   };
   const schedule = () => {

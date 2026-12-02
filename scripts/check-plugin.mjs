@@ -82,6 +82,7 @@ console.log('\n== 宿主下发文本（关键：不是源码原文）==');
   const cssMod = await import('file:///' + path.join(root, 'css.js').replace(/\\/g, '/'));
   const cssZoom = cssMod.buildCss({ ...cssMod.DEFAULTS, fontScale: 1.2 });
   check('缩放时覆盖 frame 的 grid-template-columns', cssZoom.includes('[class*="_frame"]{grid-template-columns:var(--dst-frame-columns) !important}'));
+  check('缩放时把分隔条 left 也顶掉', cssZoom.includes('[data-side="sidebar"]{left:var(--dst-handle-left) !important}'));
   check('缩放不再靠 overflow:visible 遮溢出', !/^\[class\*="_sidebarCol"\]\{overflow:visible/m.test(cssZoom));
   const cssNoZoom = cssMod.buildCss({ ...cssMod.DEFAULTS });
   check('缩放为 1 时没有轨道覆盖规则', !cssNoZoom.includes('--dst-frame-columns'));
