@@ -77,6 +77,14 @@ console.log('\n== 宿主下发文本（关键：不是源码原文）==');
   check('面板不再去找原生设置触发器', !payload.uiScript.includes('aria-haspopup') && !payload.uiScript.includes('data-shortcut-modal'));
   // 折叠态由原生 Tooltip 负责，自绘气泡只在并排布局里出现
   check('悬停气泡让位给原生折叠提示', payload.tipScript.includes('data-dst-rail'));
+  // 缩放要与原生轨道一起放大：下发轨道同步脚本 + CSS 里有对应覆盖规则
+  check('下发了轨道同步脚本', payload.inlineScripts.some((text) => text.includes('--dst-frame-columns')));
+  const cssMod = await import('file:///' + path.join(root, 'css.js').replace(/\\/g, '/'));
+  const cssZoom = cssMod.buildCss({ ...cssMod.DEFAULTS, fontScale: 1.2 });
+  check('缩放时覆盖 frame 的 grid-template-columns', cssZoom.includes('[class*="_frame"]{grid-template-columns:var(--dst-frame-columns) !important}'));
+  check('缩放不再靠 overflow:visible 遮溢出', !/^\[class\*="_sidebarCol"\]\{overflow:visible/m.test(cssZoom));
+  const cssNoZoom = cssMod.buildCss({ ...cssMod.DEFAULTS });
+  check('缩放为 1 时没有轨道覆盖规则', !cssNoZoom.includes('--dst-frame-columns'));
 }
 
 try {

@@ -144,11 +144,17 @@ export function buildCss(input) {
   const keep = exclusionChain(c.fontExclude);
   if (stack) rules.push(`${COL}${keep}, ${COL} *${keep}{font-family:${stack} !important}`);
 
-  // ── 2. 整列等比缩放（保留层级） ────────────────────────────────────
+  // ── 2. 整列等比缩放（内容与轨道一起放大） ──────────────────────────
+  // 两条一起才「比例合适」：
+  //   1) 内容 zoom：文字、图标、间距按比例放大；
+  //   2) 轨道跟着放大：原生侧栏列宽是 frame 上的内联 grid-template-columns，
+  //      页面脚本把原生那一列读出来 ×scale 写进 --dst-frame-columns，这里再覆盖。
+  // 只做 1) 的话内容会顶出 280px 的轨道（就是之前看到的溢出与挤）。
   const scale = num(c.fontScale, 1, 0.7, 1.6);
   if (scale !== 1) {
-    rules.push(`${COL}{overflow:visible !important}`);
     rules.push(`${COL} > *{zoom:${scale} !important}`);
+    // 轨道覆盖只在脚本成功读到原生列宽时生效（html[data-dst-zoom] 由脚本打）
+    rules.push(`html[data-dst-zoom] [class*="_frame"]{grid-template-columns:var(--dst-frame-columns) !important}`);
     // zoom 是沿树累乘的，给排除区补一个倒数就能把外层的放大抵消掉。
     // 实测（Chromium 157）：1.2 的外层 + 0.8333 的内层，100px 量回 99.98px。
     const keepRoots = normalizeExcludes(c.fontExclude).join(',');
@@ -354,8 +360,9 @@ ${win} [class*="_panelEntry"]{
   z-index:${z + 2};
 }`);
 
-    // 始终生成；由 html[data-dst-push] 决定是否生效
-    rules.push(`html[data-dst-rail][data-dst-push][data-windows-titlebar] ${FOLDED} ${CENTER}{margin-left:${rail}px !important}`);
+    // 始终生成；由 html[data-dst-push] 决定是否生效。
+    // 推挤量必须是「图标条 + 会话列」：只推 rail 的话，那条 panel 宽的会话列会盖住内容。
+    rules.push(`html[data-dst-rail][data-dst-push][data-windows-titlebar] ${FOLDED} ${CENTER}{margin-left:${rail + panel}px !important}`);
 
     // 计费件等底部区域：折叠时交回 DSH 自己处理（它本来就会把整个 footArea
     // 隐藏）。曾经在这里把 footerActions 强行改成浮动卡片，但计费卡内部是按

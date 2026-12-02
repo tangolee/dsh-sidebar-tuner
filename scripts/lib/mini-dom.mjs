@@ -31,7 +31,7 @@ export class MiniElement {
     this.tagName = String(tag).toUpperCase();
     this.children = [];
     this.parentElement = null;
-    this.style = {};
+    this.style = createStyle();
     this.attrs = new Map();
     this._text = '';
     this._listeners = new Map();
@@ -188,6 +188,17 @@ class MiniCanvas extends MiniElement {
   get width() { return this._width || 100; }
   set height(value) { this._height = value; }
   get height() { return this._height || 30; }
+}
+
+/** 极简 CSSStyleDeclaration：既有可读写的属性，也有 setProperty/getPropertyValue。 */
+function createStyle() {
+  const own = {};
+  const vars = new Map();
+  return Object.assign(own, {
+    setProperty(name, value) { vars.set(String(name), String(value)); },
+    getPropertyValue(name) { return vars.has(String(name)) ? vars.get(String(name)) : ''; },
+    removeProperty(name) { vars.delete(String(name)); },
+  });
 }
 
 const computedStyle = () => ({

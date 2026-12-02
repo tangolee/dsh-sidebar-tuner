@@ -1314,6 +1314,13 @@ const UI_SCRIPT = `(() => {
       summary.style.whiteSpace = 'pre-line';
       summary.textContent = '中文 ' + zhName + '\\n西文 ' + enName + '\\n缩放 ' + sizeName + '\\n终端 ' + termName;
     }
+
+    // 面板读到的缩放系数也交给轨道同步脚本：打开面板、宿主状态自愈都会走到这里
+    if (typeof window.__dstZoomSync === 'function') {
+      const zoom = Number(state.fontScale);
+      window.__dstZoom = Number.isFinite(zoom) && zoom > 0 ? zoom : 1;
+      window.__dstZoomSync();
+    }
   };
 
   /**
@@ -1378,13 +1385,25 @@ const UI_SCRIPT = `(() => {
   }).then((r) => r.json());
 
   let busy = false;
+  // 缩放系数有两处读者：生成的 CSS（写死的那份）与轨道同步脚本（运行时读 window.__dstZoom）。
+  // 保存后要让脚本重算一次，否则轨道还停在上一次的宽度。
+  const applyZoom = (value) => {
+    const n = Number(value);
+    window.__dstZoom = Number.isFinite(n) && n > 0 ? n : 1;
+    if (window.__dstZoomSync) window.__dstZoomSync();
+  };
+
   const save = async () => {
     if (busy) return;
     busy = true;
     status.textContent = '保存中…';
     try {
       const res = await post(collect());
-      if (res && res.ok) { applyCss(res.css); status.textContent = '已应用并保存到 override.json'; }
+      if (res && res.ok) {
+        applyCss(res.css);
+        applyZoom((res.config || {}).fontScale);
+        status.textContent = '已应用并保存到 override.json';
+      }
       else status.textContent = '保存失败：' + (res && res.error ? res.error : '未知错误');
     } catch (e) { status.textContent = '保存失败：' + e.message; } finally { busy = false; }
   };
@@ -1599,6 +1618,76 @@ const UI_SCRIPT = `(() => {
   startObserver();
 })();`;
 
+/**
+ * 轨道同步：把原生侧栏列宽读出来 ×缩放系数，回写 frame 的 grid-template-columns。
+ *
+ * 原生列宽是 <frame> 上的内联样式（`computeColumns()` 算出来写下的 `280px minmax(…px,1fr) …`），
+ * 只给列内的内容做 zoom，轨道不会跟着变，内容只能顶出去。这里把第一段轨道读出来
+ * 乘以系数再拼回去，写进 <html> 上的 --dst-frame-columns，由样式表覆盖：
+ * 原生仍是唯一的宽度来源，拖分隔条、窗口缩放、折叠动画都照旧，我们只是跟着放大。
+ *
+ * - 只在缩放 ≠ 1 且读到「展开态」轨道（> 60px）时生效，折叠态不接管；
+ * - 中间列至少留 400px（原生 CENTER_MIN），不够就夹住，不出横向滚动条；
+ * - MutationObserver 盯 frame 的内联样式，rAF 合并成每帧最多一次，拖拽时不抖。
+ */
+const ZOOM_SCRIPT = `(() => {
+  if (window.__dstZoomSync) return;
+  const FRAME = '[class*="_frame"]';
+  const ATTR = 'data-dst-zoom';
+  const CENTER_MIN = 400;
+  let queued = false;
+  const raf = (fn) => (typeof requestAnimationFrame === 'function' ? requestAnimationFrame(fn) : setTimeout(fn, 16));
+  const clear = () => {
+    document.documentElement.removeAttribute(ATTR);
+    document.documentElement.style.removeProperty('--dst-frame-columns');
+  };
+  const sync = () => {
+    queued = false;
+    const scale = Number(window.__dstZoom);
+    if (!Number.isFinite(scale) || Math.abs(scale - 1) < 0.001) return clear();
+    const frame = document.querySelector(FRAME);
+    if (!frame) return clear();
+    const columns = frame.style.gridTemplateColumns || '';
+    const first = columns.split(' ', 1)[0] || '';
+    const matched = /^([0-9]+(?:\\.[0-9]+)?)px$/.exec(first);
+    // Windows 标题栏形态下，宿主把展开宽度另外发布在 --dsh-windows-sidebar-width 上，
+    // 这个变量比解析 gridTemplateColumns 稳（轨道格式换了也不受影响）。
+    const published = parseFloat(frame.style.getPropertyValue('--dsh-windows-sidebar-width') || '');
+    const track = Number.isFinite(published) ? published : (matched ? Number(matched[1]) : NaN);
+    if (!Number.isFinite(track)) return clear();
+    // 没有可比对的第一段轨道时（紧凑写法），用变量值补回一个等价的 rest
+    const rest = matched ? columns.slice(first.length) : ' minmax(400px, 1fr) minmax(0px, 0px)';
+    // 折叠态（0 / 56）没有可放大的内容，交给折叠态自己的规则
+    if (!(track > 60)) return clear();
+    const frameWidth = frame.getBoundingClientRect().width || 0;
+    const maxTrack = frameWidth > 0 ? Math.floor(frameWidth - CENTER_MIN) : Infinity;
+    // 窗口装不下更大的侧栏（中间列会掉到 400 以下）就不接管，宁可维持原样也不出横向滚动条
+    if (maxTrack < track) return clear();
+    const scaled = Math.min(Math.round(track * scale), maxTrack);
+    document.documentElement.style.setProperty('--dst-frame-columns', scaled + 'px' + rest);
+    document.documentElement.setAttribute(ATTR, '1');
+  };
+  const schedule = () => {
+    if (queued) return;
+    queued = true;
+    raf(sync);
+  };
+  window.__dstZoomSync = schedule;
+  const watchFrame = () => {
+    const frame = document.querySelector(FRAME);
+    if (!frame) { setTimeout(watchFrame, 400); return; }
+    if (typeof MutationObserver === 'function') {
+      new MutationObserver(schedule).observe(frame, { attributes: true, attributeFilter: ['style'] });
+    }
+    schedule();
+  };
+  window.addEventListener('resize', schedule);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') schedule();
+  });
+  watchFrame();
+})();`;
+
 export function apply(ctx, config) {
   const merged = { ...DEFAULTS, ...(config || {}), ...readOverride() };
   const css = buildCss(merged);
@@ -1620,6 +1709,8 @@ export function apply(ctx, config) {
   __dstSetFlag('rail', ${merged.collapsedRail !== false});
   __dstSetFlag('push', ${merged.collapsedRail !== false});
   __dstSetFlag('tip', ${merged.compactLayout !== false});
+  // 缩放系数交给轨道同步脚本；改配置后由面板重新赋值并触发一次同步
+  window.__dstZoom = ${Number(merged.fontScale) || 1};
 })();`;
 
   // 用最新配置重建并落盘 live.css（热加载路由与页面 link 都读它）
@@ -1663,6 +1754,8 @@ export function apply(ctx, config) {
       // 悬停提示是独立的一小段脚本：只在并排布局里显示（折叠态交给原生 Tooltip），
       // 是否显示由 <html data-dst-compact> / <html data-dst-rail> 决定，所以总是下发。
       table.push({ kind: 'script', placement: 'body', text: TIP_SCRIPT });
+      // 轨道同步：缩放时按原生列宽放大轨道（scale = 1 时脚本自己什么都不做）
+      table.push({ kind: 'script', placement: 'body', text: ZOOM_SCRIPT });
       if (debugOn) {
         table.push({ kind: 'script', placement: 'body', text: DEBUG_DUMP_SCRIPT });
       }
