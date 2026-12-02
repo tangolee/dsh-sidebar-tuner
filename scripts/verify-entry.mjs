@@ -576,6 +576,21 @@ console.log('\n== 场景 14：缩放时把原生列宽与分隔条一起换算 =
     check('缩放回到 1 时还原宿主原值', frame.style.gridTemplateColumns === '300px minmax(400px, 1fr) minmax(0px, 0px)'
       && handle.style.left === '280px', frame.style.gridTemplateColumns + ' / ' + handle.style.left);
 
+    // 拖拽期间不读布局：frame 带 data-dragging 时结算只用缓存宽度（拖拽时宽度本来就不变）
+    let reads = 0;
+    frame.getBoundingClientRect = () => {
+      reads += 1;
+      return { width: 1280, height: 800, top: 0, left: 0, right: 1280, bottom: 800 };
+    };
+    harness.sandbox.window.__dstZoom = 1.2;
+    harness.sandbox.window.__dstZoomSync();
+    const baselineReads = reads;
+    frame.setAttribute('data-dragging', '');
+    harness.sandbox.window.__dstZoomSync();
+    harness.sandbox.window.__dstZoomSync();
+    check('拖拽期间不读布局', reads === baselineReads, `reads=${reads} baseline=${baselineReads}`);
+    frame.removeAttribute('data-dragging');
+
     // 折叠态：frame 带 data-sidebar-collapsed 时不接管
     harness.sandbox.window.__dstZoom = 1.2;
     frame.setAttribute('data-sidebar-collapsed', '');
@@ -588,6 +603,53 @@ console.log('\n== 场景 14：缩放时把原生列宽与分隔条一起换算 =
     harness.sandbox.window.__dstZoomSync();
     check('窗口装不下时不接管', frame.style.gridTemplateColumns === '300px minmax(400px, 1fr) minmax(0px, 0px)',
       frame.style.gridTemplateColumns);
+  }
+}
+
+console.log('\n== 场景 15：缩放时拖拽接管（指针位移 ÷ 系数） ==');
+{
+  const dragScript = (inlineScripts || []).find((text) => text.includes('__dstDragScale'));
+  check('下发了拖拽接管脚本', Boolean(dragScript));
+  if (dragScript) {
+    const harness = createHarness();
+    const { document: doc, sandbox } = harness;
+    const handle = new MiniElement('div');
+    handle.setAttribute('data-side', 'sidebar');
+    harness.body.appendChild(handle);
+
+    // 冒充原生的事件处理器：记下它收到的坐标
+    const moved = [];
+    const ended = [];
+    handle.addEventListener('pointermove', (event) => moved.push(event.clientX));
+    handle.addEventListener('pointerup', (event) => ended.push(event.clientX));
+
+    sandbox.window.__dstZoom = 1.2;
+    runScript(dragScript, sandbox);
+
+    const pointer = (type, clientX, target) => {
+      const event = new sandbox.PointerEvent(type, { clientX, clientY: 10, pointerId: 7, bubbles: true, cancelable: true });
+      event.target = target;
+      (target === doc ? doc : target).dispatchEvent(event);
+      return event;
+    };
+
+    pointer('pointerdown', 300, handle);
+    // 指针从 300 拖到 420（视觉位移 120）：原生该看到 300 + 120/1.2 = 400
+    const realMove = pointer('pointermove', 420, doc);
+    check('接管了 pointermove', moved.length === 1, `moved=${moved.length}`);
+    check('位移按 1.2 折算后交给原生', moved[0] === 400, String(moved[0]));
+    check('真实事件被拦下（不再冒泡给原生）', realMove._stopped === true && realMove.defaultPrevented === true);
+
+    // 松手：同样折算，原生据此落最终宽度
+    pointer('pointerup', 480, doc);
+    check('pointerup 也按系数折算', ended[0] === 450, String(ended[0]));
+
+    // 系数为 1 时不介入，事件原样通过
+    sandbox.window.__dstZoom = 1;
+    moved.length = 0;
+    pointer('pointerdown', 300, handle);
+    const plain = pointer('pointermove', 420, doc);
+    check('系数为 1 时不接管', moved.length === 0 && plain._stopped !== true, `moved=${moved.length}`);
   }
 }
 

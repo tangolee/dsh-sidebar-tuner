@@ -1643,6 +1643,91 @@ const UI_SCRIPT = `(() => {
  * 附带一个防抖护身符：每个元素记一份 carry（宿主写的原值 / 我们写的值 / 当时的系数），
  * 自己写回的值被观测到时不重复换算，系数变了就从宿主原值重算。
  */
+/**
+ * 拖拽接管：缩放后让分隔条跟手 1:1 移动。
+ *
+ * 换算只解决「位置对齐」，不解决「手感」：原生把 pointermove 的 clientX 差值直接当
+ * 宽度增量，而显示是「store × 系数」，于是指针移 100px、边界移 120px（1.2 倍时），
+ * 松手才对齐。这里在捕获阶段接住拖拽期间的 pointermove / pointerup，把 clientX
+ * 换算成「原点 + 位移 ÷ 系数」再合成一个新事件派发给分隔条，原生自己算出的增量就
+ * 正好落在视觉位置上：指针动多少，边界动多少。原生的事件处理器、pointer capture、
+ * 拖拽结束逻辑一行都不用改。
+ */
+const DRAG_SCRIPT = `(() => {
+  if (window.__dstDragScale) return;
+  const HANDLE = '[data-side="sidebar"]';
+  let handle = null;
+  let originX = 0;
+  let pointerId = null;
+  let busy = false;
+
+  const scaleNow = () => {
+    const n = Number(window.__dstZoom);
+    return Number.isFinite(n) && n > 0 ? n : 1;
+  };
+  /** 指针的视觉位移换算成原生该看到的坐标：原点 + 位移 ÷ 系数。 */
+  const convertX = (clientX, s) => originX + (clientX - originX) / s;
+
+  const synth = (type, source, clientX) => {
+    if (typeof PointerEvent !== 'function' || handle === null) return;
+    const event = new PointerEvent(type, {
+      bubbles: true,
+      cancelable: true,
+      composed: true,
+      clientX: clientX,
+      clientY: source.clientY,
+      pointerId: source.pointerId,
+      pointerType: source.pointerType || 'mouse',
+      isPrimary: source.isPrimary !== false,
+      button: source.button || 0,
+      buttons: source.buttons || 0,
+    });
+    handle.dispatchEvent(event);
+  };
+
+  const onDown = (event) => {
+    const target = event.target;
+    if (!target || typeof target.closest !== 'function') return;
+    const found = target.closest(HANDLE);
+    if (found === null || scaleNow() === 1) return;
+    handle = found;
+    originX = event.clientX;
+    pointerId = event.pointerId;
+  };
+
+  const owned = (event) => handle !== null && !busy
+    && (pointerId === null || event.pointerId === undefined || event.pointerId === pointerId);
+
+  const onMove = (event) => {
+    if (!owned(event)) return;
+    const s = scaleNow();
+    if (s === 1) return;
+    event.stopPropagation();
+    if (typeof event.preventDefault === 'function') event.preventDefault();
+    busy = true;
+    try { synth('pointermove', event, convertX(event.clientX, s)); } finally { busy = false; }
+  };
+
+  const onUp = (event) => {
+    if (!owned(event)) return;
+    const s = scaleNow();
+    const type = event.type === 'pointercancel' ? 'pointercancel' : 'pointerup';
+    const clientX = s === 1 ? event.clientX : convertX(event.clientX, s);
+    event.stopPropagation();
+    if (typeof event.preventDefault === 'function') event.preventDefault();
+    busy = true;
+    try { synth(type, event, clientX); } finally { busy = false; }
+    handle = null;
+    pointerId = null;
+  };
+
+  document.addEventListener('pointerdown', onDown, true);
+  document.addEventListener('pointermove', onMove, true);
+  document.addEventListener('pointerup', onUp, true);
+  document.addEventListener('pointercancel', onUp, true);
+  window.__dstDragScale = true;
+})();`;
+
 const ZOOM_SCRIPT = `(() => {
   if (window.__dstFrameScale) return;
   const CARRY = 'data-dst-carry';
@@ -1721,12 +1806,28 @@ const ZOOM_SCRIPT = `(() => {
     return true;
   };
 
+  /**
+   * frame 的宽度。拖拽期间读的是上一次非拖拽时记下的值。
+   *
+   * 拖拽时宿主每帧改内联 grid-template-columns，我们的观察器每帧结算一次；
+   * 如果每次都 getBoundingClientRect，就等于每帧一次强制同步布局，正好压在
+   * 拖拽路径上。而 frame 的宽度在拖拽期间并不变（变的是轨道），所以缓存值
+   * 与实时读到的值相等，判定结果完全一样。非拖拽路径仍然实时读，行为不变。
+   */
+  let frameWidth = 0;
+  const widthOf = (frame) => {
+    const dragging = frame.hasAttribute('data-dragging');
+    if (dragging && frameWidth > 0) return frameWidth;
+    frameWidth = frame.getBoundingClientRect ? frame.getBoundingClientRect().width : 0;
+    return frameWidth;
+  };
+
   /** 现在该不该接管：系数 ≠ 1、窗口够宽、不在折叠/抽屉态。 */
   const gate = (frame, s) => {
     if (!(s !== 1) || !frame) return false;
     if (frame.hasAttribute('data-sidebar-drawer')) return false;
     if (frame.hasAttribute('data-sidebar-collapsed')) return false;
-    const width = frame.getBoundingClientRect ? frame.getBoundingClientRect().width : 0;
+    const width = widthOf(frame);
     if (width > 0) {
       const native = firstTrack(frame);
       if (native !== null && Math.floor(width - CENTER_MIN) < native) return false;
@@ -1856,6 +1957,8 @@ export function apply(ctx, config) {
       table.push({ kind: 'script', placement: 'body', text: TIP_SCRIPT });
       // 轨道同步：缩放时按原生列宽放大轨道（scale = 1 时脚本自己什么都不做）
       table.push({ kind: 'script', placement: 'body', text: ZOOM_SCRIPT });
+      // 拖拽接管：缩放后让分隔条跟手 1:1（scale = 1 时不介入）
+      table.push({ kind: 'script', placement: 'body', text: DRAG_SCRIPT });
       if (debugOn) {
         table.push({ kind: 'script', placement: 'body', text: DEBUG_DUMP_SCRIPT });
       }

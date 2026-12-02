@@ -26,6 +26,9 @@ const parseCompound = (selector) => {
   return parts;
 };
 
+/** createHarness 建立的 document 监听表；元素派发时先经过它。 */
+let globalDocumentListeners = null;
+
 export class MiniElement {
   constructor(tag = 'div') {
     this.tagName = String(tag).toUpperCase();
@@ -99,9 +102,25 @@ export class MiniElement {
   }
 
   dispatchEvent(event) {
-    // 事件对象有时来自 Node 的 Event（没有气泡概念），这里只按 type 派发
-    const list = this._listeners.get(event.type) || [];
-    for (const handler of list) handler.call(this, event);
+    // document 上的捕获监听器先跑（真实浏览器里它比目标更外层）
+    if (globalDocumentListeners !== null && this._isDocument !== true) {
+      for (const handler of globalDocumentListeners.get(event.type) || []) {
+        if (event._stopped) break;
+        handler.call(this, event);
+      }
+    }
+    // 沿祖先链从外到内派发，能认 stopPropagation：面板脚本的捕获阶段拦截依赖这个顺序
+    const path = [];
+    let node = this;
+    while (node) { path.push(node); node = node.parentElement; }
+    for (let i = path.length - 1; i >= 0; i -= 1) {
+      if (event._stopped) break;
+      const list = path[i]._listeners ? (path[i]._listeners.get(event.type) || []) : [];
+      for (const handler of list) {
+        if (event._stopped) break;
+        handler.call(path[i], event);
+      }
+    }
     return true;
   }
 
@@ -230,9 +249,24 @@ export function createHarness() {
     getElementById(id) { return html.querySelector('#' + id); },
     querySelector(selector) { return html.querySelector(selector); },
     querySelectorAll(selector) { return html.querySelectorAll(selector); },
-    addEventListener() {},
-    removeEventListener() {},
+    addEventListener(type, handler) {
+      if (!documentListeners.has(type)) documentListeners.set(type, []);
+      documentListeners.get(type).push(handler);
+    },
+    removeEventListener(type, handler) {
+      documentListeners.set(type, (documentListeners.get(type) || []).filter((item) => item !== handler));
+    },
+    dispatchEvent(event) {
+      for (const handler of documentListeners.get(event.type) || []) {
+        if (event._stopped) break;
+        handler.call(document, event);
+      }
+      return true;
+    },
   };
+  const documentListeners = new Map();
+  globalDocumentListeners = documentListeners;
+  document._isDocument = true;
 
   const reports = [];
   const observers = [];
@@ -313,6 +347,27 @@ export function createHarness() {
     console,
     URL,
     Event: class { constructor(type) { this.type = type; } },
+    PointerEvent: class {
+      constructor(type, init) {
+        const opts = init || {};
+        this.type = type;
+        this.bubbles = opts.bubbles !== false;
+        this.cancelable = Boolean(opts.cancelable);
+        this.clientX = opts.clientX == null ? 0 : opts.clientX;
+        this.clientY = opts.clientY == null ? 0 : opts.clientY;
+        this.pointerId = opts.pointerId == null ? 1 : opts.pointerId;
+        this.pointerType = opts.pointerType || 'mouse';
+        this.isPrimary = opts.isPrimary !== false;
+        this.button = opts.button == null ? 0 : opts.button;
+        this.buttons = opts.buttons == null ? 0 : opts.buttons;
+        this.target = null;
+        this.defaultPrevented = false;
+        this._stopped = false;
+      }
+      preventDefault() { this.defaultPrevented = true; }
+      stopPropagation() { this._stopped = true; }
+      stopImmediatePropagation() { this._stopped = true; }
+    },
     navigator: { userAgent: 'node-harness' },
     matchMedia: () => ({ matches: false, addEventListener() {} }),
   };

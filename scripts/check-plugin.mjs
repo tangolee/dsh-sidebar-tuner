@@ -79,6 +79,7 @@ console.log('\n== 宿主下发文本（关键：不是源码原文）==');
   check('悬停气泡让位给原生折叠提示', payload.tipScript.includes('data-dst-rail'));
   // 缩放要与原生轨道一起放大：下发轨道同步脚本 + CSS 里有对应覆盖规则
   check('下发了缩放换算脚本', payload.inlineScripts.some((text) => text.includes('data-dst-carry')));
+  check('下发了拖拽接管脚本', payload.inlineScripts.some((text) => text.includes('__dstDragScale')));
   const cssMod = await import('file:///' + path.join(root, 'css.js').replace(/\\/g, '/'));
   const cssZoom = cssMod.buildCss({ ...cssMod.DEFAULTS, fontScale: 1.2 });
   check('缩放时内容仍按系数 zoom', cssZoom.includes('[class*="_sidebarCol"] > *{zoom:1.2 !important}'));
