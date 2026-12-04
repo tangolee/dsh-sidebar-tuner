@@ -89,6 +89,10 @@ console.log('\n== 宿主下发文本（关键：不是源码原文）==');
   check('缩放不再靠 overflow:visible 遮溢出', !/^\[class\*="_sidebarCol"\]\{overflow:visible/m.test(cssZoom));
   const cssNoZoom = cssMod.buildCss({ ...cssMod.DEFAULTS });
   check('缩放为 1 时完全不碰内容尺寸', !cssNoZoom.includes('zoom:'));
+  // 折叠态：只推图标栏，不再自绘一条 panel 宽的会话列（推了就留空白，不推就盖内容）
+  const cssRail = cssMod.buildCss({ ...cssMod.DEFAULTS, collapsedRail: true, railWidth: 40, panelWidth: 232 });
+  check('折叠态只推图标栏', /margin-left:40px !important/.test(cssRail));
+  check('折叠态不再自绘会话列', !cssRail.includes('"_newSessionRow"') && !cssRail.includes('_newSessionRow'));
 }
 
 try {

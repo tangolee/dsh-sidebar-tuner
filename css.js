@@ -284,7 +284,6 @@ ${EXPANDED} ${COL} [class*="_panelUnpin"]{display:none !important}`);
   // 始终生成；由 html[data-dst-rail] 决定是否生效
   if (true) {
     const rail = num(c.railWidth, 56, 40, 96);
-    const panel = num(c.panelWidth, 232, 180, 420);
     const z = num(c.zIndex, 30, 1, 900);
     const top = 'var(--dsh-windows-titlebar-height, 40px)';
     const surface = 'var(--dsw-specific-sidebar-fill, var(--dsw-alias-bg-base, Canvas))';
@@ -352,19 +351,12 @@ ${win} [class*="_panelEntry"]{
     // 与其摆一个空面板，不如直接收起来，只留图标栏 + 计费浮卡。
     rules.push(`${win} [class*="_regionArea"]{display:none !important}`);
 
-    rules.push(`${win} [class*="_newSessionRow"]{
-  display:flex !important;
-  position:fixed !important;
-  left:${rail}px; top:calc(${top} + 6px);
-  width:${panel}px !important;
-  padding:0 8px !important;
-  box-sizing:border-box;
-  z-index:${z + 2};
-}`);
+    // 折叠态不再自绘「会话列」浮层：原生折叠后不渲染 newSessionRow，浮层就是一条空条，
+    // 而它的宽度要靠推挤内容来让位——推了就留一片空白，不推就盖住内容。两边都不对，
+    // 所以折叠态只保留图标栏。
 
-    // 始终生成；由 html[data-dst-push] 决定是否生效。
-    // 推挤量必须是「图标条 + 会话列」：只推 rail 的话，那条 panel 宽的会话列会盖住内容。
-    rules.push(`html[data-dst-rail][data-dst-push][data-windows-titlebar] ${FOLDED} ${CENTER}{margin-left:${rail + panel}px !important}`);
+    // 始终生成；由 html[data-dst-push] 决定是否生效。推挤量只算图标栏。
+    rules.push(`html[data-dst-rail][data-dst-push][data-windows-titlebar] ${FOLDED} ${CENTER}{margin-left:${rail}px !important}`);
 
     // 计费件等底部区域：折叠时交回 DSH 自己处理（它本来就会把整个 footArea
     // 隐藏）。曾经在这里把 footerActions 强行改成浮动卡片，但计费卡内部是按

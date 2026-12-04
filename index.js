@@ -218,8 +218,7 @@ const UI_SCRIPT = `(() => {
   const LAYOUT_NUMS = [
     { key: 'railWidth',  label: '图标列宽', min: 40, max: 96, step: 2, unit: 'px',
       hint: '图标列宽度，40–96。' },
-    { key: 'panelWidth', label: '会话列宽', min: 180, max: 420, step: 4, unit: 'px',
-      hint: '并排布局里右侧会话列的宽度，180–420。' },
+    // 折叠态不再自绘会话列，panelWidth 已无读者：保留配置键以兼容旧 override.json，面板里不再露出。
   ];
   const BOOL_FIELDS = [
     { key: 'compactLayout', label: '图标列+会话列并排',
@@ -1767,11 +1766,20 @@ const ZOOM_SCRIPT = `(() => {
   const dropCarry = (el) => {
     try { el.removeAttribute(CARRY); } catch (e) { /* ignore */ }
   };
-  /** 把宿主写下的值还原回去，并忘掉这条记录。 */
+  /**
+   * 把宿主写下的值还原回去，并忘掉这条记录。
+   *
+   * 只在「当前内联值还是我们最后写下的那个」时才写回：宿主可能已经自己改过它
+   * （折叠把轨道写成 0px、拖拽换了宽度、窗口变化重算了列），这时把旧值写回去
+   * 等于拿缩放前的宽高盖掉宿主的新布局——折叠后那一大片空白就是这么来的。
+   */
   const restore = (el, prop) => {
     const seen = readCarry(el, prop);
     if (seen === null) return;
-    try { el.style[prop] = seen.from; } catch (e) { /* ignore */ }
+    const current = String(el.style[prop] == null ? '' : el.style[prop]);
+    if (current === seen.to) {
+      try { el.style[prop] = seen.from; } catch (e) { /* ignore */ }
+    }
     dropCarry(el);
   };
 

@@ -166,7 +166,7 @@ console.log('\n== 场景 4：打开面板 → 点「应用并保存」==');
       const expected = ['fontFamilyZh', 'fontFamilyEn', 'fontFallbacks', 'fontScale', 'letterSpacing', 'fontWeight', 'fontFeatures',
         'terminalLetterSpacing', 'terminalLigatures', 'contentLineHeight',
         'compactLayout', 'collapsedRail',
-        'railWidth', 'panelWidth', 'fontExclude'];
+        'railWidth', 'fontExclude'];
       const missing = expected.filter((key) => !(key in body));
       check('提交内容含全部关键字段', missing.length === 0, missing.length ? missing.join(', ') : expected.length + ' 项');
       // 字体族/字号/代码字号/终端字体字号归原生设置，插件不该再把它们写回配置
@@ -575,6 +575,20 @@ console.log('\n== 场景 14：缩放时把原生列宽与分隔条一起换算 =
     harness.sandbox.window.__dstZoomSync();
     check('缩放回到 1 时还原宿主原值', frame.style.gridTemplateColumns === '300px minmax(400px, 1fr) minmax(0px, 0px)'
       && handle.style.left === '280px', frame.style.gridTemplateColumns + ' / ' + handle.style.left);
+
+    // 折叠：宿主把轨道写成 0px 后，结算不能把缩放前的旧值写回去（否则留一条空列）
+    harness.sandbox.window.__dstZoom = 1.1;
+    frame.style.gridTemplateColumns = '280px minmax(400px, 1fr) minmax(0px, 0px)';
+    harness.sandbox.window.__dstZoomSync();
+    check('缩放态写入 308px', frame.style.gridTemplateColumns === '308px minmax(400px, 1fr) minmax(0px, 0px)',
+      frame.style.gridTemplateColumns);
+    frame.style.gridTemplateColumns = '0px minmax(400px, 1fr) minmax(0px, 0px)';
+    harness.sandbox.window.__dstZoomSync();
+    check('宿主折叠后不再写回旧列宽', frame.style.gridTemplateColumns === '0px minmax(400px, 1fr) minmax(0px, 0px)',
+      frame.style.gridTemplateColumns);
+    // 复原成展开态的宿主值，后面的用例继续用
+    frame.style.gridTemplateColumns = '300px minmax(400px, 1fr) minmax(0px, 0px)';
+    harness.sandbox.window.__dstZoomSync();
 
     // 拖拽期间不读布局：frame 带 data-dragging 时结算只用缓存宽度（拖拽时宽度本来就不变）
     let reads = 0;
