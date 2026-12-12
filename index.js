@@ -1984,6 +1984,8 @@ export function apply(ctx, config) {
       host.effect(() => webServer.register({
         kind: 'exact',
         path: '/sidebar-tuner/tuner.css',
+        // 0.3.0 起路由默认 auth: 'required'，而 <link> 与页面 fetch 不带令牌；本插件路由仍只放行回环地址。
+        auth: 'anonymous',
         handler: async (_request, response) => {
           // 优先读插件目录下的 live.css：改完只需要刷新页面即可验证
           let body = css;
@@ -2006,6 +2008,7 @@ export function apply(ctx, config) {
       host.effect(() => webServer.register({
         kind: 'exact',
         path: '/sidebar-tuner/state',
+        auth: 'anonymous',
         handler: async (request, response) => {
           const reply = (code, payload) => {
             response.writeHead(code, {
@@ -2084,6 +2087,7 @@ export function apply(ctx, config) {
       host.effect(() => webServer.register({
         kind: 'exact',
         path: '/sidebar-tuner/fonts',
+        auth: 'anonymous',
         handler: async (request, response) => {
           if (!isLoopback(request?.socket?.remoteAddress)) {
             response.writeHead(403, { 'content-type': 'application/json; charset=utf-8' });
@@ -2118,6 +2122,7 @@ export function apply(ctx, config) {
       host.effect(() => webServer.register({
         kind: 'exact',
         path: '/sidebar-tuner/probe',
+        auth: 'anonymous',
         handler: async (request, response) => {
           const reply = (code, payload) => {
             response.writeHead(code, { 'content-type': 'application/json', 'cache-control': 'no-store' });
