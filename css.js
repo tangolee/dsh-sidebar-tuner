@@ -295,9 +295,7 @@ ${EXPANDED} ${COL} [class*="_panelTrailing"]{display:none !important}`);
     // 不能用后代组合子（html 里没有第二个 html）
     const win = `html[data-dst-rail][data-windows-titlebar] ${FOLDED}`;
 
-    // 图标栏顶部要不要给搜索留位置：DSH 0.2.2-rc.5 的左栏已经没有搜索控件，
-    // 所以默认不留；只有当页面里真的存在搜索框（自带插件或 archive-manager 提供）
-    // 且开关打开时，脚本会给 <html> 打上 data-dst-search，下面那条规则才生效。
+    // 图标栏顶部内边距：原生折叠栏里没有搜索控件，不需要额外留位
     const railPadTop = 6;
 
     rules.push(`${win} [class*="_panelList"]{
@@ -316,10 +314,9 @@ ${EXPANDED} ${COL} [class*="_panelTrailing"]{display:none !important}`);
   z-index:${z + 1};
 }`);
 
-    // 真的存在搜索框时，脚本会给 <html> 打上 data-dst-search，这时才在图标列顶部留位置
-    rules.push(`html[data-dst-rail][data-dst-search] [class*="_panelList"]{
-  padding-top:42px !important;
-}`);
+    // 0.3.0 的折叠图标栏里没有搜索控件，原先「检测到搜索框就给图标列顶部留 42px」的规则
+    // 已经没有必要；它当时只按 data-dst-rail 生效，没折叠时也会给面板列表顶出一条空白，
+    // 并排布局下被本块的 padding 覆盖才没露出来。这里整条删掉。
 
     // 关键：.regionArea 被 .scrollRegion > .scrollArea 两层滚动容器包着。
     // 只要祖先带有 transform / overflow 形成的容纳块，其 position:fixed 就会被

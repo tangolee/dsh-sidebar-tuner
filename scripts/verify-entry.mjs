@@ -406,7 +406,7 @@ console.log('\n== 场景 9：适配声明跟随宿主版本 ==');
   check('不再请求宿主的版本路由（版本只读启动载荷）', !harness.requests.some((req) => String(req.url).includes('/sidebar-tuner/version')));
 }
 
-console.log('\n== 场景 10：搜索框占位按 DOM 实际情况决定（rc.5 左栏已无搜索框）==');
+console.log('\n== 场景 10：不再按搜索框给面板列表留位（0.3.0 的图标栏没有搜索控件）==');
 {
   const harness = createHarness();
   buildSidebar(harness.body);
@@ -415,21 +415,16 @@ console.log('\n== 场景 10：搜索框占位按 DOM 实际情况决定（rc.5 �
   await tick();
 
   const attr = () => harness.document.documentElement.getAttribute('data-dst-search');
-  check('没有搜索框时不占位', !attr(), String(attr()));
+  check('默认不打搜索标记', attr() === null, String(attr()));
 
-  // 模拟外部插件塞进来一个搜索框，再让观察器跑一次
+  // 就算外部插件塞进一个搜索框，也不再写这个标记（写了会给列表顶出一条 42px 空白）
   const fakeSearch = new MiniElement('input');
   fakeSearch.className = 'dsham_searchField';
   harness.body.appendChild(fakeSearch);
   const observer = harness.observers[0];
   if (observer) observer.callback([{ type: 'childList', target: harness.body, addedNodes: [fakeSearch], removedNodes: [] }]);
   await tick(3);
-  check('检测到搜索框后打上 data-dst-search', attr() === '1', String(attr()));
-
-  fakeSearch.remove();
-  if (observer) observer.callback([{ type: 'childList', target: harness.body, addedNodes: [], removedNodes: [fakeSearch] }]);
-  await tick(3);
-  check('搜索框消失后撤掉标记', !attr(), String(attr()));
+  check('塞进搜索框也不打搜索标记', attr() === null, String(attr()));
 }
 
 console.log('\n== 场景 11：前端优先读 boot.release.version（rc.5 的载体）==');

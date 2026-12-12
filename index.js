@@ -381,23 +381,6 @@ const UI_SCRIPT = `(() => {
   // 搜索控件的候选选择器：archive-manager / 旧版 ui-workspace / 通用搜索框。
   // DSH 0.2.2-rc.5 的左栏已经没有搜索控件，所以这里按 DOM 实际情况决定要不要占位，
   // 而不是照着配置硬留一块空白。
-  const SEARCH_SELECTORS = [
-    '[class*="dsham_searchField"]',
-    '[class*="_searchField"]',
-    '[class*="_searchBox"]',
-    '[class*="_searchInput"]',
-    '[class*="_search"] input[type="search"]',
-  ];
-  const syncSearchFlag = () => {
-    let found = false;
-    for (const selector of SEARCH_SELECTORS) {
-      try { if (document.querySelector(selector)) { found = true; break; } } catch { /* 忽略非法选择器 */ }
-    }
-    const root = document.documentElement;
-    if (!root) return;
-    if (found) root.setAttribute('data-dst-search', '1');
-    else root.removeAttribute('data-dst-search');
-  };
 
   const attachRail = () => {
     const nav = document.querySelector('[class*="_panelList"]');
@@ -405,7 +388,6 @@ const UI_SCRIPT = `(() => {
     // 标记宿主侧栏根：样式作用域与排查都靠它，卸载时删掉即复原
     const root = sidebarRoot(nav);
     if (root && root.getAttribute('data-dst-active') !== '1') root.setAttribute('data-dst-active', '1');
-    try { syncSearchFlag(); } catch { /* 忽略 */ }
     if (railBtn.parentElement === nav) return;
     const anchor = nav.querySelector('[class*="moreAnchor"]');
     if (anchor && anchor.parentElement === nav) nav.insertBefore(railBtn, anchor);

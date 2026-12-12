@@ -92,6 +92,9 @@ console.log('\n== 宿主下发文本（关键：不是源码原文）==');
   // 折叠态：只推图标栏，不再自绘一条 panel 宽的会话列（推了就留空白，不推就盖内容）
   const cssRail = cssMod.buildCss({ ...cssMod.DEFAULTS, collapsedRail: true, railWidth: 40, panelWidth: 232 });
   check('折叠态只推图标栏', /margin-left:40px !important/.test(cssRail));
+  // 0.3.0：面板列表顶部不能再留 42px 搜索位（未折叠时会顶出一条空白带）
+  const cssFlat = cssMod.buildCss({ ...cssMod.DEFAULTS, compactLayout: false, collapsedRail: true });
+  check('非并排布局面板列表顶不空出搜索位', !/padding-top:42px/.test(cssFlat));
   check('折叠态不再自绘会话列（不浮层，只收成图标格）', !/\[class\*="_newSessionRow"\][^{]*\{[^}]*position:\s*fixed/.test(cssRail));
   // 0.3.0：行尾槽/新文案容器/品牌行都要在图标列里按掉，否则图标被挤偏
   check('折叠态按掉行尾槽与品牌行', cssRail.includes('_panelTrailing') && cssRail.includes('_brandIdentity'));
