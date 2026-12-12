@@ -23,6 +23,8 @@ import { collectPayload } from './lib/payload.mjs';
 // 早先切源码的写法在遇到第一处插值时就崩了（SyntaxError: Unexpected token '{'）。
 const { uiScript, inlineScripts } = await collectPayload();
 const script = uiScript;
+/** 让沙箱里的 setImmediate/定时器跑若干轮：setTimeout 现在按真实语义异步执行。 */
+const flush = async (rounds = 4) => { for (let i = 0; i < rounds; i += 1) await new Promise((resolve) => setImmediate(resolve)); };
 if (!script) {
   console.error('  拿不到下发的面板脚本，后面的用例没有意义');
   process.exit(1);
@@ -77,6 +79,7 @@ console.log('== 场景 1：正常侧栏（有「更多」锚点）==');
   const { nav, moreAnchor } = buildSidebar(harness.body);
   let ok = true;
   try { runScript(script, harness.sandbox); } catch (error) { ok = false; check('脚本不抛异常', false, error.message); }
+  await flush();
   if (ok) {
     check('脚本不抛异常', true);
     const entry = harness.document.getElementById('dst-rail-entry');
@@ -126,6 +129,7 @@ console.log('\n== 场景 3：侧栏还没渲染（没有 panelList）==');
   const harness = createHarness();
   let ok = true;
   try { runScript(script, harness.sandbox); } catch (error) { ok = false; check('脚本不抛异常', false, error.message); }
+  await flush();
   if (ok) {
     check('脚本不抛异常', true);
     check('还没有入口元素', !harness.document.getElementById('dst-rail-entry'));
@@ -310,6 +314,7 @@ console.log('\n== 场景 7：交互边界（连点 / Esc 优先级 / 浮标回�
   // 侧栏晚到：先没有 nav（浮标出现），再补上 nav，浮标应被撤掉
   const lateHarness = createHarness();
   runScript(script, lateHarness.sandbox);
+  await flush();
   const lateFloat = lateHarness.document.getElementById('dst-float-entry');
   check('无侧栏时先出浮标', Boolean(lateFloat));
 
@@ -570,6 +575,19 @@ console.log('\n== 场景 14：缩放时把原生列宽与分隔条一起换算 =
     harness.sandbox.window.__dstZoomSync();
     check('缩放回到 1 时还原宿主原值', frame.style.gridTemplateColumns === '300px minmax(400px, 1fr) minmax(0px, 0px)'
       && handle.style.left === '280px', frame.style.gridTemplateColumns + ' / ' + handle.style.left);
+
+    // 开合动画期间（data-animating）不写内联轨道，避免和 CSS 过渡互相追
+    harness.sandbox.window.__dstZoom = 1.2;
+    frame.setAttribute('data-animating', '');
+    const beforeAnim = frame.style.gridTemplateColumns;
+    frame.style.gridTemplateColumns = '280px minmax(400px, 1fr) minmax(0px, 0px)';
+    harness.sandbox.window.__dstZoomSync();
+    check('动画期间不改写轨道', frame.style.gridTemplateColumns === '280px minmax(400px, 1fr) minmax(0px, 0px)',
+      frame.style.gridTemplateColumns);
+    frame.removeAttribute('data-animating');
+    harness.sandbox.window.__dstZoomSync();
+    check('动画结束后补上换算', frame.style.gridTemplateColumns === '336px minmax(400px, 1fr) minmax(0px, 0px)',
+      frame.style.gridTemplateColumns);
 
     // 折叠：宿主把轨道写成 0px 后，结算不能把缩放前的旧值写回去（否则留一条空列）
     harness.sandbox.window.__dstZoom = 1.1;

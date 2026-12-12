@@ -1832,10 +1832,23 @@ const ZOOM_SCRIPT = `(() => {
     return m === null ? null : Number(m[1]);
   };
 
+  /** 一次结算被动画挡下时的补跑定时器。 */
+  let retry = 0;
+
   /** 对页面上现存的 frame / 分隔条 / 侧栏列做一轮换算（或还原）。 */
   const settle = () => {
     const s = scaleNow();
     const frame = document.querySelector(FRAME);
+    // 开合侧栏时原生给 frame 打 data-animating，轨道由 CSS 过渡接管；
+    // 这段时间我们写内联 grid-template-columns 会和过渡互相追，表现是列宽跳一下。
+    // 动画期间只排队，等它结束后补跑一次。
+    if (frame !== null && frame.hasAttribute('data-animating')) {
+      if (retry === 0) {
+        retry = setTimeout(() => { retry = 0; settle(); }, 420);
+      }
+      return;
+    }
+    if (retry !== 0) { clearTimeout(retry); retry = 0; }
     const on = gate(frame, s);
     const frames = frame ? [frame] : [];
     const handles = Array.prototype.slice.call(document.querySelectorAll(HANDLE));

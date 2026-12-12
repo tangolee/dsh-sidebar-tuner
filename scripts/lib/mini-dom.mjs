@@ -340,8 +340,9 @@ export function createHarness() {
     fetch: fetchStub,
     setInterval: () => 0,
     clearInterval: () => {},
-    setTimeout: (fn) => { if (typeof fn === 'function') fn(); return 0; },
-    clearTimeout: () => {},
+    // 定时器按真实语义异步执行（同步执行会让「动画结束后补跑」这类重试直接爆栈）
+    setTimeout: (fn) => { const id = setImmediate(() => { if (typeof fn === 'function') fn(); }); return id; },
+    clearTimeout: (id) => { clearImmediate(id); },
     requestAnimationFrame: (fn) => { if (typeof fn === 'function') fn(); return 0; },
     cancelAnimationFrame: () => {},
     console,

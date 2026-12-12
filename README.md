@@ -51,7 +51,7 @@ https://github.com/tangolee/dsh-sidebar-tuner
 这个链接装的是仓库最新提交。想要固定下来的版本，用 Release 里打好的包：
 
 ```
-https://github.com/tangolee/dsh-sidebar-tuner/releases/download/v0.4.8/dsh-sidebar-tuner.tgz
+https://github.com/tangolee/dsh-sidebar-tuner/releases/download/v0.4.9/dsh-sidebar-tuner.tgz
 ```
 
 命令行等价写法（桌面端的 profile 由应用独占管理，命令行只对 `web` / headless 有效）：
@@ -146,7 +146,7 @@ dsh plugin --profile web add dsh-sidebar-tuner
 
 DSH 0.3.0 动了三处侧栏结构，也收紧了路由准入，0.4.6 起逐条适配：
 
-- 面板行多了行尾槽 `panelTrailing`（插件可挂徽标），新建会话的文案容器改名 `newSessionLabelMask`，品牌行拆成 `brandIdentity` / `brandName`——0.4.7 让图标列只留图标，不再被行里其它节点挤偏；
+- 面板行新增行尾槽 `panelTrailing`（插件可挂徽标）——0.4.7 让图标列只留图标，不再被行里其它节点挤偏；同一版还补齐了 `newSessionLabelMask`、`brandIdentity` 这些 0.2.2 起就存在、早期规则漏按的类名；
 - HTTP 路由默认要求令牌，插件自己的四个本地路由改为声明匿名访问，同时保留回环地址校验，只有本机能访问；
 - 折叠后原生不再渲染 `newSessionRow`，0.4.5 起折叠态只保留图标栏，不再自绘会话列；0.4.8 又去掉了一条会在面板列表顶部顶出 42px 空白的旧规则。
 

@@ -51,7 +51,7 @@ https://github.com/tangolee/dsh-sidebar-tuner
 That link installs the latest commit. For a pinned build, use the packaged release:
 
 ```
-https://github.com/tangolee/dsh-sidebar-tuner/releases/download/v0.4.8/dsh-sidebar-tuner.tgz
+https://github.com/tangolee/dsh-sidebar-tuner/releases/download/v0.4.9/dsh-sidebar-tuner.tgz
 ```
 
 The command-line equivalent (the desktop profile is owned by the app, so the CLI only works for `web` / headless):
@@ -146,7 +146,7 @@ Declared as `engines.dsh: >=0.2.2-rc.3 <0.3.0-0 \|\| >=0.3.0-rc.1 <0.4.0-0`: eac
 
 DSH 0.3.0 changed three sidebar structures and tightened route admission; 0.4.6 adapts to each of them:
 
-- Panel rows gained a trailing slot (`panelTrailing`) that plugins can fill with badges, the new-session label container was renamed to `newSessionLabelMask`, and the brand row was split into `brandIdentity` / `brandName` — 0.4.7 keeps the rail to icons only so other nodes can no longer push them off center;
+- Panel rows gained a trailing slot (`panelTrailing`) that plugins can fill with badges — 0.4.7 keeps the rail to icons only so other nodes can no longer push them off center, and the same release started hiding `newSessionLabelMask` and `brandIdentity`, class names that already existed in 0.2.2 but were missed by earlier rules;
 - HTTP routes now require a token by default, so the plugin's four local routes declare anonymous access and keep their loopback check, reachable from this machine only;
 - The collapsed sidebar no longer renders `newSessionRow`, so since 0.4.5 the collapsed state keeps the icon rail only instead of drawing its own session column; 0.4.8 removed an old rule that pushed a 42px blank band to the top of the panel list.
 

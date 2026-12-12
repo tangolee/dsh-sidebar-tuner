@@ -99,6 +99,10 @@ console.log('\n== 宿主下发文本（关键：不是源码原文）==');
   // 0.3.0：行尾槽/新文案容器/品牌行都要在图标列里按掉，否则图标被挤偏
   check('折叠态按掉行尾槽与品牌行', cssRail.includes('_panelTrailing') && cssRail.includes('_brandIdentity'));
   check('折叠态按掉新文案容器', cssRail.includes('_newSessionLabelMask'));
+  // 0.3.0 的 Windows 折叠态把新建会话固定到标题栏（28×28），插件不再压它的尺寸
+  check('折叠态不改新建会话宽高', !/\[class\*="_newSession"\][^{]*\{[^}]*width:/.test(cssRail));
+  // 折叠态只拆容纳块，保留 scrollArea 的 overflow/高度给 scroll-handoff 量
+  check('折叠态保留 scrollArea 的滚动度量', !/\[class\*="_scrollArea"\][^{]*\{[^}]*(overflow:visible|height:auto)/.test(cssRail));
   const cssCompact = cssMod.buildCss({ ...cssMod.DEFAULTS, compactLayout: true });
   check('并排布局按掉行尾槽', cssCompact.includes('[class*="_panelTrailing"]{display:none !important}'));
 }

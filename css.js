@@ -318,19 +318,16 @@ ${EXPANDED} ${COL} [class*="_panelTrailing"]{display:none !important}`);
     // 已经没有必要；它当时只按 data-dst-rail 生效，没折叠时也会给面板列表顶出一条空白，
     // 并排布局下被本块的 padding 覆盖才没露出来。这里整条删掉。
 
-    // 关键：.regionArea 被 .scrollRegion > .scrollArea 两层滚动容器包着。
-    // 只要祖先带有 transform / overflow 形成的容纳块，其 position:fixed 就会被
-    // 重新锚到那个 0 宽容器里、整块不可见。这里先把这两层容器中性化。
+    // 关键：折叠态里我们的图标栏是 position:fixed，只要祖先带 transform / filter /
+    // contain 就会形成容纳块，把它锚到那个 0 宽容器里。这里只拆这三样，
+    // 保留 scrollArea 自己的 overflow / 高度——0.3.0 的 scroll-handoff 正是按这个
+    // 视口测滚动量的，改了它会让滚轮接管量到错误的 scrollport。
     rules.push(`${win} [class*="_scrollRegion"],
 ${win} [class*="_scrollArea"]{
   position:static !important;
   transform:none !important;
   filter:none !important;
   contain:none !important;
-  overflow:visible !important;
-  height:auto !important;
-  max-height:none !important;
-  width:auto !important;
 }`);
     rules.push(`${win} [class*="_scrollFade"]{display:none !important}`);
 
@@ -369,15 +366,10 @@ ${win} [class*="_panelEntry"]{
   box-shadow:none !important;
 }`);
 
-    // 新建会话：只留那个加号图标，去掉原生给它画的胶囊底色与内边距
-    rules.push(`${win} [class*="_newSessionRow"],
-${win} [class*="_newSession"]{
-  display:flex !important;
-  align-items:center !important;
-  justify-content:center !important;
-  width:${rail - 16}px !important;
-  min-width:${rail - 16}px !important;
-  height:${rail - 16}px !important;
+    // 新建会话：折叠态原生在 Windows 标题栏里把它固定成 28×28、left:48px，
+    // 尺寸和高低都交回原生，这里只清掉宽态留下的底色与内边距，免得把标题栏
+    // 那个按钮压成 railWidth-16（rail=40 时只有 24px）。
+    rules.push(`${win} [class*="_newSession"]{
   padding:0 !important;
   background:none !important;
   border:0 !important;
