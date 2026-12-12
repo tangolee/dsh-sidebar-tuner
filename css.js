@@ -259,8 +259,11 @@ export function buildCss(input) {
   justify-content:center !important;
   padding-inline:0 !important;
 }`);
+    // 0.3.0 的每行都多了一个行尾槽（panelTrailing，挂着徽标/角标）。并排布局里
+    // 它会把图标从正中挤偏，所以跟标题一起收掉。
     rules.push(`${EXPANDED} ${COL} [class*="_panelTitle"],
-${EXPANDED} ${COL} [class*="_panelUnpin"]{display:none !important}`);
+${EXPANDED} ${COL} [class*="_panelUnpin"],
+${EXPANDED} ${COL} [class*="_panelTrailing"]{display:none !important}`);
     // GAkraW_root 自带 flex:none，这里让它撑满整列
     rules.push(`${EXPANDED} ${COL} [class*="_regionArea"] > * > *{
   flex:1 1 auto !important;
@@ -334,17 +337,54 @@ ${win} [class*="_scrollArea"]{
 }`);
     rules.push(`${win} [class*="_scrollFade"]{display:none !important}`);
 
+    // 折叠态只留图标的白名单：0.3.0 的行多了 panelTrailing 槽（徽标/角标会挂在
+    // 行尾），新建会话的文案容器也从 newSessionLabel 换成了 newSessionLabelMask。
+    // 不把这些一起按掉，图标就会因为「行里还有别的东西」而被挤到一侧——表现就是
+    // 有的图标贴左、有的缩进，整列看着错位。
     rules.push(`${win} [class*="_panelTitle"],
 ${win} [class*="_panelUnpin"],
+${win} [class*="_panelTrailing"],
 ${win} [class*="_newSessionLabel"],
+${win} [class*="_newSessionLabelMask"],
 ${win} [class*="_newSessionShortcut"]{display:none !important}`);
 
+    // 品牌行：折叠态原生只渲染展开切换按钮，但折叠动画会把展开态内容冻结在原宽度，
+    // 我们的中性化规则（scrollRegion/scrollArea）会让它继续可见，所以显式收掉。
+    rules.push(`${win} [class*="_brandIdentity"],
+${win} [class*="_brandName"],
+${win} [class*="_fallbackBrandName"],
+${win} [class*="_brand"]{display:none !important}`);
+
+    // 行与图标：不靠 justify-content 居中（行里还可能剩别的节点），直接把行压成
+    // 一个正方形格子，图标自然居中。
     rules.push(`${win} [class*="_panelRow"],
 ${win} [class*="_panelEntry"]{
+  display:flex !important;
+  align-items:center !important;
   justify-content:center !important;
-  padding-inline:0 !important;
+  gap:0 !important;
+  padding:0 !important;
   width:${rail - 16}px !important;
   min-width:${rail - 16}px !important;
+  max-width:${rail - 16}px !important;
+  background:none !important;
+  border:0 !important;
+  box-shadow:none !important;
+}`);
+
+    // 新建会话：只留那个加号图标，去掉原生给它画的胶囊底色与内边距
+    rules.push(`${win} [class*="_newSessionRow"],
+${win} [class*="_newSession"]{
+  display:flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  width:${rail - 16}px !important;
+  min-width:${rail - 16}px !important;
+  height:${rail - 16}px !important;
+  padding:0 !important;
+  background:none !important;
+  border:0 !important;
+  box-shadow:none !important;
 }`);
 
     // 折叠态下 ui-workspace 走 rail 分支、不渲染会话树，
