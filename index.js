@@ -1140,7 +1140,94 @@ const UI_SCRIPT = `(() => {
   keepField.row.appendChild(keepPanel);
   secAdvanced.body.appendChild(keepField.wrap);
 
-  const customField = fieldOf('其它区域', '没列到的插件填选择器。');
+  /**
+   * 侧栏容器：把「写 CSS 选择器」降级成「勾一行」。
+   *
+   * 原来只有下面那个输入框，用户得自己开 DevTools 找 data-slot；填错时
+   * （例如写成 .footArea 这种带哈希前缀的裸类名）浏览器会静默丢弃整条
+   * :not() 链，表现成「保护没生效」，并且归因不到原因。
+   * 这里在每次打开面板时扫一遍侧栏，能勾出来的一定是合法选择器。
+   */
+  const slotField = fieldOf('侧栏容器', '面板每次打开时扫一遍侧栏；勾上的容器保持原尺寸（不吃字体、行高与缩放）。');
+  const slotList = el('div', {
+    style: {
+      flex: '1 1 auto', display: 'flex', flexDirection: 'column', gap: '8px',
+      maxHeight: '168px', overflowY: 'auto',
+    },
+  });
+  slotField.row.appendChild(slotList);
+  secAdvanced.body.appendChild(slotField.wrap);
+  // slot 值 -> 勾选框，collect / fill 都靠它对应
+  const slotBoxes = new Map();
+  // 每次重扫都会新建一批胶囊开关；记下它们的 sync，重扫时先从 PILL_SYNCS 摘掉，
+  // 否则反复开关面板会让 PILL_SYNCS 无限增长，fill() 每次都遍历整条历史。
+  const slotSyncs = [];
+  const slotSelectorOf = (slot) => '[data-slot="' + slot + '"]';
+
+  const scanSlots = () => {
+    for (const sync of slotSyncs) {
+      const at = PILL_SYNCS.indexOf(sync);
+      if (at >= 0) PILL_SYNCS.splice(at, 1);
+    }
+    slotSyncs.length = 0;
+    slotList.textContent = '';
+    slotBoxes.clear();
+    const root = document.querySelector('[class*="_sidebarCol"]');
+    if (!root) {
+      slotList.appendChild(el('div', {
+        text: '侧栏还没渲染，下次打开面板时再扫。',
+        style: { fontSize: '11px', opacity: '.6' },
+      }));
+      return;
+    }
+    const presetSelectors = KEEP_PRESETS.map((preset) => preset.selector);
+    const seen = new Set();
+    let added = 0;
+    const syncsBefore = PILL_SYNCS.length;
+    const nodes = root.querySelectorAll('[data-slot]');
+    for (let i = 0; i < nodes.length && added < 16; i += 1) {
+      const node = nodes[i];
+      const slot = String(node.getAttribute('data-slot') || '').trim();
+      // 带引号的 slot 值拼进属性选择器会破，直接跳过（实际不会有，防御一下）
+      if (!slot || slot.indexOf('"') >= 0 || seen.has(slot)) continue;
+      seen.add(slot);
+      const selector = slotSelectorOf(slot);
+      // 上面两个预设已经覆盖的容器不重复列
+      if (presetSelectors.indexOf(selector) >= 0) continue;
+      // 拿元素自己的文字当提示，用户看到「计费卡 · ¥153.27」就知道是哪块
+      const text = String(node.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 18);
+      const box = el('input', { type: 'checkbox' });
+      box.style.margin = '0';
+      const cell = el('span', {
+        style: { display: 'inline-flex', alignItems: 'center', gap: '8px', cursor: 'pointer' },
+      });
+      cell.appendChild(pillOf(box));
+      const label = el('span', {
+        text: (text ? text + ' · ' : '') + slot,
+        title: selector,
+        style: {
+          fontSize: '11px', maxWidth: '320px', overflow: 'hidden',
+          textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+        },
+      });
+      cell.appendChild(label);
+      box.addEventListener('change', () => {
+        status.textContent = '已改，点「应用并保存」后生效';
+      });
+      slotList.appendChild(cell);
+      slotBoxes.set(slot, box);
+      added += 1;
+    }
+    if (slotBoxes.size === 0) {
+      slotList.appendChild(el('div', {
+        text: '侧栏里没有可单独保护的容器。',
+        style: { fontSize: '11px', opacity: '.6' },
+      }));
+    }
+    slotSyncs.push(...PILL_SYNCS.slice(syncsBefore));
+  };
+
+  const customField = fieldOf('其它区域', '上面没列到的容器，手动填 CSS 选择器（逗号分隔）。');
   const customInput = el('input', { type: 'text', placeholder: '（可选）', style: inputStyle });
   customField.row.appendChild(customInput);
   secAdvanced.body.appendChild(customField.wrap);
@@ -1314,9 +1401,19 @@ const UI_SCRIPT = `(() => {
     for (const preset of KEEP_PRESETS) {
       keepBoxes[preset.selector].checked = keepNow.indexOf(preset.selector) >= 0;
     }
-    customInput.value = keepNow
-      .filter((item) => !KEEP_PRESETS.some((preset) => preset.selector === item))
-      .join(', ');
+    // 勾选框与手动输入分开回填：扫到的容器进勾选框，其余留在输入框
+    const manualNow = [];
+    for (const item of keepNow) {
+      if (KEEP_PRESETS.some((preset) => preset.selector === item)) continue;
+      const slot = /^\[data-slot="(.+)"\]$/.exec(item);
+      // 扫过的容器由下面的循环统一置勾选，不再重复出现在输入框里
+      if (slot && slotBoxes.has(slot[1])) continue;
+      manualNow.push(item);
+    }
+    for (const [slot, box] of slotBoxes) {
+      box.checked = keepNow.indexOf(slotSelectorOf(slot)) >= 0;
+    }
+    customInput.value = manualNow.join(', ');
     contentLhInput.value = state.contentLineHeight ? String(state.contentLineHeight) : '0';
 
     // 0.3.0 新增域（终端只剩字距与连字，字体与字号归原生设置）
@@ -1396,6 +1493,9 @@ const UI_SCRIPT = `(() => {
     const keepOut = KEEP_PRESETS
       .filter((preset) => keepBoxes[preset.selector].checked)
       .map((preset) => preset.selector);
+    for (const [slot, box] of slotBoxes) {
+      if (box.checked) keepOut.push(slotSelectorOf(slot));
+    }
     const extra = customInput.value.split(/[,，]/).map((item) => item.trim()).filter(Boolean);
     for (const item of extra) {
       if (keepOut.indexOf(item) < 0) keepOut.push(item);
@@ -1593,6 +1693,8 @@ const UI_SCRIPT = `(() => {
     if (open) return;
     try {
       const res = await fetch('/sidebar-tuner/state', { cache: 'no-store' }).then((r) => r.json());
+      // 先扫容器再回填，否则已保存的 [data-slot="…"] 会落进「其它区域」输入框
+      scanSlots();
       fill((res && res.config) || {});
       compatCheck();
       status.textContent = '';

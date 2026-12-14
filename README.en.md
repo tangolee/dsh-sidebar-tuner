@@ -87,6 +87,21 @@ The bottom of the left column always shows the effective CJK font, Latin font, s
 - "Apply and save" writes `override.json` on this machine, so the settings survive a restart
 - Keyboard works too: **Up/Down** change category, `Home` / `End` jump to the first and last, `Esc` closes the panel
 
+### Protecting regions
+
+Scaling and font rules cover the whole sidebar by default. Some plugins (billing cards,
+quota bars) lay themselves out in absolute pixels and crush when scaled, so pull them out
+under **Advanced → Protect**:
+
+- two presets cover DSH's own footer area
+- **Sidebar containers** re-scans the sidebar every time the panel opens and lists every
+  container carrying a `data-slot`, labelled as `quota 2% · quota-bar.root` — no DevTools
+  selector hunting
+- the free-form **Other regions** field stays at the bottom for anything not listed,
+  comma-separated
+
+Checked regions ignore font, line-height, and scaling — they keep their original size.
+
 ### Configuration backup
 
 Advanced has two buttons for moving to another machine or reinstalling:
