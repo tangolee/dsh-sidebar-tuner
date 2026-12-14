@@ -13,8 +13,11 @@ export const DEFAULTS = Object.freeze({
   fontFamilyZh: '',
   fontFamilyEn: '',
   fontFallbacks: ['system-ui', 'sans-serif'],
-  // 侧栏整列缩放（1 = 原样）。原来的「扁平字号 fontSize」与它重复，0.4.0 起去掉。
-  fontScale: 1,
+  // 侧栏缩放拆成两档（0.4.10 起）。原来的「整列缩放 fontScale」退役：
+  //   panelScale —— 只作用于左侧图标列
+  //   listScale  —— 会话列，连带底部计费卡与头像入口一起缩
+  panelScale: 1,
+  listScale: 1,
   lineHeight: 0,
   rowGap: 0,
   compactLayout: true,
@@ -34,9 +37,9 @@ export const DEFAULTS = Object.freeze({
   terminalLetterSpacing: 0,
   // 终端连字（font-feature-settings: calt/liga）
   terminalLigatures: false,
-  // 不跟字体/行高/缩放走的区域。默认是侧栏底部的动作槽：
-  // 计费卡片按自己的像素排版，跟着放大缩小只会挤成一团。
-  fontExclude: ['[data-slot="sidebar.footer.action"]'],
+  // 不跟字体/行高/缩放走的区域。默认留空：0.4.10 起底部计费卡与头像入口
+  // 跟随会话列缩放；需要在某块保持原尺寸时，面板里勾「勾选保护」即可。
+  fontExclude: [],
   railWidth: 56,
   // 图标列行盒高度（px）。宿主默认 36，16px 图标只占 44%；28 时占比升到 57%。
   // 设 36 即完全回到宿主原生行高。
@@ -157,17 +160,28 @@ export function buildCss(input) {
   //   2) 轨道跟着放大：原生侧栏列宽是 frame 上的内联 grid-template-columns，
   //      由页面脚本就地换算（连分隔条的 left 一起），CSS 不参与，避免 !important 互踩。
   // 只做 1) 的话内容会顶出 280px 的轨道（就是之前看到的溢出与挤）。
-  const scale = num(c.fontScale, 1, 0.7, 1.6);
-  if (scale !== 1) {
-    rules.push(`${COL} > *{zoom:${scale} !important}`);
+  // 0.4.10 起拆成两档：会话列（含底部计费卡与头像入口）与图标列各自独立。
+  // 结构上只有一层 zoom（`_sidebarCol > *`，会话列系数），图标列在这层内部按
+  // 「panelScale ÷ listScale」抵消，最终视觉系数正好是 panelScale；两档互不影响，
+  // 也不会多一层嵌套 zoom 累乘。
+  const listS = num(c.listScale, 1, 0.7, 1.6);
+  const panelS = num(c.panelScale, 1, 0.7, 1.6);
+  if (listS !== 1 || panelS !== 1) {
+    if (listS !== 1) rules.push(`${COL} > *{zoom:${listS} !important}`);
+    // 只在展开态抵消：折叠态是 fixed 图标栏，推挤量与栏宽都按 railWidth 算，
+    // 再叠一层比值会让 fixed 定位与 push 的 margin-left 对不上。
+    if (panelS !== listS) {
+      rules.push(`${EXPANDED} ${COL} [class*="_panelList"]{zoom:${(panelS / listS).toFixed(4)} !important}`);
+    }
     // 轨道与分隔条不写 !important：宿主写在 style 属性上的内联值由页面脚本就地换算
     // （frame 的 grid-template-columns、侧栏列的 width、分隔条的 left 三件一起改），
     // 这样宿主每次重写（拖拽、窗口变化、折叠动画）都会在同一毫秒被换算，
     // 分隔条不会停在未缩放的列宽上。
     // zoom 是沿树累乘的，给排除区补一个倒数就能把外层的放大抵消掉。
     // 实测（Chromium 157）：1.2 的外层 + 0.8333 的内层，100px 量回 99.98px。
+    // 保护区的倒数只抵会话列这一层（保护区都在会话列/底部域内）。
     const keepRoots = normalizeExcludes(c.fontExclude).join(',');
-    if (keepRoots) rules.push(`${keepRoots}{zoom:${(1 / scale).toFixed(4)} !important}`);
+    if (keepRoots && listS !== 1) rules.push(`${keepRoots}{zoom:${(1 / listS).toFixed(4)} !important}`);
   }
 
   // ── 3. 行高 ────────────────────────────────────────────────────────
@@ -253,9 +267,13 @@ export function buildCss(input) {
   // 始终生成；由 html[data-dst-compact] 决定是否生效
   if (true) {
     const railW = num(c.railWidth, 56, 40, 96);
+    // 图标列在 listS 的 zoom 域内，栏宽要先除回 listS 再乘 panelS，
+    // 视觉上才正好是 railWidth × panelScale；否则 panelScale ≠ listScale 时
+    // 图标列会多出（或缺少）一段空白。
+    const railCol = panelS === listS ? railW : Number((railW * panelS / listS).toFixed(2));
     rules.push(`${EXPANDED} ${COL} [class*="_scrollArea"]{
   display:grid !important;
-  grid-template-columns:${railW}px minmax(0, 1fr) !important;
+  grid-template-columns:${railCol}px minmax(0, 1fr) !important;
   grid-template-rows:minmax(0, 1fr) !important;
   align-items:stretch !important;
   column-gap:0 !important;

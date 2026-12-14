@@ -167,10 +167,11 @@ console.log('\n== 场景 4：打开面板 → 点「应用并保存」==');
     check('保存请求发出去了', posted.length > 0, posted.length + ' 次');
     const body = posted.length ? posted[posted.length - 1].body : null;
     if (body) {
-      const expected = ['fontFamilyZh', 'fontFamilyEn', 'fontFallbacks', 'fontScale', 'letterSpacing', 'fontWeight', 'fontFeatures',
+      const expected = ['fontFamilyZh', 'fontFamilyEn', 'fontFallbacks', 'panelScale', 'listScale',
+        'letterSpacing', 'fontWeight', 'fontFeatures', 'iconStroke',
         'terminalLetterSpacing', 'terminalLigatures', 'contentLineHeight',
         'compactLayout', 'collapsedRail',
-        'railWidth', 'fontExclude'];
+        'railWidth', 'rowHeight', 'fontExclude'];
       const missing = expected.filter((key) => !(key in body));
       check('提交内容含全部关键字段', missing.length === 0, missing.length ? missing.join(', ') : expected.length + ' 项');
       // 字体族/字号/代码字号/终端字体字号归原生设置，插件不该再把它们写回配置

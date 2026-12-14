@@ -81,7 +81,7 @@ console.log('\n== 宿主下发文本（关键：不是源码原文）==');
   check('下发了缩放换算脚本', payload.inlineScripts.some((text) => text.includes('data-dst-carry')));
   check('下发了拖拽接管脚本', payload.inlineScripts.some((text) => text.includes('__dstDragScale')));
   const cssMod = await import('file:///' + path.join(root, 'css.js').replace(/\\/g, '/'));
-  const cssZoom = cssMod.buildCss({ ...cssMod.DEFAULTS, fontScale: 1.2 });
+  const cssZoom = cssMod.buildCss({ ...cssMod.DEFAULTS, panelScale: 1.2, listScale: 1.2 });
   check('缩放时内容仍按系数 zoom', cssZoom.includes('[class*="_sidebarCol"] > *{zoom:1.2 !important}'));
   // 轨道与分隔条改为内联就地换算，CSS 不再用 !important 顶宿主的布局值
   check('CSS 不再 !important 覆盖 frame 轨道', !cssZoom.includes('grid-template-columns:var(--dst-frame-columns)'));
@@ -131,7 +131,8 @@ try {
   check('DEFAULTS 含保留键', missing.length === 0, missing.join(', '));
   const gone = ['contentFont', 'contentFontSize', 'contentCodeFont', 'contentCodeFontSize', 'terminalFontFamily', 'terminalFontSize', 'terminalFollowCode',
     // 0.4.0-beta.1 起精简掉的冗余项：扁平字号与整列缩放重复；图标样式/推挤/悬停开关全是派生
-    'fontSize', 'railIcon', 'pushContent', 'railTooltips'];
+    // 0.4.10 起 fontScale 退役，拆成 panelScale / listScale
+    'fontSize', 'railIcon', 'pushContent', 'railTooltips', 'fontScale'];
   const stale = gone.filter((key) => keys.includes(key));
   check('DEFAULTS 已移除重复原生设置的键', stale.length === 0, stale.join(', '));
 
@@ -145,6 +146,17 @@ try {
   check('24 网格线宽取配置值', cssStroke.includes('--dst-stroke-24, 1.5'));
   check('16 网格线宽按 16/24 换算', cssStroke.includes('--dst-stroke-16, 1'));
   check('线宽 1.8 时 16 网格换算出 1.2', css.buildCss({ ...css.DEFAULTS, iconStroke: 1.8 }).includes('--dst-stroke-16, 1.2'));
+
+  // 0.4.10：缩放拆成两档，图标列在会话列的 zoom 域内按比值抵消
+  const cssSplit = css.buildCss({ ...css.DEFAULTS, panelScale: 0.9, listScale: 1.2, railWidth: 56 });
+  check('会话列缩放只写一层 zoom', cssSplit.includes('[class*="_sidebarCol"] > *{zoom:1.2 !important}'));
+  check('图标列按 panelScale/listScale 抵消', cssSplit.includes('[class*="_panelList"]{zoom:0.7500 !important}'));
+  check('图标列栏宽按比值换算', cssSplit.includes('grid-template-columns:42px minmax(0, 1fr)'));
+  const cssPanelOnly = css.buildCss({ ...css.DEFAULTS, panelScale: 0.9, listScale: 1 });
+  check('只缩图标列时不碰会话列', !cssPanelOnly.includes('> *{zoom:')
+    && cssPanelOnly.includes('[class*="_panelList"]{zoom:0.9000 !important}'));
+  // 底部计费卡与头像入口默认跟随会话列缩放，不再写进排除链
+  check('默认不再保护底部动作槽', !css.buildCss({ ...css.DEFAULTS }).includes('sidebar.footer.action'));
   const yaml = fs.readFileSync(path.join(root, 'cordis.patch.yml'), 'utf8');
   const yamlMissing = newKeys.filter((key) => !yaml.includes(key + ':'));
   check('cordis.patch.yml 含保留键', yamlMissing.length === 0, yamlMissing.join(', '));

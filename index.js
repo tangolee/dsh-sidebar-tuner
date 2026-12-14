@@ -207,8 +207,10 @@ const UI_SCRIPT = `(() => {
   const FALLBACKS = ['system-ui','sans-serif','serif','monospace'];
   // 数字项一律做成滑动条（0/1 这类「关闭」含义写进 hint 与数值徽标）
   const NUM_FIELDS = [
-    { key: 'fontScale',  label: '整列缩放', min: 0.7, max: 1.6, step: 0.02, unit: '×', off: 1,
-      hint: '整体放大缩小，保留层级；1 = 原样。' },
+    { key: 'panelScale', label: '图标列缩放', min: 0.7, max: 1.6, step: 0.01, unit: '×', off: 1,
+      hint: '只缩左侧图标列；1 = 原样。列宽与行盒一起按比例走。' },
+    { key: 'listScale',  label: '会话列缩放', min: 0.7, max: 1.6, step: 0.01, unit: '×', off: 1,
+      hint: '会话列表连同底部计费卡、头像入口一起缩；1 = 原样。' },
     { key: 'lineHeight', label: '行高', min: 0, max: 3, step: 0.05, unit: '×',
       hint: '行高倍数，1.5 ≈ 字号的 1.5 倍；0 = 用 DSH 自己的。' },
     { key: 'rowGap',     label: '行距', min: 0, max: 24, step: 1, unit: 'px',
@@ -1328,18 +1330,22 @@ const UI_SCRIPT = `(() => {
     if (summary) {
       const zhName = state.fontFamilyZh || '跟随 DSH';
       const enName = state.fontFamilyEn || '跟随 DSH';
-      const scale = Number(state.fontScale);
-      const sizeName = Number.isFinite(scale) && scale !== 1 ? '×' + scale : '跟随 DSH';
+      const pS = Number(state.panelScale);
+      const lS = Number(state.listScale);
+      const iconName = Number.isFinite(pS) && pS !== 1 ? '×' + pS : '跟随 DSH';
+      const listName = Number.isFinite(lS) && lS !== 1 ? '×' + lS : '跟随 DSH';
       const termName = state.terminalLetterSpacing || state.terminalLigatures
         ? '字距/连字已改'
         : '由 DSH 设置';
       summary.style.whiteSpace = 'pre-line';
-      summary.textContent = '中文 ' + zhName + '\\n西文 ' + enName + '\\n缩放 ' + sizeName + '\\n终端 ' + termName;
+      summary.textContent = '中文 ' + zhName + '\\n西文 ' + enName
+        + '\\n图标 ' + iconName + ' · 会话 ' + listName + '\\n终端 ' + termName;
     }
 
-    // 面板读到的缩放系数也交给轨道同步脚本：打开面板、宿主状态自愈都会走到这里
+    // 面板读到的缩放系数也交给轨道同步脚本：打开面板、宿主状态自愈都会走到这里。
+    // 轨道跟的是会话列系数——侧栏列宽按它放缩，图标列的偏差由 CSS 自行抵消。
     if (typeof window.__dstZoomSync === 'function') {
-      const zoom = Number(state.fontScale);
+      const zoom = Number(state.listScale);
       window.__dstZoom = Number.isFinite(zoom) && zoom > 0 ? zoom : 1;
       window.__dstZoomSync();
     }
@@ -1424,7 +1430,7 @@ const UI_SCRIPT = `(() => {
       const res = await post(collect());
       if (res && res.ok) {
         applyCss(res.css);
-        applyZoom((res.config || {}).fontScale);
+        applyZoom((res.config || {}).listScale);
         status.textContent = '已应用并保存到 override.json';
       }
       else status.textContent = '保存失败：' + (res && res.error ? res.error : '未知错误');
@@ -1956,7 +1962,7 @@ export function apply(ctx, config) {
   __dstSetFlag('push', ${merged.collapsedRail !== false});
   __dstSetFlag('tip', ${merged.compactLayout !== false});
   // 缩放系数交给轨道同步脚本；改配置后由面板重新赋值并触发一次同步
-  window.__dstZoom = ${Number(merged.fontScale) || 1};
+  window.__dstZoom = ${Number(merged.listScale) || 1};
 })();`;
 
   // 用最新配置重建并落盘 live.css（热加载路由与页面 link 都读它）
@@ -2384,7 +2390,5 @@ const DEBUG_DUMP_SCRIPT = `(() => {
     if (now - lastFull > 20000) { send({ debug: 'heartbeat', ...collect() }); lastFull = now; }
   }, 1500);
 })();`;
-
-
 
 
