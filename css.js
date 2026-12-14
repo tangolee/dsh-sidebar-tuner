@@ -365,14 +365,6 @@ ${EXPANDED} ${COL} [class*="_panelTrailing"]{display:none !important}`);
     // 不能用后代组合子（html 里没有第二个 html）
     const win = `html[data-dst-rail][data-windows-titlebar] ${FOLDED}`;
 
-    // 折叠态的图标栏是 position:fixed，但它仍然落在 `_scrollArea` 的 zoom
-    // 上下文里（第 2 段那条 `_sidebarCol > *`）——left/top/width 会一起被
-    // 会话列系数放大，表现是整条栏向下偏、变宽。这里抵消回 1X。
-    // 折叠态不参与缩放是有意的：top 取的是标题栏高度变量，没法按系数反算。
-    if (listS !== 1) {
-      rules.push(`${win} [class*="_panelList"]{zoom:${(1 / listS).toFixed(4)} !important}`);
-    }
-
     // 图标栏顶部内边距：原生折叠栏里没有搜索控件，不需要额外留位
     const railPadTop = 6;
 
@@ -391,6 +383,24 @@ ${EXPANDED} ${COL} [class*="_panelTrailing"]{display:none !important}`);
   border-right:${border};
   z-index:${z + 1};
 }`);
+
+    // 折叠态的图标栏是 position:fixed，但它落在 `_scrollArea` 的 zoom 上下文里
+    // （第 2 段那条 `_sidebarCol > *`）——left/top/bottom/width 会被会话列系数
+    // 一起放大，表现是整条栏向下偏、变宽。
+    //
+    // 解决方式不是「抵消掉缩放」，而是把缩放放到正确的一层：
+    //   1) 栏本身抵消回 1X —— 坐标、高度、宽度全部回到原生语义，
+    //      fixed 的 top 仍是标题栏高度，不会被系数乘；
+    //   2) 栏宽改写成「视觉宽度」rail × panelScale（1X 上下文里像素即所见）；
+    //   3) 栏内的行按 panelScale 缩 —— 图标、行盒一起变小。
+    // 这三条必须排在上面那条主规则之后，否则 width 会被主规则的 rail 值盖回去。
+    if (listS !== 1) {
+      rules.push(`${win} [class*="_panelList"]{zoom:${(1 / listS).toFixed(4)} !important}`);
+    }
+    if (panelS !== 1) {
+      rules.push(`${win} [class*="_panelList"]{width:${(rail * panelS).toFixed(2)}px !important}`);
+      rules.push(`${win} [class*="_panelList"] > *{zoom:${panelS} !important}`);
+    }
 
     // 0.3.0 的折叠图标栏里没有搜索控件，原先「检测到搜索框就给图标列顶部留 42px」的规则
     // 已经没有必要；它当时只按 data-dst-rail 生效，没折叠时也会给面板列表顶出一条空白，
@@ -463,7 +473,9 @@ ${win} [class*="_panelEntry"]{
     // 所以折叠态只保留图标栏。
 
     // 始终生成；由 html[data-dst-push] 决定是否生效。推挤量只算图标栏。
-    rules.push(`html[data-dst-rail][data-dst-push][data-windows-titlebar] ${FOLDED} ${CENTER}{margin-left:${rail}px !important}`);
+    // 推挤量要跟折叠栏的视觉宽度一致：panelScale 变了，栏宽也变了。
+    const pushW = panelS === 1 ? rail : Number((rail * panelS).toFixed(2));
+    rules.push(`html[data-dst-rail][data-dst-push][data-windows-titlebar] ${FOLDED} ${CENTER}{margin-left:${pushW}px !important}`);
 
     // 计费件等底部区域：折叠时交回 DSH 自己处理（它本来就会把整个 footArea
     // 隐藏）。曾经在这里把 footerActions 强行改成浮动卡片，但计费卡内部是按

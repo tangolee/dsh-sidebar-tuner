@@ -153,13 +153,24 @@ try {
   check('图标列按 panelScale/listScale 抵消', cssSplit.includes('[class*="_panelList"]{zoom:0.7500 !important}'));
   check('图标列栏宽按比值换算', cssSplit.includes('grid-template-columns:42px minmax(0, 1fr)'));
   const cssPanelOnly = css.buildCss({ ...css.DEFAULTS, panelScale: 0.9, listScale: 1 });
-  check('只缩图标列时不碰会话列', !cssPanelOnly.includes('> *{zoom:')
+  check('只缩图标列时不碰会话列', !cssPanelOnly.includes('[class*="_sidebarCol"] > *{zoom:')
     && cssPanelOnly.includes('[class*="_panelList"]{zoom:0.9000 !important}'));
   // 折叠态图标栏是 fixed，会被 _scrollArea 的 zoom 放大，必须抵消回 1X
   check('折叠态图标栏抵消会话列缩放', css.buildCss({ ...css.DEFAULTS, listScale: 1.2 })
     .includes('[data-sidebar-collapsed] [class*="_panelList"]{zoom:0.8333 !important}'));
   check('折叠态在缩放为 1 时不写抵消规则', !css.buildCss({ ...css.DEFAULTS })
     .includes('[data-sidebar-collapsed] [class*="_panelList"]{zoom:'));
+  // 折叠态也要能用 panelScale：栏留在 1X、宽度写成视觉值、行内自行缩放
+  const cssFolded = css.buildCss({
+    ...css.DEFAULTS, collapsedRail: true, railWidth: 56, panelScale: 0.9, listScale: 1.2,
+  });
+  check('折叠态栏宽按 panelScale', cssFolded.includes('[data-sidebar-collapsed] [class*="_panelList"]{width:50.40px !important}'));
+  check('折叠态行按 panelScale 缩', cssFolded.includes('[data-sidebar-collapsed] [class*="_panelList"] > *{zoom:0.9 !important}'));
+  check('折叠态推挤量跟视觉栏宽', /margin-left:50\.4px !important/.test(cssFolded));
+  // 补丁必须排在折叠态主规则之后，否则 width 会被主规则的 rail 值盖回去
+  const foldedMainAt = cssFolded.indexOf('html[data-dst-rail][data-windows-titlebar] [data-sidebar-collapsed] [class*="_panelList"]{');
+  const foldedPatchAt = cssFolded.indexOf('width:50.40px');
+  check('折叠态栏宽补丁排在主规则之后', foldedMainAt >= 0 && foldedPatchAt > foldedMainAt);
   // 入口宽度必须跟 railWidth 走，否则改列宽时入口比邻居宽一截
   check('入口宽度跟 railWidth 走', css.buildCss({ ...css.DEFAULTS, railWidth: 48 })
     .includes('--dst-entry-w:32px'));
