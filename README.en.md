@@ -51,7 +51,7 @@ https://github.com/tangolee/dsh-sidebar-tuner
 That link installs the latest commit. For a pinned build, use the packaged release:
 
 ```
-https://github.com/tangolee/dsh-sidebar-tuner/releases/download/v0.4.9/dsh-sidebar-tuner.tgz
+https://github.com/tangolee/dsh-sidebar-tuner/releases/download/v0.4.10/dsh-sidebar-tuner.tgz
 ```
 
 The command-line equivalent (the desktop profile is owned by the app, so the CLI only works for `web` / headless):
