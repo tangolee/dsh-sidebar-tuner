@@ -232,8 +232,9 @@ const UI_SCRIPT = `(() => {
     { selector: '[class*="_footArea"]', label: '整个侧栏底部（连设置入口一起）' },
   ];
 
-  // 入口图标：取自 Lucide（ISC，https://lucide.dev），按 24 网格原样内联，
-  // 只把 stroke-width 调到 1.8，跟侧栏邻居的线宽对齐。0.4.0 起固定用滑杆图标，
+  // 入口图标：取自 Lucide（ISC，https://lucide.dev），按 24 网格原样内联。
+  // stroke-width 取 1.5：24 网格渲染到 16px 时视觉线宽 = 1.5 × 16/24 = 1.00px，
+  // 落在整数像素上，dpr=1 的屏幕边缘才不发灰。0.4.0 起固定用滑杆图标，
   // 「换哪一枚图标」这类纯外观选项已去掉。
   const RAIL_ICONS = {
     palette: '<path d="M12 22a1 1 0 0 1 0-20 10 9 0 0 1 10 9 5 5 0 0 1-5 5h-2.25a1.75 1.75 0 0 0-1.4 2.8l.3.4a1.75 1.75 0 0 1-1.4 2.8z"/>'
@@ -250,7 +251,7 @@ const UI_SCRIPT = `(() => {
   };
   const ICON_NAME = 'sliders';
   const svgOf = (name) => '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"'
-    + ' stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
+    + ' stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
     + (RAIL_ICONS[name] || RAIL_ICONS.palette) + '</svg>';
 
   const el = (tag, props) => {
@@ -301,10 +302,13 @@ const UI_SCRIPT = `(() => {
     'data-dst-label': '侧栏设置',
     html: svgOf(ICON_NAME),
     style: {
-      width: '40px', height: '32px', flex: 'none', display: 'flex',
+      // 高度与图标列的行盒一致（css.js 里的 --dst-row-h 默认 28px），
+      // 否则入口会比邻居高出 4px，整列看上去凸出一行。
+      width: '40px', height: '28px', flex: 'none', display: 'flex',
       alignItems: 'center', justifyContent: 'center', gap: '0',
       cursor: 'pointer', color: 'inherit',
-      marginTop: '4px', boxSizing: 'border-box',
+      // 与插件行同样的行距（0）：入口是图标列里的一行，不该比邻居多出间隔
+      marginTop: '0', boxSizing: 'border-box',
       // Windows 上标题栏区域默认是窗口拖动区，会把点击吃掉
       webkitAppRegion: 'no-drag',
       // 和 panelEntry 一致：圆角 + 两侧透明内描边（DSH 的高亮是画在这个内缩区域上的）
@@ -366,7 +370,7 @@ const UI_SCRIPT = `(() => {
     railBtn.style.justifyContent = compact ? 'center' : 'flex-start';
     railBtn.style.paddingLeft = compact ? '0' : '10px';
     railBtn.style.paddingRight = compact ? '0' : '10px';
-    railBtn.style.marginTop = compact ? '4px' : '2px';
+    railBtn.style.marginTop = compact ? '0' : '2px';
     railBtn.title = compact ? '侧栏设置' : '';
   };
 
@@ -2373,8 +2377,6 @@ const DEBUG_DUMP_SCRIPT = `(() => {
     if (now - lastFull > 20000) { send({ debug: 'heartbeat', ...collect() }); lastFull = now; }
   }, 1500);
 })();`;
-
-
 
 
 

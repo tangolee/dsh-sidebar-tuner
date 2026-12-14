@@ -201,6 +201,8 @@ export function buildCss(input) {
   border-left:var(--dsh-sidebar-paint-inset, 3px) solid transparent !important;
   border-right:var(--dsh-sidebar-paint-inset, 3px) solid transparent !important;
   background-clip:padding-box !important;
+  height:var(--dst-entry-h, 28px) !important;
+  min-height:var(--dst-entry-h, 28px) !important;
   transition:background-color .12s ease;
 }`);
   rules.push(`[data-dst-active] #dst-rail-entry:hover{
@@ -222,6 +224,18 @@ export function buildCss(input) {
   font-weight:inherit !important;
   margin-left:var(--dsh-sidebar-label-gap, 6px) !important;
 }`);
+
+  // ── 5.6 图标线宽：把描边图标的视觉线宽统一到 1.0px ──────────────
+  // 侧栏里的图标来自四套网格（实测：viewBox 24 / 16 / 1024 / 无），
+  // 各自的 stroke-width 换算比例不同，所以并排时粗细不一致。
+  // 视觉线宽 = stroke-width × 渲染尺寸 ÷ viewBox 边长；16px 渲染下：
+  //   24 网格 → 1.5 ；16 网格 → 1.0
+  // 只有落在整数像素上，dpr=1 的屏幕边缘才不抗锯齿（1.2px 会发灰）。
+  // 1024 网格那类靠 fill 的图标不受影响，需要时用 --dst-fill-flat 单独收。
+  const stroke24 = 'var(--dst-stroke-24, 1.5)';
+  const stroke16 = 'var(--dst-stroke-16, 1)';
+  rules.push(`[data-dst-active] [class*="_panelList"] svg[viewBox="0 0 24 24"]{stroke-width:${stroke24} !important}`);
+  rules.push(`[data-dst-active] [class*="_panelList"] svg[viewBox="0 0 16 16"]{stroke-width:${stroke16} !important}`);
 
   // ── 6. 展开态：内部重排成「左图标列 + 右会话列」（Codex 风格） ──────
   // 关键：不折叠，就不会触发 ui-workspace 的 rail 模式，
@@ -249,6 +263,13 @@ export function buildCss(input) {
   align-content:start !important;
   overflow-x:hidden !important;
   overflow-y:auto !important;
+}`);
+    // 行盒高度：宿主默认 36px，16px 图标只占 44%，看起来「漂在空轨道里」。
+    // 压到 28px 后图标占比升到 57%（视觉规格：28px 行盒在 dpr=1 上足够点，
+    // 也大于余额卡片这类固定像素区的最小需求）。分隔线与「更多」锚点不参与。
+    rules.push(`${EXPANDED} ${COL} [class*="_panelList"] > :not(hr):not([class*="moreAnchor"]) {
+  height:var(--dst-row-h, 28px) !important;
+  min-height:var(--dst-row-h, 28px) !important;
 }`);
     rules.push(`${EXPANDED} ${COL} [class*="_panelEntry"]{
   width:${railW - 16}px !important;
@@ -472,4 +493,3 @@ ${win} [class*="_panelEntry"]{
 
   return rules.join('\n');
 }
-
