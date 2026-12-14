@@ -469,20 +469,51 @@ const UI_SCRIPT = `(() => {
       stack: String(reason.stack || '').slice(0, 800),
     });
   });
-  // 挂载后回执一次：入口到底插进去没有、父节点是谁
-  setTimeout(() => {
-    const nav = document.querySelector('[class*="_panelList"]');
-    reportError({
-      at: new Date().toISOString(),
-      stage: 'rail-report',
-      hasNav: Boolean(nav),
-      hasButton: Boolean(document.getElementById('dst-rail-entry')),
-      sameParent: Boolean(nav && railBtn.parentElement === nav),
-      navChildren: nav ? nav.children.length : 0,
-      anchorFound: Boolean(nav && nav.querySelector('[class*="moreAnchor"]')),
-      panelTableAttached: Boolean(document.querySelector('[data-dst-panel]')),
-    });
-  }, 3000);
+  // 挂载回执：等侧栏真正出现再报，避免被启动快慢骗了。
+  // 旧实现是固定 setTimeout 3000 只查一次，结果 123 次里有 122 次记成 hasNav:false，
+  // 看起来像选择器失效，其实是那会儿面板还没渲染。
+  (() => {
+    const startedAt = Date.now();
+    let done = false;
+
+    const report = (nav) => {
+      if (done) return;
+      done = true;
+      reportError({
+        at: new Date().toISOString(),
+        stage: 'rail-report',
+        waitedMs: Date.now() - startedAt,
+        hasNav: Boolean(nav),
+        hasButton: Boolean(document.getElementById('dst-rail-entry')),
+        sameParent: Boolean(nav && railBtn.parentElement === nav),
+        navChildren: nav ? nav.children.length : 0,
+        anchorFound: Boolean(nav && nav.querySelector('[class*="moreAnchor"]')),
+        panelTableAttached: Boolean(document.querySelector('[data-dst-panel]')),
+      });
+    };
+
+    // 已经在了就立刻报
+    const existing = document.querySelector('[class*="_panelList"]');
+    if (existing) {
+      report(existing);
+      return;
+    }
+
+    // 不在就盯到它出现为止（侧栏是懒挂载的）
+    const poll = setInterval(() => {
+      const nav = document.querySelector('[class*="_panelList"]');
+      if (!nav) return;
+      clearInterval(poll);
+      clearTimeout(deadline);
+      report(nav);
+    }, 250);
+
+    // 15 秒还没有，才认这个是真阴性
+    const deadline = setTimeout(() => {
+      clearInterval(poll);
+      report(null);
+    }, 15_000);
+  })();
 
   // ── 面板 ────────────────────────────────────────────────────
   const panel = el('div', {
