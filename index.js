@@ -208,7 +208,7 @@ const UI_SCRIPT = `(() => {
   // 数字项一律做成滑动条（0/1 这类「关闭」含义写进 hint 与数值徽标）
   const NUM_FIELDS = [
     { key: 'panelScale', label: '图标列缩放', min: 0.7, max: 1.6, step: 0.01, unit: '×', off: 1,
-      hint: '只缩左侧图标列；1 = 原样。列宽与行盒一起按比例走。' },
+      hint: '只缩左侧图标列；1 = 原样。列宽与行盒一起按比例走，需开启「图标列+会话列并排」。' },
     { key: 'listScale',  label: '会话列缩放', min: 0.7, max: 1.6, step: 0.01, unit: '×', off: 1,
       hint: '会话列表连同底部计费卡、头像入口一起缩；1 = 原样。' },
     { key: 'lineHeight', label: '行高', min: 0, max: 3, step: 0.05, unit: '×',
@@ -308,7 +308,8 @@ const UI_SCRIPT = `(() => {
     style: {
       // 高度与图标列的行盒一致（css.js 里的 --dst-row-h 默认 28px），
       // 否则入口会比邻居高出 4px，整列看上去凸出一行。
-      width: '40px', height: '28px', flex: 'none', display: 'flex',
+      // 宽度同理取 --dst-entry-w（= railWidth - 16），改列宽时与邻居同步。
+      width: 'var(--dst-entry-w, 40px)', height: '28px', flex: 'none', display: 'flex',
       alignItems: 'center', justifyContent: 'center', gap: '0',
       cursor: 'pointer', color: 'inherit',
       // 与插件行同样的行距（0）：入口是图标列里的一行，不该比邻居多出间隔
@@ -370,7 +371,7 @@ const UI_SCRIPT = `(() => {
         railLabel.style.fontWeight = cs.fontWeight;
       }
     }
-    railBtn.style.width = compact ? '40px' : '100%';
+    railBtn.style.width = compact ? 'var(--dst-entry-w, 40px)' : '100%';
     railBtn.style.justifyContent = compact ? 'center' : 'flex-start';
     railBtn.style.paddingLeft = compact ? '0' : '10px';
     railBtn.style.paddingRight = compact ? '0' : '10px';
@@ -1332,8 +1333,8 @@ const UI_SCRIPT = `(() => {
       const enName = state.fontFamilyEn || '跟随 DSH';
       const pS = Number(state.panelScale);
       const lS = Number(state.listScale);
-      const iconName = Number.isFinite(pS) && pS !== 1 ? '×' + pS : '跟随 DSH';
-      const listName = Number.isFinite(lS) && lS !== 1 ? '×' + lS : '跟随 DSH';
+      const iconName = Number.isFinite(pS) && pS !== 1 ? '×' + pS : '原样';
+      const listName = Number.isFinite(lS) && lS !== 1 ? '×' + lS : '原样';
       const termName = state.terminalLetterSpacing || state.terminalLigatures
         ? '字距/连字已改'
         : '由 DSH 设置';
@@ -2390,5 +2391,3 @@ const DEBUG_DUMP_SCRIPT = `(() => {
     if (now - lastFull > 20000) { send({ debug: 'heartbeat', ...collect() }); lastFull = now; }
   }, 1500);
 })();`;
-
-

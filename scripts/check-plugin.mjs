@@ -155,8 +155,32 @@ try {
   const cssPanelOnly = css.buildCss({ ...css.DEFAULTS, panelScale: 0.9, listScale: 1 });
   check('只缩图标列时不碰会话列', !cssPanelOnly.includes('> *{zoom:')
     && cssPanelOnly.includes('[class*="_panelList"]{zoom:0.9000 !important}'));
+  // 折叠态图标栏是 fixed，会被 _scrollArea 的 zoom 放大，必须抵消回 1X
+  check('折叠态图标栏抵消会话列缩放', css.buildCss({ ...css.DEFAULTS, listScale: 1.2 })
+    .includes('[data-sidebar-collapsed] [class*="_panelList"]{zoom:0.8333 !important}'));
+  check('折叠态在缩放为 1 时不写抵消规则', !css.buildCss({ ...css.DEFAULTS })
+    .includes('[data-sidebar-collapsed] [class*="_panelList"]{zoom:'));
+  // 入口宽度必须跟 railWidth 走，否则改列宽时入口比邻居宽一截
+  check('入口宽度跟 railWidth 走', css.buildCss({ ...css.DEFAULTS, railWidth: 48 })
+    .includes('--dst-entry-w:32px'));
+  // 宽度只写在并排布局段：主规则不能写死，否则非并排时入口撑不满整行
+  const cssEntry = css.buildCss({ ...css.DEFAULTS });
+  const entryMainRule = (cssEntry.match(/\[data-dst-active\] #dst-rail-entry\{[\s\S]*?\}/) || [''])[0];
+  check('入口主规则不写死宽度', !entryMainRule.includes('width:'));
+  check('入口宽度带并排布局前缀', cssEntry.includes('#dst-rail-entry{width:var(--dst-entry-w, 40px) !important}'));
   // 底部计费卡与头像入口默认跟随会话列缩放，不再写进排除链
   check('默认不再保护底部动作槽', !css.buildCss({ ...css.DEFAULTS }).includes('sidebar.footer.action'));
+  // 两个保护项互相包含时，只有最外层抵消，否则 1/listS 会叠成 1/listS² 反向缩小
+  const cssNested = css.buildCss({
+    ...css.DEFAULTS, listScale: 1.2,
+    fontExclude: ['[data-slot="sidebar.footer.action"]', '[class*="_footArea"]'],
+  });
+  check('嵌套保护区只抵消最外层',
+    cssNested.includes('[class*="_footArea"]:not([data-slot="sidebar.footer.action"] *){zoom:0.8333 !important}')
+    && !cssNested.includes('[class*="_footArea"]{zoom:0.8333 !important}'));
+  check('单个保护区仍照常抵消', css.buildCss({
+    ...css.DEFAULTS, listScale: 1.2, fontExclude: ['[class*="_footArea"]'],
+  }).includes('[class*="_footArea"]{zoom:0.8333 !important}'));
   const yaml = fs.readFileSync(path.join(root, 'cordis.patch.yml'), 'utf8');
   const yamlMissing = newKeys.filter((key) => !yaml.includes(key + ':'));
   check('cordis.patch.yml 含保留键', yamlMissing.length === 0, yamlMissing.join(', '));

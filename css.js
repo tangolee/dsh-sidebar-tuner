@@ -180,8 +180,21 @@ export function buildCss(input) {
     // zoom 是沿树累乘的，给排除区补一个倒数就能把外层的放大抵消掉。
     // 实测（Chromium 157）：1.2 的外层 + 0.8333 的内层，100px 量回 99.98px。
     // 保护区的倒数只抵会话列这一层（保护区都在会话列/底部域内）。
-    const keepRoots = normalizeExcludes(c.fontExclude).join(',');
-    if (keepRoots && listS !== 1) rules.push(`${keepRoots}{zoom:${(1 / listS).toFixed(4)} !important}`);
+    //
+    // 两个保护项互相包含时（例如「侧栏底部卡片」在「整个侧栏底部」里面），
+    // 每个元素都会乘一次倒数，嵌套后变成 1/listS²——反向缩小。
+    // 所以每个保护区都加上「不属于其它保护区后代」的排除，只让最外层抵消。
+    const keepRoots = normalizeExcludes(c.fontExclude);
+    if (keepRoots.length > 0 && listS !== 1) {
+      const inverse = (1 / listS).toFixed(4);
+      for (const item of keepRoots) {
+        const guards = keepRoots
+          .filter((other) => other !== item)
+          .map((other) => `:not(${other} *)`)
+          .join('');
+        rules.push(`${item}${guards}{zoom:${inverse} !important}`);
+      }
+    }
   }
 
   // ── 3. 行高 ────────────────────────────────────────────────────────
@@ -219,7 +232,12 @@ export function buildCss(input) {
   // 位置选择器（div:last-child）只在临时兜底时使用。
   // 入口高度跟行盒走：两者不同高时，入口会成为图标列里唯一「凸出来」的一行。
   const rowH = num(c.rowHeight, 28, 24, 36);
+  // 入口宽度也不能写死：它必须等于 `_panelEntry` 的宽度（railWidth - 16），
+  // 否则改 railWidth 时入口会比邻居宽/窄一截，整列出现凸出的一行。
+  // 这里只声明变量，宽度规则放到并排布局段（非并排时入口要撑满整行）。
+  const entryW = num(c.railWidth, 56, 40, 96) - 16;
   rules.push(`[data-dst-active] #dst-rail-entry{
+  --dst-entry-w:${entryW}px;
   border-radius:var(--dsw-radius-md, 8px) !important;
   border-left:var(--dsh-sidebar-paint-inset, 3px) solid transparent !important;
   border-right:var(--dsh-sidebar-paint-inset, 3px) solid transparent !important;
@@ -304,6 +322,9 @@ export function buildCss(input) {
   min-width:${railW - 16}px !important;
   justify-content:center !important;
 }`);
+    // 入口与插件行同宽。只在并排布局里设：非并排时入口是「图标 + 中文名」的
+    // 整行条目，宽度要靠 100% 撑满，用 !important 压成固定值会把它缩成一小块。
+    rules.push(`${EXPANDED} ${COL} #dst-rail-entry{width:var(--dst-entry-w, ${railW - 16}px) !important}`);
     rules.push(`${EXPANDED} ${COL} [class*="_panelRow"]{
   justify-content:center !important;
   padding-inline:0 !important;
@@ -343,6 +364,14 @@ ${EXPANDED} ${COL} [class*="_panelTrailing"]{display:none !important}`);
     // 两个属性都在同一个 <html> 上，必须写成连续属性选择器，
     // 不能用后代组合子（html 里没有第二个 html）
     const win = `html[data-dst-rail][data-windows-titlebar] ${FOLDED}`;
+
+    // 折叠态的图标栏是 position:fixed，但它仍然落在 `_scrollArea` 的 zoom
+    // 上下文里（第 2 段那条 `_sidebarCol > *`）——left/top/width 会一起被
+    // 会话列系数放大，表现是整条栏向下偏、变宽。这里抵消回 1X。
+    // 折叠态不参与缩放是有意的：top 取的是标题栏高度变量，没法按系数反算。
+    if (listS !== 1) {
+      rules.push(`${win} [class*="_panelList"]{zoom:${(1 / listS).toFixed(4)} !important}`);
+    }
 
     // 图标栏顶部内边距：原生折叠栏里没有搜索控件，不需要额外留位
     const railPadTop = 6;
