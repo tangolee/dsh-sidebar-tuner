@@ -67,6 +67,10 @@
         # 折叠态图标之间的空隙（px，0–16）。只压空隙，不缩图标，也不参与缩放
         foldedGap: 2
 
+        # 折叠态是否跟随「图标列缩放」。默认 false：折叠栏保持 railWidth 原宽，
+        # 密度只用 foldedGap 调；改成 true 才把 panelScale 也应用到折叠栏
+        foldedScale: false
+
         # ── 折叠态：图标栏 + 右侧对话列（类 Codex）──────────────
         # false = 完全不动 DSH 折叠行为。打开时同时把内容列右推，不再单独配
         collapsedRail: true

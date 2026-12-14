@@ -126,7 +126,7 @@ try {
   check('面板层级低于原生设置浮层', Boolean(panelZ) && Number(panelZ[1]) < 1000, panelZ ? panelZ[1] : 'missing');
   check('面板不再用 9999 压住一切', !source.includes("'9999'"));
   const newKeys = ['letterSpacing', 'fontWeight', 'fontFeatures', 'terminalLetterSpacing', 'terminalLigatures', 'contentLineHeight',
-    'rowHeight', 'iconStroke', 'foldedGap'];
+    'rowHeight', 'iconStroke', 'foldedGap', 'foldedScale'];
   const missing = newKeys.filter((key) => !keys.includes(key));
   check('DEFAULTS 含保留键', missing.length === 0, missing.join(', '));
   const gone = ['contentFont', 'contentFontSize', 'contentCodeFont', 'contentCodeFontSize', 'terminalFontFamily', 'terminalFontSize', 'terminalFollowCode',
@@ -166,9 +166,17 @@ try {
     .includes('[data-sidebar-collapsed] [class*="_panelList"]{zoom:0.8333 !important}'));
   check('折叠态在缩放为 1 时不写抵消规则', !css.buildCss({ ...css.DEFAULTS })
     .includes('[data-sidebar-collapsed] [class*="_panelList"]{zoom:'));
-  // 折叠态也要能用 panelScale：栏留在 1X、宽度写成视觉值、行内自行缩放
+  // 折叠态默认不缩放：只有间距可调，栏宽与推挤都保持 railWidth 原值
+  const cssFoldedOff = css.buildCss({
+    ...css.DEFAULTS, collapsedRail: true, railWidth: 56, panelScale: 0.9, listScale: 1.2, foldedGap: 4,
+  });
+  check('折叠态默认不缩栏宽', !cssFoldedOff.includes('width:50.40px'));
+  check('折叠态默认不缩行', !cssFoldedOff.includes('[data-sidebar-collapsed] [class*="_panelList"] > *{zoom:'));
+  check('折叠态默认推挤量按原栏宽', /margin-left:56px !important/.test(cssFoldedOff));
+  check('折叠态间距在未缩放时取绝对值', /\[data-sidebar-collapsed\] \[class\*="_panelList"\]\{[\s\S]*?gap:4px !important/.test(cssFoldedOff));
+  // 显式开启后才跟 panelScale：栏留在 1X、宽度写成视觉值、行内自行缩放
   const cssFolded = css.buildCss({
-    ...css.DEFAULTS, collapsedRail: true, railWidth: 56, panelScale: 0.9, listScale: 1.2,
+    ...css.DEFAULTS, collapsedRail: true, railWidth: 56, panelScale: 0.9, listScale: 1.2, foldedScale: true,
   });
   check('折叠态栏宽按 panelScale', cssFolded.includes('[data-sidebar-collapsed] [class*="_panelList"]{width:50.40px !important}'));
   check('折叠态行按 panelScale 缩', cssFolded.includes('[data-sidebar-collapsed] [class*="_panelList"] > *{zoom:0.9 !important}'));

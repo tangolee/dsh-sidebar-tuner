@@ -231,6 +231,8 @@ const UI_SCRIPT = `(() => {
       hint: '左图标列 + 右会话列；不勾＝原布局。并排时图标悬停会浮出名称。' },
     { key: 'collapsedRail', label: '折叠时保留图标栏',
       hint: '折叠后仍留一列图标，并把内容列右推（不覆盖）。' },
+    { key: 'foldedScale', label: '折叠态跟随图标列缩放',
+      hint: '默认不勾：折叠栏保持原宽，密度只用「折叠图标间距」调。勾上后「图标列缩放」也作用到折叠栏。' },
   ];
   // 「不改字体的区域」的可勾选项。选择器是给 CSS 用的，勾选框是给人用的。
   const KEEP_PRESETS = [
@@ -1298,7 +1300,8 @@ const UI_SCRIPT = `(() => {
     for (const f of BOOL_FIELDS) {
       const on = state[f.key] !== false;
       boolInputs[f.key].checked = on;
-      if (window.__dstSetFlag) window.__dstSetFlag(FLAG_OF[f.key], on);
+      const flag = FLAG_OF[f.key];
+      if (flag && window.__dstSetFlag) window.__dstSetFlag(flag, on);
     }
     // 折叠栏与并排布局各自绑定一个派生开关：折叠时推挤内容、并排时显示悬停名称
     if (window.__dstSetFlag) {

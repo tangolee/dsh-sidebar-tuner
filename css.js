@@ -51,6 +51,9 @@ export const DEFAULTS = Object.freeze({
   // 折叠态图标之间的空隙（px）。只作用于折叠栏的 gap，不碰图标尺寸，
   // 也不参与缩放——栏本身留在 1X，所以这个值是所见即所得。
   foldedGap: 2,
+  // 折叠态是否跟随「图标列缩放」。默认 false：折叠栏始终按 railWidth 原值显示，
+  // 密度只用 foldedGap 调。开启后才把 panelScale 应用到栏宽与栏内行。
+  foldedScale: false,
   panelWidth: 232,
   zIndex: 30,
 });
@@ -363,7 +366,12 @@ ${EXPANDED} ${COL} [class*="_panelTrailing"]{display:none !important}`);
     // 折叠态图标间距：纯粹调空隙，不缩图标。
     // panelScale ≠ 1 时间距按同一比例缩，否则图标变小而空隙不变，相对更松。
     const foldedGap = num(c.foldedGap, 2, 0, 16);
-    const gapDecl = panelS === 1 ? `${foldedGap}px` : `calc(${foldedGap}px * ${panelS})`;
+    // 折叠态不缩放时，间距就是绝对值；跟随缩放时按同一比例缩，
+    // 否则图标变小而空隙不变，相对会更松。
+    const foldedScale = c.foldedScale === true;
+    const gapDecl = (foldedScale && panelS !== 1)
+      ? `calc(${foldedGap}px * ${panelS})`
+      : `${foldedGap}px`;
     const z = num(c.zIndex, 30, 1, 900);
     const top = 'var(--dsh-windows-titlebar-height, 40px)';
     const surface = 'var(--dsw-specific-sidebar-fill, var(--dsw-alias-bg-base, Canvas))';
@@ -404,7 +412,7 @@ ${EXPANDED} ${COL} [class*="_panelTrailing"]{display:none !important}`);
     if (listS !== 1) {
       rules.push(`${win} [class*="_panelList"]{zoom:${(1 / listS).toFixed(4)} !important}`);
     }
-    if (panelS !== 1) {
+    if (foldedScale && panelS !== 1) {
       rules.push(`${win} [class*="_panelList"]{width:${(rail * panelS).toFixed(2)}px !important}`);
       rules.push(`${win} [class*="_panelList"] > *{zoom:${panelS} !important}`);
     }
@@ -480,8 +488,8 @@ ${win} [class*="_panelEntry"]{
     // 所以折叠态只保留图标栏。
 
     // 始终生成；由 html[data-dst-push] 决定是否生效。推挤量只算图标栏。
-    // 推挤量要跟折叠栏的视觉宽度一致：panelScale 变了，栏宽也变了。
-    const pushW = panelS === 1 ? rail : Number((rail * panelS).toFixed(2));
+    // 推挤量要跟折叠栏的视觉宽度一致：开启折叠缩放后栏宽变了，推挤也得跟着变。
+    const pushW = (foldedScale && panelS !== 1) ? Number((rail * panelS).toFixed(2)) : rail;
     rules.push(`html[data-dst-rail][data-dst-push][data-windows-titlebar] ${FOLDED} ${CENTER}{margin-left:${pushW}px !important}`);
 
     // 计费件等底部区域：折叠时交回 DSH 自己处理（它本来就会把整个 footArea
