@@ -48,6 +48,9 @@ export const DEFAULTS = Object.freeze({
   // 落在整数像素上；1.8 得到 1.2px，dpr=1 的屏幕边缘会发灰。
   // 16 网格的图标按同一视觉线宽自动换算（× 16/24）。
   iconStroke: 1.5,
+  // 折叠态图标之间的空隙（px）。只作用于折叠栏的 gap，不碰图标尺寸，
+  // 也不参与缩放——栏本身留在 1X，所以这个值是所见即所得。
+  foldedGap: 2,
   panelWidth: 232,
   zIndex: 30,
 });
@@ -357,6 +360,10 @@ ${EXPANDED} ${COL} [class*="_panelTrailing"]{display:none !important}`);
   // 始终生成；由 html[data-dst-rail] 决定是否生效
   if (true) {
     const rail = num(c.railWidth, 56, 40, 96);
+    // 折叠态图标间距：纯粹调空隙，不缩图标。
+    // panelScale ≠ 1 时间距按同一比例缩，否则图标变小而空隙不变，相对更松。
+    const foldedGap = num(c.foldedGap, 2, 0, 16);
+    const gapDecl = panelS === 1 ? `${foldedGap}px` : `calc(${foldedGap}px * ${panelS})`;
     const z = num(c.zIndex, 30, 1, 900);
     const top = 'var(--dsh-windows-titlebar-height, 40px)';
     const surface = 'var(--dsw-specific-sidebar-fill, var(--dsw-alias-bg-base, Canvas))';
@@ -372,7 +379,7 @@ ${EXPANDED} ${COL} [class*="_panelTrailing"]{display:none !important}`);
   display:flex !important;
   flex-direction:column !important;
   align-items:center !important;
-  gap:2px !important;
+  gap:${gapDecl} !important;
   position:fixed !important;
   left:0; top:${top}; bottom:0;
   width:${rail}px !important;

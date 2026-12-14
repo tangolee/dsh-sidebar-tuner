@@ -171,7 +171,7 @@ console.log('\n== 场景 4：打开面板 → 点「应用并保存」==');
         'letterSpacing', 'fontWeight', 'fontFeatures', 'iconStroke',
         'terminalLetterSpacing', 'terminalLigatures', 'contentLineHeight',
         'compactLayout', 'collapsedRail',
-        'railWidth', 'rowHeight', 'fontExclude'];
+        'railWidth', 'rowHeight', 'foldedGap', 'fontExclude'];
       const missing = expected.filter((key) => !(key in body));
       check('提交内容含全部关键字段', missing.length === 0, missing.length ? missing.join(', ') : expected.length + ' 项');
       // 字体族/字号/代码字号/终端字体字号归原生设置，插件不该再把它们写回配置

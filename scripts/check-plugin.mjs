@@ -126,7 +126,7 @@ try {
   check('面板层级低于原生设置浮层', Boolean(panelZ) && Number(panelZ[1]) < 1000, panelZ ? panelZ[1] : 'missing');
   check('面板不再用 9999 压住一切', !source.includes("'9999'"));
   const newKeys = ['letterSpacing', 'fontWeight', 'fontFeatures', 'terminalLetterSpacing', 'terminalLigatures', 'contentLineHeight',
-    'rowHeight', 'iconStroke'];
+    'rowHeight', 'iconStroke', 'foldedGap'];
   const missing = newKeys.filter((key) => !keys.includes(key));
   check('DEFAULTS 含保留键', missing.length === 0, missing.join(', '));
   const gone = ['contentFont', 'contentFontSize', 'contentCodeFont', 'contentCodeFontSize', 'terminalFontFamily', 'terminalFontSize', 'terminalFollowCode',
@@ -146,6 +146,12 @@ try {
   check('24 网格线宽取配置值', cssStroke.includes('--dst-stroke-24, 1.5'));
   check('16 网格线宽按 16/24 换算', cssStroke.includes('--dst-stroke-16, 1'));
   check('线宽 1.8 时 16 网格换算出 1.2', css.buildCss({ ...css.DEFAULTS, iconStroke: 1.8 }).includes('--dst-stroke-16, 1.2'));
+  // 折叠态间距：只压 gap，不碰图标尺寸
+  const cssGap0 = css.buildCss({ ...css.DEFAULTS, foldedGap: 0 });
+  check('折叠态间距可设为 0',
+    /\[data-sidebar-collapsed\] \[class\*="_panelList"\]\{[\s\S]*?gap:0px !important/.test(cssGap0));
+  check('折叠态间距夹到上限 16', /\[data-sidebar-collapsed\] \[class\*="_panelList"\]\{[\s\S]*?gap:16px !important/
+    .test(css.buildCss({ ...css.DEFAULTS, foldedGap: 99 })));
 
   // 0.4.10：缩放拆成两档，图标列在会话列的 zoom 域内按比值抵消
   const cssSplit = css.buildCss({ ...css.DEFAULTS, panelScale: 0.9, listScale: 1.2, railWidth: 56 });

@@ -222,6 +222,8 @@ const UI_SCRIPT = `(() => {
       hint: '图标列宽度，40–96。' },
     { key: 'rowHeight',  label: '图标行高', min: 24, max: 36, step: 1, unit: 'px', off: 28,
       hint: '每行图标的高度，24–36。宿主默认 36，16px 图标只占 44%；28 时升到 57%。' },
+    { key: 'foldedGap',  label: '折叠图标间距', min: 0, max: 16, step: 1, unit: 'px', off: 2,
+      hint: '折叠后图标之间的空隙；0 = 紧贴。只压空隙，图标尺寸不变，也不参与缩放。' },
     // 折叠态不再自绘会话列，panelWidth 已无读者：保留配置键以兼容旧 override.json，面板里不再露出。
   ];
   const BOOL_FIELDS = [
