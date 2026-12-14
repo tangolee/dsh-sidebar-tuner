@@ -218,6 +218,8 @@ const UI_SCRIPT = `(() => {
   const LAYOUT_NUMS = [
     { key: 'railWidth',  label: '图标列宽', min: 40, max: 96, step: 2, unit: 'px',
       hint: '图标列宽度，40–96。' },
+    { key: 'rowHeight',  label: '图标行高', min: 24, max: 36, step: 1, unit: 'px', off: 28,
+      hint: '每行图标的高度，24–36。宿主默认 36，16px 图标只占 44%；28 时升到 57%。' },
     // 折叠态不再自绘会话列，panelWidth 已无读者：保留配置键以兼容旧 override.json，面板里不再露出。
   ];
   const BOOL_FIELDS = [
@@ -1037,6 +1039,8 @@ const UI_SCRIPT = `(() => {
       hint: '0 = 不改。负值更紧（Inter 官方建议 -0.011em），正值更松。' },
     { key: 'fontWeight', label: '字重', min: 0, max: 900, step: 50, unit: '',
       hint: '0 = 用 DSH 自己的字重。450 这类中间值需要可变字体（Inter Variable）。' },
+    { key: 'iconStroke', label: '图标线宽', min: 0.75, max: 2.5, step: 0.05, unit: '', off: 1.5,
+      hint: '24 网格图标的 stroke-width。1.5 = 16px 下视觉 1.0px（整数像素最清晰），1.8 = 1.2px 会发灰。' },
   ];
   for (const f of GLYPH_NUMS) {
     const { field, input } = sliderField(f);
@@ -1282,7 +1286,8 @@ const UI_SCRIPT = `(() => {
     for (const name of FALLBACKS) fbBoxes[name].checked = fbs.indexOf(name) >= 0;
     for (const f of NUM_FIELDS.concat(LAYOUT_NUMS)) {
       const v = Number(state[f.key]);
-      const fallback = f.unit === '×' && f.off === 1 ? 1 : f.min;
+      // 没配过时落回该项的「默认/关闭」值，而不是滑块最小值
+      const fallback = f.off !== undefined ? f.off : f.min;
       numInputs[f.key].value = String(Number.isFinite(v) ? v : fallback);
     }
     for (const f of BOOL_FIELDS) {
@@ -1309,6 +1314,7 @@ const UI_SCRIPT = `(() => {
     // 0.3.0 新增域（终端只剩字距与连字，字体与字号归原生设置）
     glyphNums.letterSpacing.value = state.letterSpacing ? String(state.letterSpacing) : '0';
     glyphNums.fontWeight.value = state.fontWeight ? String(state.fontWeight) : '0';
+    glyphNums.iconStroke.value = state.iconStroke ? String(state.iconStroke) : '1.5';
     const feats = Array.isArray(state.fontFeatures) ? state.fontFeatures : [];
     for (const item of FEATURES) featureBoxes[item.name].checked = feats.indexOf(item.name) >= 0;
     termNums.terminalLetterSpacing.value = state.terminalLetterSpacing ? String(state.terminalLetterSpacing) : '0';
@@ -1387,6 +1393,7 @@ const UI_SCRIPT = `(() => {
     // 0.3.0 新增域（终端只剩字距与连字）
     out.letterSpacing = Number(glyphNums.letterSpacing.value) || 0;
     out.fontWeight = Number(glyphNums.fontWeight.value) || 0;
+    out.iconStroke = Number(glyphNums.iconStroke.value) || 1.5;
     out.fontFeatures = FEATURES.filter((item) => featureBoxes[item.name].checked).map((item) => item.name);
     out.terminalLetterSpacing = Number(termNums.terminalLetterSpacing.value) || 0;
     out.terminalLigatures = termLigBox.checked;
@@ -2377,7 +2384,6 @@ const DEBUG_DUMP_SCRIPT = `(() => {
     if (now - lastFull > 20000) { send({ debug: 'heartbeat', ...collect() }); lastFull = now; }
   }, 1500);
 })();`;
-
 
 
 

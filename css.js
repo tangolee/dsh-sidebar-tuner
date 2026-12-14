@@ -38,6 +38,13 @@ export const DEFAULTS = Object.freeze({
   // 计费卡片按自己的像素排版，跟着放大缩小只会挤成一团。
   fontExclude: ['[data-slot="sidebar.footer.action"]'],
   railWidth: 56,
+  // 图标列行盒高度（px）。宿主默认 36，16px 图标只占 44%；28 时占比升到 57%。
+  // 设 36 即完全回到宿主原生行高。
+  rowHeight: 28,
+  // 图标线宽：24 网格的 stroke-width 原值。1.5 在 16px 渲染下 = 1.00px 视觉线宽，
+  // 落在整数像素上；1.8 得到 1.2px，dpr=1 的屏幕边缘会发灰。
+  // 16 网格的图标按同一视觉线宽自动换算（× 16/24）。
+  iconStroke: 1.5,
   panelWidth: 232,
   zIndex: 30,
 });
@@ -196,13 +203,15 @@ export function buildCss(input) {
   // ── 5.5 「侧栏设置」入口：悬浮高亮 + 文字字号 ─────────────────────
   // 该入口由 UI 脚本插进 nav，带固定 id，因此不受插入位置影响。
   // 位置选择器（div:last-child）只在临时兜底时使用。
+  // 入口高度跟行盒走：两者不同高时，入口会成为图标列里唯一「凸出来」的一行。
+  const rowH = num(c.rowHeight, 28, 24, 36);
   rules.push(`[data-dst-active] #dst-rail-entry{
   border-radius:var(--dsw-radius-md, 8px) !important;
   border-left:var(--dsh-sidebar-paint-inset, 3px) solid transparent !important;
   border-right:var(--dsh-sidebar-paint-inset, 3px) solid transparent !important;
   background-clip:padding-box !important;
-  height:var(--dst-entry-h, 28px) !important;
-  min-height:var(--dst-entry-h, 28px) !important;
+  height:var(--dst-entry-h, ${rowH}px) !important;
+  min-height:var(--dst-entry-h, ${rowH}px) !important;
   transition:background-color .12s ease;
 }`);
   rules.push(`[data-dst-active] #dst-rail-entry:hover{
@@ -225,17 +234,18 @@ export function buildCss(input) {
   margin-left:var(--dsh-sidebar-label-gap, 6px) !important;
 }`);
 
-  // ── 5.6 图标线宽：把描边图标的视觉线宽统一到 1.0px ──────────────
+  // ── 5.6 图标线宽：把描边图标的视觉线宽统一到同一档位 ──────────────
   // 侧栏里的图标来自四套网格（实测：viewBox 24 / 16 / 1024 / 无），
   // 各自的 stroke-width 换算比例不同，所以并排时粗细不一致。
   // 视觉线宽 = stroke-width × 渲染尺寸 ÷ viewBox 边长；16px 渲染下：
   //   24 网格 → 1.5 ；16 网格 → 1.0
   // 只有落在整数像素上，dpr=1 的屏幕边缘才不抗锯齿（1.2px 会发灰）。
   // 1024 网格那类靠 fill 的图标不受影响，需要时用 --dst-fill-flat 单独收。
-  const stroke24 = 'var(--dst-stroke-24, 1.5)';
-  const stroke16 = 'var(--dst-stroke-16, 1)';
-  rules.push(`[data-dst-active] [class*="_panelList"] svg[viewBox="0 0 24 24"]{stroke-width:${stroke24} !important}`);
-  rules.push(`[data-dst-active] [class*="_panelList"] svg[viewBox="0 0 16 16"]{stroke-width:${stroke16} !important}`);
+  // 面板只给一个数（24 网格的原值），16 网格按同一视觉线宽换算，用户不用管两套。
+  const stroke24 = num(c.iconStroke, 1.5, 0.75, 2.5);
+  const stroke16 = Number((stroke24 * 16 / 24).toFixed(3));
+  rules.push(`[data-dst-active] [class*="_panelList"] svg[viewBox="0 0 24 24"]{stroke-width:var(--dst-stroke-24, ${stroke24}) !important}`);
+  rules.push(`[data-dst-active] [class*="_panelList"] svg[viewBox="0 0 16 16"]{stroke-width:var(--dst-stroke-16, ${stroke16}) !important}`);
 
   // ── 6. 展开态：内部重排成「左图标列 + 右会话列」（Codex 风格） ──────
   // 关键：不折叠，就不会触发 ui-workspace 的 rail 模式，
@@ -268,8 +278,8 @@ export function buildCss(input) {
     // 压到 28px 后图标占比升到 57%（视觉规格：28px 行盒在 dpr=1 上足够点，
     // 也大于余额卡片这类固定像素区的最小需求）。分隔线与「更多」锚点不参与。
     rules.push(`${EXPANDED} ${COL} [class*="_panelList"] > :not(hr):not([class*="moreAnchor"]) {
-  height:var(--dst-row-h, 28px) !important;
-  min-height:var(--dst-row-h, 28px) !important;
+  height:var(--dst-row-h, ${rowH}px) !important;
+  min-height:var(--dst-row-h, ${rowH}px) !important;
 }`);
     rules.push(`${EXPANDED} ${COL} [class*="_panelEntry"]{
   width:${railW - 16}px !important;

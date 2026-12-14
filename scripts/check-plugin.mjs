@@ -125,7 +125,8 @@ try {
   const panelZ = /--dst-panel-z:(\d+)/.exec(css.buildCss({ ...css.DEFAULTS }));
   check('面板层级低于原生设置浮层', Boolean(panelZ) && Number(panelZ[1]) < 1000, panelZ ? panelZ[1] : 'missing');
   check('面板不再用 9999 压住一切', !source.includes("'9999'"));
-  const newKeys = ['letterSpacing', 'fontWeight', 'fontFeatures', 'terminalLetterSpacing', 'terminalLigatures', 'contentLineHeight'];
+  const newKeys = ['letterSpacing', 'fontWeight', 'fontFeatures', 'terminalLetterSpacing', 'terminalLigatures', 'contentLineHeight',
+    'rowHeight', 'iconStroke'];
   const missing = newKeys.filter((key) => !keys.includes(key));
   check('DEFAULTS 含保留键', missing.length === 0, missing.join(', '));
   const gone = ['contentFont', 'contentFontSize', 'contentCodeFont', 'contentCodeFontSize', 'terminalFontFamily', 'terminalFontSize', 'terminalFollowCode',
@@ -133,6 +134,17 @@ try {
     'fontSize', 'railIcon', 'pushContent', 'railTooltips'];
   const stale = gone.filter((key) => keys.includes(key));
   check('DEFAULTS 已移除重复原生设置的键', stale.length === 0, stale.join(', '));
+
+  // 0.4.10：图标列行盒与线宽都走配置，且必须在面板调不出的范围外夹紧
+  const cssRowMax = css.buildCss({ ...css.DEFAULTS, rowHeight: 99 });
+  check('行盒高度夹到上限 36', cssRowMax.includes('--dst-row-h, 36px'));
+  const cssRowMin = css.buildCss({ ...css.DEFAULTS, rowHeight: 1 });
+  check('行盒高度夹到下限 24', cssRowMin.includes('--dst-row-h, 24px'));
+  check('入口高度跟随行盒', css.buildCss({ ...css.DEFAULTS, rowHeight: 32 }).includes('--dst-entry-h, 32px'));
+  const cssStroke = css.buildCss({ ...css.DEFAULTS, iconStroke: 1.5 });
+  check('24 网格线宽取配置值', cssStroke.includes('--dst-stroke-24, 1.5'));
+  check('16 网格线宽按 16/24 换算', cssStroke.includes('--dst-stroke-16, 1'));
+  check('线宽 1.8 时 16 网格换算出 1.2', css.buildCss({ ...css.DEFAULTS, iconStroke: 1.8 }).includes('--dst-stroke-16, 1.2'));
   const yaml = fs.readFileSync(path.join(root, 'cordis.patch.yml'), 'utf8');
   const yamlMissing = newKeys.filter((key) => !yaml.includes(key + ':'));
   check('cordis.patch.yml 含保留键', yamlMissing.length === 0, yamlMissing.join(', '));
