@@ -505,28 +505,60 @@ ${win} [class*="_panelEntry"]{
   // 这里把名字做成自绘气泡，鼠标停在哪一项就显示哪一项的名称。
   // 气泡节点由 UI 脚本创建（#dst-tip），样式放在 CSS 里以便热加载调整。
   // 开关同样走 <html> 属性：html[data-dst-tip] 不存在时气泡永远不显示。
-  const tipZ = num(c.zIndex, 30, 1, 900);
+  // 视觉直接对齐 DSH 原生 Tooltip（dsh-client-ui-primitives/Tooltip.module.css）：
+  // padding 3px 7px、--dsw-radius-sm、--dsw-alias-tooltip-bg / -label、13px/20px、150ms 淡入。
   rules.push(`#dst-tip{
   position:fixed !important;
   left:0; top:0;
   display:none;
-  max-width:280px;
-  padding:4px 9px;
-  border-radius:8px;
-  border:1px solid var(--dsw-alias-border-l1, rgba(127,127,127,.3));
-  background:var(--dsw-alias-bg-elevated, var(--dsw-alias-bg-base, #2b2b2b));
-  color:var(--dsw-alias-label-primary, inherit);
-  font-family:${stack || 'inherit'};
-  font-size:12px;
-  line-height:1.4;
-  white-space:nowrap;
+  width:max-content;
+  box-sizing:border-box;
+  max-width:min(50vw, calc(100vw - 24px));
+  max-height:calc(100vh - 24px);
   overflow:hidden;
-  text-overflow:ellipsis;
-  box-shadow:0 6px 18px rgba(0,0,0,.22);
+  padding:3px 7px;
+  border-radius:var(--dsw-radius-sm, 6px);
+  background:var(--dsw-alias-tooltip-bg, var(--dsw-alias-bg-elevated, #2b2b2b));
+  color:var(--dsw-alias-tooltip-label, var(--dsw-alias-label-primary, #fff));
+  font-size:13px;
+  line-height:20px;
+  white-space:pre-line;
+  overflow-wrap:break-word;
   pointer-events:none !important;
-  z-index:${tipZ + 20};
+  z-index:1100;
 }`);
-  rules.push(`html[data-dst-tip] #dst-tip[data-show]{display:block !important}`);
+  rules.push(`@keyframes dst-tip-in{from{opacity:0}}`);
+  rules.push(`html[data-dst-tip] #dst-tip[data-show]{display:inline-flex !important;align-items:center;animation:dst-tip-in 150ms var(--ds-ease-in-out, ease)}`);
+
+  // ── 8.5 计费卡折叠箭头 ────────────────────────────────────────────
+  // 脚本在 _footArea 顶部（footerActions 之前）插一个 #dst-foot-toggle；
+  // 折叠态挂 <html data-dst-foot-folded>，只隐藏 footerActions（计费/配额这类
+  // footer.action 插件），settingsArea（头像/设置入口）保留。状态记在 localStorage。
+  rules.push(`#dst-foot-toggle{
+  display:flex !important;
+  align-items:center;
+  justify-content:center;
+  flex:none;
+  width:100%;
+  height:18px;
+  padding:0;
+  margin:0;
+  border:0;
+  border-radius:var(--dsw-radius-sm, 6px);
+  background:transparent;
+  color:var(--dsw-alias-label-tertiary, var(--dsw-alias-label-secondary, #888));
+  cursor:pointer;
+  -webkit-app-region:no-drag;
+  transition:background-color .12s ease, color .12s ease;
+}`);
+  rules.push(`#dst-foot-toggle:hover{
+  background:var(--dsw-alias-interactive-bg-hover, rgba(127,127,127,.12));
+  color:var(--dsw-alias-label-primary, inherit);
+}`);
+  rules.push(`#dst-foot-toggle svg{display:block;transition:transform .18s var(--ds-ease-in-out, ease)}`);
+  // 展开时箭头朝下（点它收起），收起后翻转 180° 朝上（点它展开）。
+  rules.push(`html[data-dst-foot-folded] #dst-foot-toggle svg{transform:rotate(180deg)}`);
+  rules.push(`html[data-dst-foot-folded] [class*="_footerActions"]{display:none !important}`);
 
   // ── 9. 内容区（对话）行高 ─────────────────────────────────────────
   // 字体族、字号、代码字体、代码字号都归 DSH 原生「设置 → 通用 → 字体」管：

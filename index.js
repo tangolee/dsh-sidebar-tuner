@@ -2114,6 +2114,8 @@ export function apply(ctx, config) {
       // 悬停提示是独立的一小段脚本：只在并排布局里显示（折叠态交给原生 Tooltip），
       // 是否显示由 <html data-dst-compact> / <html data-dst-rail> 决定，所以总是下发。
       table.push({ kind: 'script', placement: 'body', text: TIP_SCRIPT });
+      // 计费卡折叠箭头：独立小脚本，跟随宿主 DOM 补挂，所以总是下发。
+      table.push({ kind: 'script', placement: 'body', text: FOOT_SCRIPT });
       // 轨道同步：缩放时按原生列宽放大轨道（scale = 1 时脚本自己什么都不做）
       table.push({ kind: 'script', placement: 'body', text: ZOOM_SCRIPT });
       // 拖拽接管：缩放后让分隔条跟手 1:1（scale = 1 时不介入）
@@ -2323,6 +2325,10 @@ const TIP_SCRIPT = `(() => {
   let titleHost = null;
   let titleText = '';
 
+  // 「当前是否真的折叠」看 frame 上的 data-sidebar-collapsed（只在折叠时存在）；
+  // html 上的 rail 开关（「折叠时保留图标栏」）默认开着，不能拿它判断状态。
+  const foldedNow = () => Boolean(document.querySelector('[data-sidebar-collapsed]'));
+
   const ensureTip = () => {
     if (tip && tip.isConnected) return tip;
     tip = document.getElementById(TIP_ID);
@@ -2373,7 +2379,7 @@ const TIP_SCRIPT = `(() => {
     if (!document.documentElement.hasAttribute(FLAG)) return hide();
     // 折叠态由 DSH 自带的图标提示接管（原生 Tooltip，500ms），这里不再叠一层；
     // 只有并排布局（图标列 + 会话列）里原生不弹提示，才用自绘气泡。
-    if (document.documentElement.hasAttribute('data-dst-rail')) return hide();
+    if (foldedNow()) return hide();
     // 名称本来就在屏幕上（非并排布局）时不再弹一次
     if (isVisible(item.querySelector(TITLE))) return hide();
     const text = labelOf(item);
@@ -2428,10 +2434,90 @@ const TIP_SCRIPT = `(() => {
   setInterval(() => {
     bind();
     if (tip && tip.getAttribute('data-show')
-      && (!document.documentElement.hasAttribute(FLAG) || document.documentElement.hasAttribute('data-dst-rail'))) hide();
+      && (!document.documentElement.hasAttribute(FLAG) || foldedNow())) hide();
   }, 1000);
   window.addEventListener('scroll', hide, true);
   window.addEventListener('resize', hide);
+})();`;
+
+/**
+ * 计费卡折叠箭头。
+ *
+ * 在侧栏 _footArea 顶部（footerActions 之前）插一个 #dst-foot-toggle 小箭头；
+ * 折叠后只隐藏 footerActions（sidebar.footer.action 插槽里的计费/配额等卡片），
+ * settingsArea（头像/设置入口）保留。折叠状态挂在 <html data-dst-foot-folded>，
+ * 样式在 css.js；状态存 localStorage，刷新后保持。宿主重渲染后靠
+ * MutationObserver 把箭头补挂回去。必须幂等：不能重复插第二个。
+ */
+const FOOT_SCRIPT = `(() => {
+  if (window.__dstFoot) return;
+  window.__dstFoot = true;
+
+  const ATTR = 'data-dst-foot-folded';
+  const KEY = 'dst-foot-folded';
+  const BTN_ID = 'dst-foot-toggle';
+  const CHEVRON = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>';
+
+  const stored = () => {
+    try { return window.localStorage.getItem(KEY) === '1'; } catch (e) { return false; }
+  };
+  const isFolded = () => document.documentElement.hasAttribute(ATTR);
+  const paint = () => {
+    const on = isFolded();
+    const btn = document.getElementById(BTN_ID);
+    if (!btn) return;
+    btn.setAttribute('aria-expanded', on ? 'false' : 'true');
+    btn.setAttribute('aria-label', on ? '展开计费卡片' : '折叠计费卡片');
+  };
+  const setFolded = (on) => {
+    if (on) document.documentElement.setAttribute(ATTR, '1');
+    else document.documentElement.removeAttribute(ATTR);
+    try { window.localStorage.setItem(KEY, on ? '1' : '0'); } catch (e) {}
+    paint();
+  };
+
+  let btn = null;
+  const makeBtn = () => {
+    const b = document.createElement('button');
+    b.id = BTN_ID;
+    b.type = 'button';
+    b.innerHTML = CHEVRON;
+    b.addEventListener('click', () => { setFolded(!isFolded()); });
+    return b;
+  };
+
+  const ensure = () => {
+    const foot = document.querySelector('[class*="_footArea"]');
+    if (!foot) return;
+    let actions = null;
+    for (let i = 0; i < foot.children.length; i++) {
+      const child = foot.children[i];
+      if (String(child.className || '').indexOf('_footerActions') >= 0) { actions = child; break; }
+    }
+    // 没有 footer.action 插件（计费卡）时不显示箭头
+    if (!actions) return;
+    if (!btn || !btn.isConnected) btn = makeBtn();
+    if (btn.parentElement !== foot || btn.nextElementSibling !== actions) foot.insertBefore(btn, actions);
+    paint();
+  };
+
+  if (stored()) document.documentElement.setAttribute(ATTR, '1');
+  ensure();
+
+  let scheduled = false;
+  const schedule = () => {
+    if (scheduled) return;
+    scheduled = true;
+    const run = () => { scheduled = false; ensure(); };
+    if (typeof window.requestAnimationFrame === 'function') window.requestAnimationFrame(run);
+    else setTimeout(run, 16);
+  };
+  try {
+    const observer = new MutationObserver(schedule);
+    if (document.body) observer.observe(document.body, { childList: true, subtree: true });
+  } catch (e) {}
+  // 兜底：观察器启动前 DOM 已经就绪、或有些重渲染不产生 childList 变化时
+  setInterval(schedule, 1500);
 })();`;
 
 const DEBUG_DUMP_SCRIPT = `(() => {

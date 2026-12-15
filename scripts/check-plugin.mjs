@@ -75,14 +75,20 @@ console.log('\n== 宿主下发文本（关键：不是源码原文）==');
   check('字体选择器只剩侧栏两处', pickers === 2, String(pickers));
   check('面板不再摆「打开 DSH 设置」按钮', !payload.uiScript.includes('打开 DSH 设置'));
   check('面板不再去找原生设置触发器', !payload.uiScript.includes('aria-haspopup') && !payload.uiScript.includes('data-shortcut-modal'));
-  // 折叠态由原生 Tooltip 负责，自绘气泡只在并排布局里出现
-  check('悬停气泡让位给原生折叠提示', payload.tipScript.includes('data-dst-rail'));
+  // 折叠态由原生 Tooltip 负责，自绘气泡只在并排布局里出现。
+  // 判据必须是真实的折叠状态 data-sidebar-collapsed；data-dst-rail 是「折叠时保留图标栏」
+  // 这个功能开关（默认开），拿它判断状态会把气泡永久隐藏。
+  check('悬停气泡让位给原生折叠提示', payload.tipScript.includes('data-sidebar-collapsed') && !payload.tipScript.includes('data-dst-rail'));
+  // 计费卡折叠箭头：独立的 FOOT_SCRIPT + CSS 规则都要下发
+  check('下发了计费卡折叠脚本', payload.inlineScripts.some((text) => text.includes('__dstFoot')));
   // 缩放要与原生轨道一起放大：下发轨道同步脚本 + CSS 里有对应覆盖规则
   check('下发了缩放换算脚本', payload.inlineScripts.some((text) => text.includes('data-dst-carry')));
   check('下发了拖拽接管脚本', payload.inlineScripts.some((text) => text.includes('__dstDragScale')));
   const cssMod = await import('file:///' + path.join(root, 'css.js').replace(/\\/g, '/'));
   const cssZoom = cssMod.buildCss({ ...cssMod.DEFAULTS, panelScale: 1.2, listScale: 1.2 });
   check('缩放时内容仍按系数 zoom', cssZoom.includes('[class*="_sidebarCol"] > *{zoom:1.2 !important}'));
+  check('悬停气泡使用原生 tooltip 变量', cssZoom.includes('--dsw-alias-tooltip-bg') && cssZoom.includes('--dsw-alias-tooltip-label'));
+  check('折叠箭头样式随配置下发', cssZoom.includes('data-dst-foot-folded') && cssZoom.includes('#dst-foot-toggle'));
   // 轨道与分隔条改为内联就地换算，CSS 不再用 !important 顶宿主的布局值
   check('CSS 不再 !important 覆盖 frame 轨道', !cssZoom.includes('grid-template-columns:var(--dst-frame-columns)'));
   check('CSS 不再 !important 覆盖分隔条', !cssZoom.includes('left:var(--dst-handle-left)'));
