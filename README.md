@@ -4,7 +4,7 @@
 
 给 DSH 桌面端重排侧栏的小插件：并排双栏、图标列、侧栏缩放与行距、字距与字形，全部滑动条。字体族和字号本身交给 DSH 自带的设置，这个插件只管它没有的那部分。
 
-支持 DSH 0.2.2-rc.3 及以后、以及 0.3.x（0.3.0-rc.1 实测通过）。
+支持 DSH 0.2.2-rc.3 及以后、以及 0.3.x（0.3.0-rc.1、0.3.0-rc.3 实测通过）。
 
 ![dsh-sidebar-tuner：给 DSH 的侧栏换一种排法](https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/hero-1280x640.png)
 
@@ -51,7 +51,7 @@ https://github.com/tangolee/dsh-sidebar-tuner
 这个链接装的是仓库最新提交。想要固定下来的版本，用 Release 里打好的包：
 
 ```
-https://github.com/tangolee/dsh-sidebar-tuner/releases/download/v0.4.11/dsh-sidebar-tuner.tgz
+https://github.com/tangolee/dsh-sidebar-tuner/releases/download/v0.4.12/dsh-sidebar-tuner.tgz
 ```
 
 命令行等价写法（桌面端的 profile 由应用独占管理，命令行只对 `web` / headless 有效）：
@@ -151,7 +151,7 @@ dsh plugin --profile web add dsh-sidebar-tuner
 
 | DSH 版本 | 状态 |
 |---|---|
-| 0.3.0-rc.1 及 0.3.x | 适配，0.4.6 起实测通过 |
+| 0.3.0-rc.1、0.3.0-rc.3 及 0.3.x | 适配，实测通过 |
 | 0.2.2-rc.3 / rc.4 / rc.5 | 适配，实测通过 |
 
 声明 `engines.dsh: >=0.2.2-rc.3 <0.3.0-0 \|\| >=0.3.0-rc.1 <0.4.0-0`：两段各带同版本的预发布比较子，0.4.0 起仍会被挡住——没验证过的版本不静默放行。
@@ -162,7 +162,7 @@ DSH 0.3.0 动了三处侧栏结构，也收紧了路由准入，0.4.6 起逐条�
 - HTTP 路由默认要求令牌，插件自己的四个本地路由改为声明匿名访问，同时保留回环地址校验，只有本机能访问；
 - 折叠后原生不再渲染 `newSessionRow`，0.4.5 起折叠态只保留图标栏，不再自绘会话列；0.4.8 又去掉了一条会在面板列表顶部顶出 42px 空白的旧规则。
 
-面板顶部有一行适配状态，正常显示「已适配」，形如「插件 0.4.8 · 已适配（检测到 DSH 0.3.0-rc.1，兼容 0.2.x）」；找不到侧栏锚点会变黄提醒。
+面板顶部有一行适配状态，正常显示「已适配」，形如「插件 0.4.12 · 已适配（检测到 DSH 0.3.0-rc.3，兼容 0.2.x）」；找不到侧栏锚点会变黄提醒。
 
 插件不联网：图标是内联 SVG，没有 CDN、远程字体和图片外链，断网照常用。
 

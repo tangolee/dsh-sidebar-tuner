@@ -4,7 +4,7 @@
 
 A small plugin that re-lays the DSH desktop sidebar: a two-column rail + session layout, a collapsible icon rail, sidebar scale and leading, tracking and glyph features — all on sliders. Font families and sizes stay with DSH's own settings; this plugin only covers what DSH does not.
 
-Works with DSH 0.2.2-rc.3 and later, and with 0.3.x (verified on 0.3.0-rc.1).
+Works with DSH 0.2.2-rc.3 and later, and with 0.3.x (verified on 0.3.0-rc.1 and 0.3.0-rc.3).
 
 ![dsh-sidebar-tuner: a different arrangement for the DSH sidebar](https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/hero-1280x640.png)
 
@@ -51,7 +51,7 @@ https://github.com/tangolee/dsh-sidebar-tuner
 That link installs the latest commit. For a pinned build, use the packaged release:
 
 ```
-https://github.com/tangolee/dsh-sidebar-tuner/releases/download/v0.4.11/dsh-sidebar-tuner.tgz
+https://github.com/tangolee/dsh-sidebar-tuner/releases/download/v0.4.12/dsh-sidebar-tuner.tgz
 ```
 
 The command-line equivalent (the desktop profile is owned by the app, so the CLI only works for `web` / headless):
@@ -154,7 +154,7 @@ Redundant items were dropped as well: **flat font size** (duplicated the scale),
 
 | DSH version | Status |
 |---|---|
-| 0.3.0-rc.1 and 0.3.x | Supported, verified since 0.4.6 |
+| 0.3.0-rc.1, 0.3.0-rc.3 and 0.3.x | Supported, verified |
 | 0.2.2-rc.3 / rc.4 / rc.5 | Supported, verified |
 
 Declared as `engines.dsh: >=0.2.2-rc.3 <0.3.0-0 \|\| >=0.3.0-rc.1 <0.4.0-0`: each branch carries a prerelease comparator for its own version line, and 0.4.0 onward is still refused — untested versions are not silently allowed.
@@ -165,7 +165,7 @@ DSH 0.3.0 changed three sidebar structures and tightened route admission; 0.4.6 
 - HTTP routes now require a token by default, so the plugin's four local routes declare anonymous access and keep their loopback check, reachable from this machine only;
 - The collapsed sidebar no longer renders `newSessionRow`, so since 0.4.5 the collapsed state keeps the icon rail only instead of drawing its own session column; 0.4.8 removed an old rule that pushed a 42px blank band to the top of the panel list.
 
-The top of the panel shows an adaptation line: normally "Adapted", shaped like "Plugin 0.4.8 · Adapted (detected DSH 0.3.0-rc.1, compatible with 0.2.x)"; it turns yellow when a sidebar anchor cannot be found.
+The top of the panel shows an adaptation line: normally "Adapted", shaped like "Plugin 0.4.12 · Adapted (detected DSH 0.3.0-rc.3, compatible with 0.2.x)"; it turns yellow when a sidebar anchor cannot be found.
 
 The plugin does not use the network: icons are inline SVG, with no CDN, remote fonts or external images, so it works offline.
 
