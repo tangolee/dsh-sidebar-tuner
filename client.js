@@ -4,7 +4,7 @@ window.__ModuleLoader__.load({
   factory(require) {
     const React = require('react');
     const ReactDOM = require('react-dom');
-    const CSS = "/* ---------------------------------------------------------------------------\n * sidebar-tuner 0.5.0 — rail (alpha.1)\n * Tokens only; no hashed class names; everything gated by body[data-dshst-ui]\n * so removing the attribute restores the shipped look in one frame.\n * ------------------------------------------------------------------------- */\nbody[data-dshst-ui] {\n  --dshst-btn: 36px;\n  --dshst-gap: 4px;\n  --dshst-hover: rgba(127, 127, 127, 0.1);\n  --dshst-active: rgba(127, 127, 127, 0.16);\n}\n\n/* The rail only exists once the plugin is applied. */\n.dshst-rail {\n  display: none;\n}\n\nbody[data-dshst-ui] .dshst-rail {\n  position: fixed;\n  top: calc(var(--dsh-windows-titlebar-height, 0px) + 10px);\n  left: 8px;\n  z-index: 25;\n  box-sizing: border-box;\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: var(--dshst-gap);\n  width: calc(var(--dshst-btn) + 12px);\n  padding: 4px 6px;\n  max-height: calc(100vh - var(--dsh-windows-titlebar-height, 0px) - 20px);\n  overflow-x: hidden;\n  overflow-y: auto;\n  overscroll-behavior: contain;\n  scrollbar-width: none;\n  pointer-events: auto;\n  user-select: none;\n}\n\nbody[data-dshst-ui] .dshst-rail::-webkit-scrollbar {\n  width: 0;\n  height: 0;\n}\n\nbody[data-dshst-ui] .dshst-railBtn {\n  box-sizing: border-box;\n  display: grid;\n  place-items: center;\n  flex: none;\n  width: var(--dshst-btn);\n  height: var(--dshst-btn);\n  padding: 0;\n  margin: 0;\n  border: 0;\n  border-radius: 8px;\n  background: transparent;\n  color: var(--dsw-alias-label-secondary, #7a7a7a);\n  cursor: pointer;\n  touch-action: none;\n  transition:\n    background-color 0.12s var(--ds-ease-in-out, ease),\n    color 0.12s var(--ds-ease-in-out, ease),\n    opacity 0.12s var(--ds-ease-in-out, ease);\n}\n\nbody[data-dshst-ui] .dshst-railBtn:hover {\n  background: var(--dshst-hover);\n  color: var(--dsw-alias-label-primary, #222);\n}\n\nbody[data-dshst-ui] .dshst-railBtn:active {\n  background: var(--dshst-active);\n}\n\nbody[data-dshst-ui] .dshst-railBtn.is-active {\n  background: var(--dshst-active);\n  color: var(--dsw-alias-label-primary, #222);\n}\n\nbody[data-dshst-ui] .dshst-railBtn:focus-visible {\n  outline: 2px solid var(--dsw-alias-state-business-primary, #4176e6);\n  outline-offset: -2px;\n}\n\nbody[data-dshst-ui] .dshst-railBtn svg {\n  display: block;\n}\n\nbody[data-dshst-ui] .dshst-railSep {\n  flex: none;\n  width: 20px;\n  height: 1px;\n  margin: 2px 0;\n  background: var(--dsw-alias-border-l3, rgba(127, 127, 127, 0.2));\n}\n\n/* Replace the shipped brand + panel column while the sidebar is expanded.\n * Collapsed rails and the narrow drawer keep the host's own behaviour. */\nbody[data-dshst-ui] [data-dshst-part~=\"sidebar-root\"]:not([data-dshst-part~=\"sidebar-collapsed\"]) [data-dshst-part~=\"panel-list\"],\nbody[data-dshst-ui] [data-dshst-part~=\"sidebar-root\"]:not([data-dshst-part~=\"sidebar-collapsed\"]) [data-dshst-part~=\"logo-row\"] {\n  display: none !important;\n}\n\nbody[data-dshst-ui]:has([data-dshst-part~=\"sidebar-collapsed\"]) .dshst-rail,\nbody[data-dshst-ui]:has([data-sidebar-drawer]) .dshst-rail {\n  display: none;\n}\n\n@media (prefers-reduced-motion: reduce) {\n  body[data-dshst-ui] .dshst-railBtn {\n    transition: none;\n  }\n}\n";
+    const CSS = "/* ---------------------------------------------------------------------------\n * sidebar-tuner 0.5.0 — rail (alpha.1)\n * Tokens only; no hashed class names; everything gated by body[data-dshst-ui]\n * so removing the attribute restores the shipped look in one frame.\n * ------------------------------------------------------------------------- */\nbody[data-dshst-ui] {\n  --dshst-btn: 36px;\n  --dshst-rail-w: calc(var(--dshst-btn) + 12px);\n  --dshst-gap: 4px;\n  --dshst-hover: rgba(127, 127, 127, 0.1);\n  --dshst-active: rgba(127, 127, 127, 0.16);\n}\n\n/* The rail only exists once the plugin is applied. */\n.dshst-rail {\n  display: none;\n}\n\nbody[data-dshst-ui] .dshst-rail[data-dshst-ready] {\n  position: fixed;\n  z-index: 25;\n  box-sizing: border-box;\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: var(--dshst-gap);\n  width: var(--dshst-rail-w);\n  padding: 4px 6px;\n  overflow-x: hidden;\n  overflow-y: auto;\n  overscroll-behavior: contain;\n  scrollbar-width: none;\n  pointer-events: auto;\n  user-select: none;\n}\n\nbody[data-dshst-ui] .dshst-rail::-webkit-scrollbar {\n  width: 0;\n  height: 0;\n}\n\nbody[data-dshst-ui] .dshst-railBtn {\n  box-sizing: border-box;\n  display: grid;\n  place-items: center;\n  flex: none;\n  width: var(--dshst-btn);\n  height: var(--dshst-btn);\n  padding: 0;\n  margin: 0;\n  border: 0;\n  border-radius: 8px;\n  background: transparent;\n  color: var(--dsw-alias-label-secondary, #7a7a7a);\n  cursor: pointer;\n  touch-action: none;\n  transition:\n    background-color 0.12s var(--ds-ease-in-out, ease),\n    color 0.12s var(--ds-ease-in-out, ease),\n    opacity 0.12s var(--ds-ease-in-out, ease);\n}\n\nbody[data-dshst-ui] .dshst-railBtn:hover {\n  background: var(--dshst-hover);\n  color: var(--dsw-alias-label-primary, #222);\n}\n\nbody[data-dshst-ui] .dshst-railBtn:active {\n  background: var(--dshst-active);\n}\n\nbody[data-dshst-ui] .dshst-railBtn.is-active {\n  background: var(--dshst-active);\n  color: var(--dsw-alias-label-primary, #222);\n}\n\nbody[data-dshst-ui] .dshst-railBtn:focus-visible {\n  outline: 2px solid var(--dsw-alias-state-business-primary, #4176e6);\n  outline-offset: -2px;\n}\n\nbody[data-dshst-ui] .dshst-railBtn svg {\n  display: block;\n}\n\nbody[data-dshst-ui] .dshst-railSep {\n  flex: none;\n  width: 20px;\n  height: 1px;\n  margin: 2px 0;\n  background: var(--dsw-alias-border-l3, rgba(127, 127, 127, 0.2));\n}\n\n/* Replace only the shipped panel list while the sidebar is expanded. The\n * brand row (with the Windows caption toggle) stays untouched, and the\n * workspace list is indented so the self-drawn rail owns its own column. */\nbody[data-dshst-ui] [data-dshst-part~=\"sidebar-root\"]:not([data-dshst-part~=\"sidebar-collapsed\"]) [data-dshst-part~=\"panel-list\"] {\n  display: none !important;\n}\n\nbody[data-dshst-ui] [data-dshst-part~=\"sidebar-root\"]:not([data-dshst-part~=\"sidebar-collapsed\"]) [data-dshst-part~=\"region-area\"] {\n  margin-left: calc(var(--dshst-rail-w) + 2px);\n}\n\nbody[data-dshst-ui]:has([data-dshst-part~=\"sidebar-collapsed\"]) .dshst-rail,\nbody[data-dshst-ui]:has([data-sidebar-drawer]) .dshst-rail {\n  display: none;\n}\n\n@media (prefers-reduced-motion: reduce) {\n  body[data-dshst-ui] .dshst-railBtn {\n    transition: none;\n  }\n}\n";
 
     /* ---------------------------------------------------------------------------
      * Host bridge (minimal, alpha.1).
@@ -31,6 +31,7 @@ window.__ModuleLoader__.load({
       brand: 'brand-button',
       newSessionRow: 'new-session-row',
       scrollRegion: 'scroll-region',
+      regionArea: 'region-area',
       footArea: 'foot-area',
       footerActions: 'footer-actions',
       settingsArea: 'settings-area',
@@ -253,6 +254,39 @@ window.__ModuleLoader__.load({
       // Same hook contract the shipped rail uses; activePanelId null means conversation.
       const active = usePanelInfo((info) => (info && info.activePanelId != null ? info.activePanelId : null));
       const [entries, setEntries] = React.useState(() => dshstReadEntries());
+      const [geom, setGeom] = React.useState(null);
+    
+      // Align the self-drawn rail with the host's own scroll region: it sits below
+      // the brand row and the new-session row, between the sidebar edge and the
+      // shifted workspace list. Measured on mount / resize, never per frame.
+      React.useEffect(() => {
+        let ro = null;
+        let frame = 0;
+        const measure = () => {
+          frame = 0;
+          const host = document.querySelector('[data-dshst-part~="scroll-region"]');
+          if (!host) return;
+          const r = host.getBoundingClientRect();
+          if (r.width < 40 || r.height < 40) return;
+          const next = { left: Math.round(r.left + 4), top: Math.round(r.top), maxHeight: Math.round(r.height) };
+          setGeom((prev) => (prev && prev.left === next.left && prev.top === next.top && prev.maxHeight === next.maxHeight ? prev : next));
+        };
+        const schedule = () => { if (frame === 0) frame = window.requestAnimationFrame(measure); };
+        measure();
+        const host = document.querySelector('[data-dshst-part~="scroll-region"]');
+        try {
+          if (typeof ResizeObserver === 'function' && host) {
+            ro = new ResizeObserver(schedule);
+            ro.observe(host);
+          }
+        } catch (e) { /* measurement is best effort */ }
+        window.addEventListener('resize', schedule);
+        return () => {
+          window.removeEventListener('resize', schedule);
+          if (ro) ro.disconnect();
+          if (frame !== 0) window.cancelAnimationFrame(frame);
+        };
+      }, []);
     
       React.useEffect(() => {
         const refresh = () => setEntries(dshstReadEntries());
@@ -322,7 +356,13 @@ window.__ModuleLoader__.load({
     
       return React.createElement(
         'nav',
-        { className: 'dshst-rail', 'aria-label': navLabel, 'data-dshst-rail': '' },
+        {
+          className: 'dshst-rail',
+          'aria-label': navLabel,
+          'data-dshst-rail': '',
+          'data-dshst-ready': geom ? '1' : undefined,
+          style: geom ? { left: geom.left + 'px', top: geom.top + 'px', maxHeight: geom.maxHeight + 'px' } : undefined,
+        },
         children,
       );
     }

@@ -52,6 +52,39 @@ function SidebarRail(props) {
   // Same hook contract the shipped rail uses; activePanelId null means conversation.
   const active = usePanelInfo((info) => (info && info.activePanelId != null ? info.activePanelId : null));
   const [entries, setEntries] = React.useState(() => dshstReadEntries());
+  const [geom, setGeom] = React.useState(null);
+
+  // Align the self-drawn rail with the host's own scroll region: it sits below
+  // the brand row and the new-session row, between the sidebar edge and the
+  // shifted workspace list. Measured on mount / resize, never per frame.
+  React.useEffect(() => {
+    let ro = null;
+    let frame = 0;
+    const measure = () => {
+      frame = 0;
+      const host = document.querySelector('[data-dshst-part~="scroll-region"]');
+      if (!host) return;
+      const r = host.getBoundingClientRect();
+      if (r.width < 40 || r.height < 40) return;
+      const next = { left: Math.round(r.left + 4), top: Math.round(r.top), maxHeight: Math.round(r.height) };
+      setGeom((prev) => (prev && prev.left === next.left && prev.top === next.top && prev.maxHeight === next.maxHeight ? prev : next));
+    };
+    const schedule = () => { if (frame === 0) frame = window.requestAnimationFrame(measure); };
+    measure();
+    const host = document.querySelector('[data-dshst-part~="scroll-region"]');
+    try {
+      if (typeof ResizeObserver === 'function' && host) {
+        ro = new ResizeObserver(schedule);
+        ro.observe(host);
+      }
+    } catch (e) { /* measurement is best effort */ }
+    window.addEventListener('resize', schedule);
+    return () => {
+      window.removeEventListener('resize', schedule);
+      if (ro) ro.disconnect();
+      if (frame !== 0) window.cancelAnimationFrame(frame);
+    };
+  }, []);
 
   React.useEffect(() => {
     const refresh = () => setEntries(dshstReadEntries());
@@ -121,7 +154,13 @@ function SidebarRail(props) {
 
   return React.createElement(
     'nav',
-    { className: 'dshst-rail', 'aria-label': navLabel, 'data-dshst-rail': '' },
+    {
+      className: 'dshst-rail',
+      'aria-label': navLabel,
+      'data-dshst-rail': '',
+      'data-dshst-ready': geom ? '1' : undefined,
+      style: geom ? { left: geom.left + 'px', top: geom.top + 'px', maxHeight: geom.maxHeight + 'px' } : undefined,
+    },
     children,
   );
 }

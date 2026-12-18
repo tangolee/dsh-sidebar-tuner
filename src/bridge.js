@@ -23,6 +23,7 @@ const DSHST_LOCAL_PARTS = Object.freeze({
   brand: 'brand-button',
   newSessionRow: 'new-session-row',
   scrollRegion: 'scroll-region',
+  regionArea: 'region-area',
   footArea: 'foot-area',
   footerActions: 'footer-actions',
   settingsArea: 'settings-area',
