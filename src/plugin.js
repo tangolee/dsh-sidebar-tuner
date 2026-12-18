@@ -2,7 +2,7 @@
  * Plugin body (alpha.4). Concatenated last by build.mjs; runs inside the
  * module factory where `React`, `ReactDOM` and `CSS` are already in scope.
  * ------------------------------------------------------------------------- */
-const DSHST_VERSION = '0.5.0-alpha.7';
+const DSHST_VERSION = '0.5.0-alpha.8';
 
 function dshstLog() {
   try {

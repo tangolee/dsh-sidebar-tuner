@@ -78,6 +78,7 @@
 
 ✅ alpha.7 已实现：在 `[data-dshst-part~="foot-area"]` 顶部（`footerActions` 之前）注入 `.dshst-footToggle` 细条箭头；展开朝下、收起 **180° 朝上**；只隐藏 `[data-dshst-part~="footer-actions"]`，保留 `settingsArea` 头像/设置入口；状态 `store.footFolded` 并镜像旧 `localStorage['dst-foot-folded']`（兼容读取旧值）；插件卸载移除注入节点。P2：拖动改高未做。
 
+- FR-2.9 选中图标高亮（alpha.8）：当前激活的图标（活动面板；`activePanelId=null` 时为主页/对话）使用 DSH 主题色 `--dsw-alias-state-business-primary`（亮/暗主题自动切换）着色，并叠加 14–15% 主题色透明底；原生紧凑、原生折叠、Qoder 展开/折叠四种外观统一；图标选择器中当前生效的图标同样以主题色着色 + 13% 主题色底 + 主题色描边。
 - FR-2.8 折叠态 Qoder 悬浮条可收起（alpha.7）：折叠态 Qoder rail 底部「收起图标列」按钮 → 隐藏整条胶囊，仅保留窗口左缘 14×44px 玻璃恢复把手；点击恢复；展开 sidebar 自动显示完整 rail；偏好 `store.railFolded` 持久化；原生折叠方案不提供此按钮。
 
 ### FR-6 设置页（P1）
@@ -146,5 +147,6 @@
 | 0.5.0-alpha.5 | ✅ 折叠态由自绘 rail 接管并继承展开态样式（原生停靠折叠方案 / Qoder 悬浮不动方案）、折叠态右键/换图标、去掉 backdrop-filter、折叠 rAF 帧间隔实测 |
 | 0.5.0-alpha.6 | ✅ Qoder 模式图标列可上下拖动调整纵向位置并持久化（顶部握把 / 方向键微调） |
 | 0.5.0-alpha.7 | ✅ 悬浮条拖动上下限（默认锚点 ↔ 计费卡上方 8px）；计费卡区域折叠按钮（footArea 顶部箭头，展开↓/折叠↑ 180°，只隐藏 footer-actions 保留头像，状态持久化并兼容旧 dst-foot-folded） |
-| 0.5.0-alpha.8+ | 缩放 0.75–1.60（原生宽度交还验证）、rowHeight、工作区独立折叠、旧配置迁移/互斥提示、动效与无障碍打磨 |
+| 0.5.0-alpha.8 | ✅ 选中的图标以主题色高亮（活动面板/对话首页、原生与 Qoder 两样式、图标选择器选中项） |
+| 0.5.0-alpha.9+ | 缩放 0.75–1.60（原生宽度交还验证）、rowHeight、工作区独立折叠、旧配置迁移/互斥提示、动效与无障碍打磨 |
 | 0.5.0 | 定稿发版 |

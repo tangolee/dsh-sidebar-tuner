@@ -661,9 +661,11 @@ function SidebarRail(props) {
       onKeyDown: onGripKey,
     }, tipBind(gripLabel)), dshstGlyph('ellipsis', 12)));
   }
+  const homeSelected = active === null;
   children.push(
     h('button', Object.assign({
-      key: 'home', type: 'button', className: 'dshst-railBtn dshst-home', 'aria-label': homeLabel, 'data-dshst-id': 'home',
+      key: 'home', type: 'button', className: 'dshst-railBtn dshst-home' + (homeSelected ? ' is-active' : ''), 'aria-label': homeLabel, 'data-dshst-id': 'home',
+      'aria-current': homeSelected ? 'page' : undefined,
       onClick: () => { tip.hide(); select(null); },
     }, tipBind(homeLabel)), dshstGlyph('home', iconPx)),
     h('div', { key: 'sep', className: 'dshst-railSep', 'aria-hidden': 'true' }),

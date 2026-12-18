@@ -23,7 +23,7 @@ function SidebarTunerSettingsPage() {
   return h('div', { className: 'dshst-set' },
     h('div', { className: 'dshst-setHead' },
       h('div', { className: 'dshst-setTitle' }, 'sidebar-tuner'),
-      h('div', { className: 'dshst-setSub' }, t('侧栏图标列 · 0.5.0-alpha.7', 'Sidebar icon rail · 0.5.0-alpha.7')),
+      h('div', { className: 'dshst-setSub' }, t('侧栏图标列 · 0.5.0-alpha.8', 'Sidebar icon rail · 0.5.0-alpha.8')),
     ),
     h('section', { className: 'dshst-setGroup' },
       h('div', { className: 'dshst-setGroupTitle' }, t('图标列', 'Icon rail')),

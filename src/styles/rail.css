@@ -9,6 +9,8 @@ body[data-dshst-ui] {
   --dshst-gap: 2px;
   --dshst-hover: rgba(127, 127, 127, 0.1);
   --dshst-active: rgba(127, 127, 127, 0.16);
+  /* DSH theme accent (DeepSeek brand blue; host token flips in dark mode). */
+  --dshst-accent: var(--dsw-alias-state-business-primary, #4176e6);
 }
 
 /* The rail only exists once the plugin is applied. */
@@ -70,8 +72,13 @@ body[data-dshst-ui] .dshst-railBtn:active {
 }
 
 body[data-dshst-ui] .dshst-railBtn.is-active {
-  background: var(--dshst-active);
-  color: var(--dsw-alias-label-primary, #222);
+  background: color-mix(in srgb, var(--dshst-accent) 14%, transparent);
+  color: var(--dshst-accent);
+}
+
+body[data-dshst-ui] .dshst-railBtn.is-active:hover {
+  background: color-mix(in srgb, var(--dshst-accent) 18%, transparent);
+  color: var(--dshst-accent);
 }
 
 body[data-dshst-ui] .dshst-railBtn:focus-visible {
@@ -328,7 +335,7 @@ body[data-dshst-ui] .dshst-pickerNative {
   cursor: pointer;
 }
 body[data-dshst-ui] .dshst-pickerNative:hover { background: var(--dshst-hover); }
-body[data-dshst-ui] .dshst-pickerNative.is-active { background: var(--dshst-active); }
+body[data-dshst-ui] .dshst-pickerNative.is-active { background: color-mix(in srgb, var(--dshst-accent) 12%, transparent); color: var(--dshst-accent); }
 body[data-dshst-ui] .dshst-pickerNativeGlyph { display: grid; place-items: center; width: 20px; height: 20px; color: var(--dsw-alias-label-secondary, #666666); }
 body[data-dshst-ui] .dshst-pickerCheck { margin-left: auto; color: var(--dsw-alias-state-business-primary, #4176e6); }
 body[data-dshst-ui] .dshst-pickerGrid {
@@ -354,7 +361,7 @@ body[data-dshst-ui] .dshst-pickerCell {
   cursor: pointer;
 }
 body[data-dshst-ui] .dshst-pickerCell:hover { background: var(--dshst-hover); color: var(--dsw-alias-label-primary, #222222); }
-body[data-dshst-ui] .dshst-pickerCell.is-active { background: var(--dshst-active); color: var(--dsw-alias-label-primary, #222222); box-shadow: inset 0 0 0 1px var(--dsw-alias-state-business-primary, #4176e6); }
+body[data-dshst-ui] .dshst-pickerCell.is-active { background: color-mix(in srgb, var(--dshst-accent) 13%, transparent); color: var(--dshst-accent); box-shadow: inset 0 0 0 1px var(--dshst-accent); }
 body[data-dshst-ui] .dshst-pickerCellName { font-size: 11px; line-height: 14px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
 /* Settings page inside DSH's native settings modal. */
@@ -464,9 +471,10 @@ body[data-dshst-ui] .dshst-rail--qoder .dshst-railBtn:active {
   color: var(--dshst-qoder-ink);
 }
 
-body[data-dshst-ui] .dshst-rail--qoder .dshst-railBtn.is-active {
-  background: color-mix(in srgb, var(--dshst-qoder-ink) 14%, transparent);
-  color: var(--dshst-qoder-ink);
+body[data-dshst-ui] .dshst-rail--qoder .dshst-railBtn.is-active,
+body[data-dshst-ui] .dshst-rail--qoder .dshst-railBtn.is-active:hover {
+  background: color-mix(in srgb, var(--dshst-accent) 15%, transparent);
+  color: var(--dshst-accent);
 }
 
 body[data-dshst-ui] .dshst-rail--qoder .dshst-railBtn:focus-visible {
@@ -491,6 +499,11 @@ body[data-dshst-ui] .dshst-rail--collapsed-native .dshst-railBtn {
 body[data-dshst-ui] .dshst-rail--collapsed-native .dshst-railBtn:hover {
   background: var(--dsw-alias-interactive-bg-hover, var(--dshst-hover));
   color: var(--dsw-alias-label-primary, #222222);
+}
+body[data-dshst-ui] .dshst-rail--collapsed-native .dshst-railBtn.is-active,
+body[data-dshst-ui] .dshst-rail--collapsed-native .dshst-railBtn.is-active:hover {
+  background: color-mix(in srgb, var(--dshst-accent) 14%, transparent);
+  color: var(--dshst-accent);
 }
 
 /* alpha.6 — Qoder rail vertical move grip. Only rendered in Qoder style. */
