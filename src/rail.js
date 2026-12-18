@@ -1,11 +1,12 @@
 /* ---------------------------------------------------------------------------
- * SidebarRail (alpha.1)
+ * SidebarRail (0.5.0-alpha.3)
  *
- * A persistent, self-drawn icon rail that replaces the shipped panel column in
- * the expanded sidebar. Entries come from the host's own `sidebar.panellist`
- * slot registry, the selected state from `usePanelInfo`, and switching goes
- * through `ctx.layout.selectPanel` — no DOM scraping, no synthetic clicks.
+ * Persistent self-drawn icon rail driven by the host's own `sidebar.panellist`
+ * slot registry + `ctx.layout` service. Defaults are always the entry's OWN
+ * icon component; a library icon is used only after the user picks one from
+ * the right-click menu. Right-click also manages show/hide; drag reorders.
  * ------------------------------------------------------------------------- */
+var h = React.createElement;
 let dshstSlots = null;
 let dshstLayout = null;
 
@@ -13,7 +14,6 @@ function dshstIsZh() {
   try { return String((navigator && navigator.language) || 'zh').toLowerCase().startsWith('zh'); } catch (e) { return true; }
 }
 
-/** Read the label out of one slot entry (static string or lazy function). */
 function dshstEntryLabel(entry) {
   const options = (entry && entry.options) || {};
   let label = options.label;
@@ -39,24 +39,212 @@ function dshstReadEntries() {
       if (typeof id !== 'string' || id === '' || seen.has(id)) continue;
       seen.add(id);
       const label = dshstEntryLabel(entry);
-      out.push({ id, label, component: entry.component || null, glyph: dshstGlyphName(id, label) });
+      out.push({ id, label, component: (entry && entry.component) || null, fallback: dshstGlyphName(id, label) });
     }
     return out;
-  } catch (e) {
-    return [];
+  } catch (e) { return []; }
+}
+
+/** Native component by default; library glyph only when the user chose one. */
+function dshstEntryGlyph(entry, selected, state, size) {
+  const override = state && state.icons ? state.icons[entry.id] : undefined;
+  if (typeof override === 'string' && override !== 'native' && DSHST_LIBRARY[override]) return dshstGlyph(override, size);
+  if (entry.component) {
+    try { return h(entry.component, { size, active: selected }); } catch (e) { /* fall through */ }
+  }
+  return dshstGlyph(entry.fallback || 'generic', size);
+}
+
+/* ------------------------------ tooltip ---------------------------------- */
+function useRailTip() {
+  const [tip, setTip] = React.useState(null);
+  const timerRef = React.useRef(0);
+  const shownRef = React.useRef(false);
+  shownRef.current = tip !== null;
+  const anchorRef = React.useRef(null);
+  const hide = React.useCallback(() => {
+    window.clearTimeout(timerRef.current); timerRef.current = 0; setTip(null);
+  }, []);
+  const place = React.useCallback((node, label) => {
+    if (!node || typeof node.getBoundingClientRect !== 'function') return;
+    const r = node.getBoundingClientRect();
+    const left = Math.round(r.right) + 8;
+    const top = Math.round(r.top + r.height / 2);
+    setTip((prev) => (prev !== null && prev.left === left && prev.top === top && prev.label === label ? prev : { label, left, top }));
+  }, []);
+  const show = React.useCallback((node, label, immediate = false) => {
+    if (!node || typeof label !== 'string' || label === '') return;
+    window.clearTimeout(timerRef.current);
+    anchorRef.current = { node, label };
+    if (immediate || shownRef.current) place(node, label);
+    else timerRef.current = window.setTimeout(() => place(node, label), 340);
+  }, [place]);
+  React.useEffect(() => () => window.clearTimeout(timerRef.current), []);
+  React.useEffect(() => {
+    if (tip === null) return undefined;
+    const sync = () => {
+      const anchor = anchorRef.current;
+      if (anchor === null || !anchor.node.isConnected) { hide(); return; }
+      place(anchor.node, anchor.label);
+    };
+    window.addEventListener('scroll', sync, true);
+    window.addEventListener('resize', sync);
+    return () => {
+      window.removeEventListener('scroll', sync, true);
+      window.removeEventListener('resize', sync);
+    };
+  }, [tip, hide, place]);
+  const node = tip === null ? null : ReactDOM.createPortal(
+    h('div', { className: 'dshst-railTip', role: 'tooltip', 'aria-hidden': 'true', style: { left: tip.left + 'px', top: tip.top + 'px' } }, tip.label),
+    document.body,
+  );
+  return { show, hide, node };
+}
+
+/* --------------------------- native settings page ------------------------ */
+function dshstOpenSettings() {
+  const DIALOG = '[role="dialog"][aria-modal="true"][data-shortcut-modal="settings"]';
+  const reveal = () => {
+    const dialog = document.querySelector(DIALOG);
+    if (!dialog) return false;
+    const items = Array.from(dialog.querySelectorAll('button, a, [role="tab"], [role="option"], [role="menuitem"]'));
+    const item = items.find((el) => (el.textContent || '').trim() === 'sidebar-tuner')
+      || items.find((el) => /sidebar-tuner/i.test(el.textContent || ''));
+    if (item instanceof HTMLElement) { item.click(); return true; }
+    return false;
+  };
+  const pollReveal = () => {
+    let tries = 0;
+    const timer = window.setInterval(() => {
+      if (reveal() || ++tries > 30) window.clearInterval(timer);
+    }, 60);
+  };
+  if (document.querySelector(DIALOG) !== null) { reveal(); return; }
+  const trigger = document.querySelector('[data-slot="sidebar"] button[aria-haspopup="dialog"]');
+  if (trigger instanceof HTMLElement) {
+    trigger.click();
+    pollReveal();
+    return;
+  }
+  // Builds that fold Settings into the account menu: open that menu, then
+  // click its Settings row as soon as it exists (MutationObserver, no fixed
+  // wait, so the menu never lingers on screen).
+  const menuTrigger = document.querySelector('[data-dshst-part~="foot-area"] button[aria-haspopup="menu"]')
+    || document.querySelector('[data-slot="sidebar"] button[aria-haspopup="menu"]');
+  if (menuTrigger instanceof HTMLElement) {
+    if (menuTrigger.getAttribute('aria-expanded') !== 'true') menuTrigger.click();
+    let timer = 0;
+    const clickSettingsItem = () => {
+      const items = Array.from(document.querySelectorAll('[role="menu"] [role="menuitem"], [role="menu"] [role="menuitemradio"], [role="menu"] button, [role="menu"] a'));
+      const item = items.find((el) => /设置|Settings|偏好|Preferences/i.test(el.textContent || ''));
+      if (!(item instanceof HTMLElement)) return false;
+      observer.disconnect();
+      if (timer !== 0) window.clearTimeout(timer);
+      item.click();
+      pollReveal();
+      return true;
+    };
+    const observer = new MutationObserver(() => { clickSettingsItem(); });
+    if (!clickSettingsItem()) {
+      observer.observe(document.body, { childList: true, subtree: true });
+      timer = window.setTimeout(() => { observer.disconnect(); }, 1000);
+    }
   }
 }
 
+/* ------------------------------ icon picker ------------------------------ */
+function IconPicker(props) {
+  const { entry, current, onPick, onClose } = props;
+  const [query, setQuery] = React.useState('');
+  const zh = dshstIsZh();
+  React.useEffect(() => {
+    const onKey = (event) => { if (event.key === 'Escape') onClose(); };
+    document.addEventListener('keydown', onKey, true);
+    return () => document.removeEventListener('keydown', onKey, true);
+  }, [onClose]);
+  const q = query.trim().toLowerCase();
+  const keys = DSHST_LIBRARY_KEYS.filter((key) => {
+    if (q === '') return true;
+    const item = DSHST_LIBRARY[key];
+    return (key + ' ' + item.name + ' ' + item.keys).toLowerCase().includes(q);
+  });
+  const nativeActive = current === undefined || current === null || current === 'native';
+  let nativePreview;
+  try { nativePreview = entry.component ? h(entry.component, { size: 20, active: false }) : dshstGlyph(entry.fallback || 'generic', 20); }
+  catch (e) { nativePreview = dshstGlyph(entry.fallback || 'generic', 20); }
+  const title = zh ? '更改图标 · ' + (entry.label || entry.id) : 'Change icon · ' + (entry.label || entry.id);
+  return ReactDOM.createPortal(
+    h(React.Fragment, null,
+      h('div', { className: 'dshst-scrim', onPointerDown: onClose }),
+      h('div', { className: 'dshst-picker', role: 'dialog', 'aria-label': title },
+        h('div', { className: 'dshst-pickerHead' },
+          h('div', { className: 'dshst-pickerTitle' }, title),
+          h('button', { type: 'button', className: 'dshst-pickerClose', 'aria-label': zh ? '关闭' : 'Close', onClick: onClose }, '×'),
+        ),
+        h('input', {
+          className: 'dshst-pickerSearch', type: 'search', autoFocus: true,
+          placeholder: zh ? '搜索图标（名称 / 关键词）' : 'Search icons (name / keyword)',
+          value: query, onChange: (event) => setQuery(event.target.value),
+        }),
+        h('div', { className: 'dshst-pickerNote' }, zh ? '默认使用插件自带图标；只有你自己选择的条目才会替换。' : 'Defaults stay the plugin\'s own icon; only entries you pick are replaced.'),
+        h('button', {
+          type: 'button',
+          className: 'dshst-pickerNative' + (nativeActive ? ' is-active' : ''),
+          onClick: () => onPick('native'),
+        }, h('span', { className: 'dshst-pickerNativeGlyph' }, nativePreview), h('span', null, zh ? '原生图标（默认）' : 'Native icon (default)'),
+          nativeActive ? h('span', { className: 'dshst-pickerCheck' }, '✓') : null),
+        h('div', { className: 'dshst-pickerGrid', role: 'listbox', 'aria-label': zh ? '图标库' : 'Icon library' },
+          keys.map((key) => {
+            const item = DSHST_LIBRARY[key];
+            const active = current === key;
+            return h('button', {
+              key, type: 'button', role: 'option', 'aria-selected': active ? 'true' : 'false',
+              className: 'dshst-pickerCell' + (active ? ' is-active' : ''),
+              title: item.name + ' · ' + key,
+              onClick: () => onPick(key),
+            }, dshstGlyph(key, 20), h('span', { className: 'dshst-pickerCellName' }, item.name));
+          }),
+        ),
+      ),
+    ),
+    document.body,
+  );
+}
+
+/* ------------------------------ main rail -------------------------------- */
 function SidebarRail(props) {
   const usePanelInfo = props && props.usePanelInfo;
-  // Same hook contract the shipped rail uses; activePanelId null means conversation.
   const active = usePanelInfo((info) => (info && info.activePanelId != null ? info.activePanelId : null));
   const [entries, setEntries] = React.useState(() => dshstReadEntries());
+  const [store, setStore] = React.useState(() => dshstGetState());
   const [geom, setGeom] = React.useState(null);
+  const [menu, setMenu] = React.useState(null);
+  const [picker, setPicker] = React.useState(null);
+  const [dragId, setDragId] = React.useState(null);
+  const [previewOrder, setPreviewOrder] = React.useState(null);
+  const tip = useRailTip();
+  const dragRef = React.useRef(null);
+  const ghostRef = React.useRef(null);
+  const suppressClickRef = React.useRef(false);
+  const itemRefs = React.useRef(new Map());
 
-  // Align the self-drawn rail with the host's own scroll region: it sits below
-  // the brand row and the new-session row, between the sidebar edge and the
-  // shifted workspace list. Measured on mount / resize, never per frame.
+  React.useEffect(() => dshstSubscribeState(setStore), []);
+
+  React.useEffect(() => {
+    const refresh = () => setEntries(dshstReadEntries());
+    refresh();
+    let off = null;
+    try {
+      if (dshstSlots && typeof dshstSlots.subscribe === 'function') {
+        const result = dshstSlots.subscribe('sidebar.panellist', refresh);
+        if (typeof result === 'function') off = result;
+        else if (result && typeof result.dispose === 'function') off = () => { try { result.dispose(); } catch (e) {} };
+      }
+    } catch (e) { /* best effort */ }
+    return () => { if (off) { try { off(); } catch (e) {} } };
+  }, []);
+
+  // Align with the host's own scroll region (below brand + new-session rows).
   React.useEffect(() => {
     let ro = null;
     let frame = 0;
@@ -77,7 +265,7 @@ function SidebarRail(props) {
         ro = new ResizeObserver(schedule);
         ro.observe(host);
       }
-    } catch (e) { /* measurement is best effort */ }
+    } catch (e) { /* best effort */ }
     window.addEventListener('resize', schedule);
     return () => {
       window.removeEventListener('resize', schedule);
@@ -87,90 +275,229 @@ function SidebarRail(props) {
   }, []);
 
   React.useEffect(() => {
-    const refresh = () => setEntries(dshstReadEntries());
-    refresh();
-    let off = null;
-    try {
-      if (dshstSlots && typeof dshstSlots.subscribe === 'function') {
-        const result = dshstSlots.subscribe('sidebar.panellist', refresh);
-        if (typeof result === 'function') off = result;
-        else if (result && typeof result.dispose === 'function') off = () => { try { result.dispose(); } catch (e) {} };
-      }
-    } catch (e) { /* slot subscription is best effort */ }
-    return () => { if (off) { try { off(); } catch (e) {} } };
-  }, []);
+    if (menu === null && picker === null) return undefined;
+    const onKey = (event) => { if (event.key === 'Escape') { setMenu(null); setPicker(null); } };
+    document.addEventListener('keydown', onKey, true);
+    return () => document.removeEventListener('keydown', onKey, true);
+  }, [menu, picker]);
+
+  const ordered = dshstOrderEntries(entries, store.order);
+  const hiddenSet = new Set(store.hidden);
+  const visibleAll = ordered.filter((entry) => !hiddenSet.has(entry.id));
+  const visible = previewOrder === null
+    ? visibleAll
+    : previewOrder.map((id) => ordered.find((entry) => entry.id === id)).filter(Boolean);
+
+  const orderedRef = React.useRef(ordered); orderedRef.current = ordered;
+  const visibleRef = React.useRef(visible); visibleRef.current = visible;
+  const previewRef = React.useRef(previewOrder); previewRef.current = previewOrder;
 
   const select = React.useCallback((id) => {
+    tip.hide();
     try {
       if (id === null) {
         const drawer = document.querySelector('[data-sidebar-drawer]');
-        if (drawer !== null && dshstLayout && typeof dshstLayout.toggleSidebar === 'function') {
-          dshstLayout.toggleSidebar();
-          return;
-        }
+        if (drawer !== null && dshstLayout && typeof dshstLayout.toggleSidebar === 'function') { dshstLayout.toggleSidebar(); return; }
       }
       if (dshstLayout && typeof dshstLayout.selectPanel === 'function') dshstLayout.selectPanel(id);
-      // Panels that take over the center column without a `main` key hear this.
       if (id === null) document.dispatchEvent(new CustomEvent('dsh-panel-activate', { detail: null }));
     } catch (e) { /* navigation failures must never break the rail */ }
   }, []);
 
+  const toggleHidden = (id) => {
+    dshstSetState((s) => {
+      if (s.hidden.includes(id)) s.hidden = s.hidden.filter((x) => x !== id);
+      else s.hidden = s.hidden.concat(id);
+      return s;
+    });
+  };
+  const resetState = () => { dshstSetState((s) => { s.order = []; s.hidden = []; s.icons = {}; return s; }); };
+  const pickIcon = (id, key) => {
+    dshstSetState((s) => {
+      if (key === 'native') delete s.icons[id];
+      else s.icons[id] = key;
+      return s;
+    });
+    setPicker(null);
+  };
+
+  const openMenuAt = (x, y, id) => {
+    tip.hide();
+    const maxX = Math.max(8, window.innerWidth - 280);
+    const maxY = Math.max(8, window.innerHeight - 420);
+    setMenu({ x: Math.min(Math.max(8, x), maxX), y: Math.min(Math.max(8, y), maxY), id });
+    setPicker(null);
+  };
+
+  /* ------------------------------- drag -------------------------------- */
+  const beginDrag = (event, id) => {
+    if (event.button !== 0) return;
+    if (menu !== null || picker !== null) return;
+    dragRef.current = { id, pointerId: event.pointerId, startY: event.clientY, dragging: false, node: event.currentTarget, xy: { x: event.clientX, y: event.clientY } };
+    try { event.currentTarget.setPointerCapture(event.pointerId); } catch (e) { /* ok */ }
+  };
+  const onDragMove = (event) => {
+    const d = dragRef.current;
+    if (!d || d.pointerId !== event.pointerId) return;
+    d.xy = { x: event.clientX, y: event.clientY };
+    if (!d.dragging) {
+      if (Math.abs(event.clientY - d.startY) < 4) return;
+      d.dragging = true;
+      suppressClickRef.current = true;
+      tip.hide();
+      setPreviewOrder(visibleRef.current.map((entry) => entry.id));
+      setDragId(d.id);
+    }
+    if (ghostRef.current) ghostRef.current.style.transform = 'translate3d(' + Math.round(event.clientX - 18) + 'px,' + Math.round(event.clientY - 18) + 'px,0)';
+    const ids = previewRef.current || visibleRef.current.map((entry) => entry.id);
+    let target = ids.length - 1;
+    for (let i = 0; i < ids.length; i++) {
+      const el = itemRefs.current.get(ids[i]);
+      if (!el) continue;
+      const r = el.getBoundingClientRect();
+      if (event.clientY < r.top + r.height / 2) { target = i; break; }
+    }
+    const from = ids.indexOf(d.id);
+    if (from !== -1 && target !== from) {
+      const next = ids.slice();
+      next.splice(from, 1);
+      next.splice(target, 0, d.id);
+      setPreviewOrder(next);
+    }
+  };
+  const endDrag = (event, commit) => {
+    const d = dragRef.current;
+    if (!d || (event && event.pointerId !== undefined && event.pointerId !== d.pointerId)) return;
+    dragRef.current = null;
+    try { d.node.releasePointerCapture && d.node.releasePointerCapture(d.pointerId); } catch (e) { /* ok */ }
+    if (!d.dragging) { setDragId(null); return; }
+    const finalVisible = previewRef.current || visibleRef.current.map((entry) => entry.id);
+    if (commit) {
+      const hiddenIds = orderedRef.current.map((entry) => entry.id).filter((id) => !finalVisible.includes(id));
+      const order = finalVisible.concat(hiddenIds);
+      dshstSetState((s) => { s.order = order; return s; });
+    }
+    setPreviewOrder(null);
+    setDragId(null);
+    window.setTimeout(() => { suppressClickRef.current = false; }, 160);
+  };
+  React.useEffect(() => {
+    if (dragId !== null && ghostRef.current && dragRef.current) {
+      const xy = dragRef.current.xy;
+      ghostRef.current.style.transform = 'translate3d(' + Math.round(xy.x - 18) + 'px,' + Math.round(xy.y - 18) + 'px,0)';
+    }
+  }, [dragId]);
+
   const zh = dshstIsZh();
   const homeLabel = zh ? '对话' : 'Chat';
   const navLabel = zh ? '侧栏导航' : 'Sidebar navigation';
+  const tipBind = (label) => ({
+    onPointerEnter: (event) => { if (event.pointerType === 'touch' || dragRef.current !== null) return; tip.show(event.currentTarget, label); },
+    onPointerLeave: () => tip.hide(),
+    onPointerCancel: () => tip.hide(),
+    onFocus: (event) => { if (event.currentTarget.matches(':focus-visible')) tip.show(event.currentTarget, label, true); },
+    onBlur: () => tip.hide(),
+  });
 
   const children = [
-    React.createElement(
-      'button',
-      {
-        key: 'home',
-        type: 'button',
-        className: 'dshst-railBtn dshst-home',
-        'aria-label': homeLabel,
-        'data-dshst-id': 'home',
-        onClick: () => select(null),
-      },
-      dshstGlyph('home', 16),
-    ),
-    React.createElement('div', { key: 'sep', className: 'dshst-railSep', 'aria-hidden': 'true' }),
+    h('button', Object.assign({
+      key: 'home', type: 'button', className: 'dshst-railBtn dshst-home', 'aria-label': homeLabel, 'data-dshst-id': 'home',
+      onClick: () => { tip.hide(); select(null); },
+    }, tipBind(homeLabel)), dshstGlyph('home', 16)),
+    h('div', { key: 'sep', className: 'dshst-railSep', 'aria-hidden': 'true' }),
   ];
 
-  for (const entry of entries) {
+  for (const entry of visible) {
     const selected = active !== null && active === entry.id;
-    // Default is the plugin's OWN icon (the same component the native panel
-    // row renders); never replace it on the user's behalf. The built-in glyph
-    // is only a fallback when an entry carries no component.
-    let glyph;
-    if (entry.component) {
-      try { glyph = React.createElement(entry.component, { size: 16, active: selected }); }
-      catch (e) { glyph = dshstGlyph(entry.glyph, 16); }
-    } else {
-      glyph = dshstGlyph(entry.glyph, 16);
-    }
-    children.push(React.createElement(
-      'button',
-      {
-        key: entry.id,
-        type: 'button',
-        className: 'dshst-railBtn' + (selected ? ' is-active' : ''),
-        'aria-label': entry.label || entry.id,
-        'aria-current': selected ? 'page' : undefined,
-        'data-dshst-id': entry.id,
-        onClick: () => select(entry.id),
-      },
-      glyph,
-    ));
+    const label = entry.label || entry.id;
+    children.push(h('button', Object.assign({
+      key: entry.id,
+      type: 'button',
+      ref: (node) => { if (node === null) itemRefs.current.delete(entry.id); else itemRefs.current.set(entry.id, node); },
+      className: 'dshst-railBtn' + (selected ? ' is-active' : '') + (dragId === entry.id ? ' is-dragging' : ''),
+      'aria-label': label,
+      'aria-current': selected ? 'page' : undefined,
+      'data-dshst-id': entry.id,
+      onClick: () => { if (suppressClickRef.current) { suppressClickRef.current = false; return; } select(entry.id); },
+      onPointerDown: (event) => beginDrag(event, entry.id),
+      onPointerMove: onDragMove,
+      onPointerUp: (event) => endDrag(event, true),
+      onPointerCancel: (event) => endDrag(event, false),
+      onContextMenu: (event) => { event.preventDefault(); event.stopPropagation(); openMenuAt(event.clientX, event.clientY, entry.id); },
+    }, tipBind(label)), dshstEntryGlyph(entry, selected, store, 16)));
   }
 
-  return React.createElement(
-    'nav',
-    {
-      className: 'dshst-rail',
-      'aria-label': navLabel,
-      'data-dshst-rail': '',
-      'data-dshst-ready': geom ? '1' : undefined,
-      style: geom ? { left: geom.left + 'px', top: geom.top + 'px', maxHeight: geom.maxHeight + 'px' } : undefined,
+  children.push(h('div', { key: 'sep2', className: 'dshst-railSep', 'aria-hidden': 'true' }));
+  const gearLabel = zh ? 'sidebar-tuner 设置' : 'sidebar-tuner settings';
+  children.push(h('button', Object.assign({
+    key: 'gear', type: 'button', className: 'dshst-railBtn dshst-railSettings', 'aria-label': gearLabel,
+    onClick: () => { tip.hide(); dshstOpenSettings(); },
+  }, tipBind(gearLabel)), dshstGlyph('settings', 16)));
+
+  const railNode = h('nav', {
+    className: 'dshst-rail' + (dragId === null ? '' : ' is-dragging'),
+    'aria-label': navLabel,
+    'data-dshst-rail': '',
+    'data-dshst-ready': geom ? '1' : undefined,
+    style: Object.assign(
+      geom ? { left: geom.left + 'px', top: geom.top + 'px', maxHeight: geom.maxHeight + 'px' } : {},
+      { '--dshst-btn': store.buttonSize + 'px' },
+    ),
+    onContextMenu: (event) => {
+      event.preventDefault();
+      openMenuAt(event.clientX || (geom ? geom.left + 40 : 40), event.clientY || (geom ? geom.top : 140), null);
     },
-    children,
-  );
+  }, children);
+
+  /* ------------------------------ portals ------------------------------ */
+  const selectedEntryId = menu && menu.id ? menu.id : null;
+  let menuNode = null;
+  if (menu !== null) {
+    const rows = [];
+    rows.push(h('div', { key: 'title', className: 'dshst-menuTitle' }, zh ? '图标列管理' : 'Rail management'));
+    if (selectedEntryId !== null) {
+      const entry = ordered.find((e) => e.id === selectedEntryId);
+      if (entry) {
+        rows.push(h('button', { key: 'change', type: 'button', role: 'menuitem', className: 'dshst-menuAction', onClick: () => { setMenu(null); setPicker({ id: entry.id, label: entry.label || entry.id }); } },
+          dshstGlyph('palette', 16), h('span', null, zh ? '更改图标…' : 'Change icon…')));
+        rows.push(h('div', { key: 'sepA', className: 'dshst-menuSep' }));
+      }
+    }
+    for (const entry of ordered) {
+      const shown = !hiddenSet.has(entry.id);
+      const checkText = shown ? '\u2713' : '';
+      const row = h('button', {
+        key: entry.id, type: 'button', role: 'menuitemcheckbox', 'aria-checked': shown ? 'true' : 'false',
+        className: 'dshst-menuRow' + (shown ? '' : ' is-hidden'),
+        title: zh ? (shown ? '点击隐藏' : '点击显示') : (shown ? 'Hide' : 'Show'),
+        onClick: () => toggleHidden(entry.id),
+      },
+      h('span', { className: 'dshst-menuGlyph' }, dshstEntryGlyph(entry, false, store, 16)),
+      h('span', { className: 'dshst-menuLabel' }, entry.label || entry.id),
+      h('span', { className: 'dshst-menuCheck' + (shown ? ' is-on' : ''), 'aria-hidden': 'true' }, checkText));
+      rows.push(row);
+    }
+    rows.push(h('div', { key: 'sepB', className: 'dshst-menuSep' }));
+    rows.push(h('button', { key: 'reset', type: 'button', role: 'menuitem', className: 'dshst-menuAction', onClick: () => { resetState(); setMenu(null); } },
+      dshstGlyph('refresh', 16), h('span', null, zh ? '恢复默认（顺序 / 显隐 / 图标）' : 'Reset to defaults')));
+    menuNode = ReactDOM.createPortal(
+      h(React.Fragment, null,
+        h('div', { className: 'dshst-scrim', onPointerDown: () => setMenu(null), onContextMenu: (event) => { event.preventDefault(); setMenu(null); } }),
+        h('div', { className: 'dshst-menu', role: 'menu', style: { left: menu.x + 'px', top: menu.y + 'px' }, onContextMenu: (event) => event.preventDefault() }, rows),
+      ), document.body);
+  }
+
+  let pickerNode = null;
+  if (picker !== null) {
+    const entry = ordered.find((e) => e.id === picker.id);
+    if (entry) pickerNode = h(IconPicker, { entry, current: store.icons[entry.id], onPick: (key) => pickIcon(entry.id, key), onClose: () => setPicker(null) });
+  }
+
+  let ghostNode = null;
+  if (dragId !== null) {
+    const entry = ordered.find((e) => e.id === dragId);
+    if (entry) ghostNode = ReactDOM.createPortal(h('div', { className: 'dshst-railGhost', ref: ghostRef, 'aria-hidden': 'true' }, dshstEntryGlyph(entry, false, store, 16)), document.body);
+  }
+
+  return h(React.Fragment, null, railNode, tip.node, menuNode, pickerNode, ghostNode);
 }

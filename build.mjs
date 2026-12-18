@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url';
 const root = path.dirname(fileURLToPath(import.meta.url));
 const OUT = path.join(root, 'client.js');
 const DEV = process.argv.includes('--dev') || process.argv.includes('--watch');
-const PARTS = (DEV ? ['bridge.js', 'icons.js', 'rail.js', 'dev.js', 'plugin.js'] : ['bridge.js', 'icons.js', 'rail.js', 'plugin.js'])
+const PARTS = ['bridge.js', 'icons.js', 'store.js', 'rail.js', 'settings.js', 'plugin.js', ...(DEV ? ['dev.js'] : [])]
   .map((f) => path.join(root, 'src', f));
 const CSS_FILE = path.join(root, 'src', 'styles', 'rail.css');
 const REV_FILE = path.join(root, '.dev-rev');
@@ -134,7 +134,7 @@ if (process.argv.includes('--watch')) {
   };
   try {
     fs.watch(path.join(root, 'src'), { recursive: true }, (_event, file) => trigger(String(file || 'change')));
-    console.log('watching src/** — press the dsh-unlag refresh button after a rebuild');
+    console.log('watching src/** — dev build reloads the page by itself (revision poll)');
   } catch (error) {
     console.error('watch unavailable: ' + error.message);
     process.exit(1);

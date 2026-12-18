@@ -1,8 +1,8 @@
 /* ---------------------------------------------------------------------------
- * Plugin body (alpha.1). Concatenated last by build.mjs; runs inside the
+ * Plugin body (alpha.3). Concatenated last by build.mjs; runs inside the
  * module factory where `React`, `ReactDOM` and `CSS` are already in scope.
  * ------------------------------------------------------------------------- */
-const DSHST_VERSION = '0.5.0-alpha.2';
+const DSHST_VERSION = '0.5.0-alpha.3';
 
 function dshstLog() {
   try {
@@ -38,6 +38,13 @@ function dshstApply(ctx) {
 
   ctx.slots.inject('shell.overlay', () =>
     ctx.slots.register({ name: 'shell.overlay', id: 'sidebar-tuner-rail', order: -90 }, SidebarRail));
+
+  // Settings live in DSH's own settings modal (same pattern as islands-ui),
+  // never in a self-drawn popover next to the rail.
+  ctx.slots.inject('settings.section', () =>
+    ctx.slots.register({ name: 'settings.section', id: 'sidebar-tuner', order: 32, label: 'sidebar-tuner' }, SidebarTunerSettingsPage));
+  ctx.slots.inject('settings.section.icon', () =>
+    ctx.slots.register({ name: 'settings.section.icon', id: 'sidebar-tuner' }, SidebarTunerSectionIcon));
 }
 
 return { inject: ['slots', 'layout'], apply: dshstApply };
