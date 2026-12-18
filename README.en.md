@@ -16,8 +16,6 @@ The same DSH sidebar in four states, left to right: **Native (plugin off)**, **C
 
 <img src="https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/sidebar.png" width="960" alt="Four sidebar states: Native (plugin off), Compact native, Floating bar, Collapsed" />
 
-> All README screenshots were captured from the real DSH app on this machine. The account avatar and nickname were removed and replaced with a virtual avatar **Ada** (a synthetic violet-blue gradient circle with the letter A and a fictional first name, not a real user). Everything else is the live interface; session names, workspaces and cost figures are demo content.
-
 ### Individual state captures
 
 | Native (plugin off) | Compact native | Floating bar | Collapsed |
@@ -187,8 +185,6 @@ When a newer stable version is published (e.g. `0.5.3`), the native manager read
 - State lives in local `localStorage['dsh-sidebar-tuner:state']` as one versioned object; the old `dst-foot-folded` key is mirrored for compatibility.
 - **Mutually exclusive with 0.4.x**: legacy host markers make 0.5 stay unmounted and prompt to uninstall the old plugin, avoiding double sidebars.
 - The plugin makes **no network requests**: icons are bundled SVG/data, no remote fonts, CDN, external images or telemetry. The only optional production host route is the legacy read-only migration config (only when `override.json` exists); dev revision exists only with the `.dev-hot` marker.
-- README screenshots redact only the bottom account avatar and nickname, replacing them with the virtual avatar **Ada** (a synthetic letter avatar and fictional name); the rest is the real interface.
-
 ## Known limits
 
 - A single whole-sidebar `scale` is not implemented; three independent scales exist today — session tree (`listScale`), footer actions (`footerScale`) and account entry (`accountScale`). Host column widths/drag track are not rescaled.
@@ -205,7 +201,7 @@ When a newer stable version is published (e.g. `0.5.3`), the native manager read
 | Icon spacing seems to do nothing | Check the row is not showing Auto; Auto follows the style (2/4px). Dragging saves an explicit value immediately. |
 | Floating rail covers the timeline after collapse | Click the retract button at the rail bottom to shrink to the left-edge handle; click the handle to restore, or expand the sidebar. |
 | Right edge clipped after scaling | 0.5.0 contains the width-compensation and observer-scope fixes. Reload a fresh build and report if it persists. |
-| A scale or the master switch went back to default | State is stored in local `localStorage`. README captures temporarily reset values for neutral presentation and they were restored afterwards. If saving really fails, keep the state record for diagnosis. |
+| A scale or the master switch went back to default | State is stored in local `localStorage`; check that site data was not cleared and that the profile was not changed. If saving really fails, keep the state record for diagnosis. |
 | Who changed a workspace folder icon? | Right-click the folder → Change folder icon… → Native folder icon (default). Icons are stored locally per workspace id. |
 | How do I change the plugin language? | Follow DSH Settings → General → Language. The settings page, icon rail, context menus, tooltips, icon library and legacy warning switch live without restart. |
 | What is the footer billing-card area called? What if no billing plugin is installed? | Natively it is `footerActions` (the `sidebar.footer.action` list slot); this plugin's UI calls it the footer actions area. Billing cards are merely what plugins such as `dsh-cost-meter` render in that slot. With none installed the slot is empty, the fold bar still works, and scaling neither errors nor affects other regions. |
