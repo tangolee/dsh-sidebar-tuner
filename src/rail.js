@@ -236,6 +236,15 @@ function SidebarRail(props) {
 
   React.useEffect(() => dshstSubscribeState(setStore), []);
 
+  // Publish the chosen rail width to the sidebar subtree so the expanded
+  // workspace/session area reserves exactly this left gutter (cold-start safe:
+  // the shipped region area starts at the sidebar's own inset, not at ours).
+  React.useEffect(() => {
+    const width = DSHST_RAIL_WIDTHS[store.railWidth] || DSHST_RAIL_WIDTHS.comfortable;
+    document.body.style.setProperty('--dshst-rail-w', width + 'px');
+    return () => { try { document.body.style.removeProperty('--dshst-rail-w'); } catch (e) { /* ignore */ } };
+  }, [store.railWidth]);
+
   React.useEffect(() => {
     const refresh = () => setEntries(dshstReadEntries());
     refresh();

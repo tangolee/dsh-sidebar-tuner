@@ -98,9 +98,16 @@ body[data-dshst-ui]:not(:has([data-sidebar-drawer])) [data-dshst-part~="sidebar-
   display: none !important;
 }
 
-/* The shipped region area already starts to the right of this column (its
- * rows align with the native label indent), so no extra indent is added —
- * the tight native gap between rail and workspace list is kept as is. */
+/* Reserve the rail column for the expanded workspace/session tree. The host's
+ * own regionArea starts at the sidebar inset (x≈8, text x≈20 in a cold start),
+ * so without this the self-drawn rail overlaps the tree. --dshst-rail-w is
+ * published by the rail (36/40/48px from the width setting); extra margin =
+ * rail width leaves a ~12px ink gap after the native row padding. Collapsed
+ * state does not need it (native scheme hides regionArea; Qoder floats over
+ * the collapsed strip). Drawer keeps the shipped native layout. */
+body[data-dshst-ui]:not(:has([data-sidebar-drawer])) [data-dshst-part~="sidebar-root"]:not([data-dshst-part~="sidebar-collapsed"]) [data-dshst-part~="region-area"] {
+  margin-left: var(--dshst-rail-w, 40px);
+}
 
 body[data-dshst-ui]:has([data-sidebar-drawer]) .dshst-rail {
   display: none;
@@ -398,16 +405,6 @@ body[data-dshst-ui] .dshst-setFoot { font-size: 12px; line-height: 18px; color: 
 
 @media (prefers-reduced-motion: reduce) {
   body[data-dshst-ui] .dshst-railTip { animation: none; }
-}
-
-/* Windows caption row: the native panel-toggle glyph (16px svg in the 28px
- * button) paints 2px higher than the Electron menu labels next to it —
- * measured dark-pixel bounds: icon y12..24 (center 18) vs 应用/编辑 y14..26
- * (center 20). Nudge only the glyph down 2px so both centers sit on y20; the
- * button box, hover fill and click target stay the host's own. Applies in the
- * expanded and collapsed native rail alike, and only while this skin is on. */
-html[data-windows-titlebar] body[data-dshst-ui] [data-sidebar-toggle] > svg {
-  translate: 0 2px;
 }
 
 /* ---------------------------------------------------------------------------
