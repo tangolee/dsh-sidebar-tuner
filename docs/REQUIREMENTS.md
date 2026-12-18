@@ -56,7 +56,7 @@
 - FR-2.3 视觉（秀气）：**图标列宽度三档** 紧凑 36px / 舒适 40px（默认）/ 宽松 48px；**图标大小三档** 小 14px / 中 16px（默认）/ 大 20px；两者独立设置。默认样式按钮区 = 列宽 − 4px、圆角 8px、间距 2px；原生图标沿用插件自己的绘制，可选图标库用 Lucide 官方 24 网格 / 线宽 2；只用 DSH token；默认样式无投影/毛玻璃/粗描边；会话树默认行高 32。
 - FR-2.4 动效（灵动）：只允许 `transform`/`opacity`/颜色过渡，120–180ms 统一缓动；不做 width/height/grid 过渡；无循环动画、无常驻 rAF/定时器；`prefers-reduced-motion` 全部 0ms；首屏无闪烁无双 rail。
 - FR-2.5 图标列样式变体（alpha.4，✅ 已实现 Qoder 样式）：默认「紧凑原生」之外增加 **Qoder 样式**，在原生设置页「样式」中由用户选择，默认不变、不改原生折叠态。实现依据本机 Qoder CN `sidebarDock`（`Dw6vfA-_.js` + `onboardingImportDetectionService-YzcmV9ZH.css`）：dock 表面 `w-9`(36px)/`p-1`/`gap-1`/`squircle-full` + 75% 色混合 + `backdrop-filter: blur(12px)`；按钮 `size-7`(28px) `squircle-full`，常态 ink 65%、悬停/激活全色，过渡 `.15s`；激活指示为同色 14% 圆形底；分隔线 ink 15%；胶囊宽度使用「图标列宽度」三档（36/40/48，对应 Qoder 原本 36–48 可拖宽并持久化在 `qoder.workbench.sidebarDockWidth`），内部圆形按钮固定 28px；图标大小三档同时作用于原生图标与图标库字形。调研素材：`tmp/qoder-dock-rules.txt`、`tmp/qoder-slices.out.txt`。 实现说明：出于折叠动画性能，未使用 Qoder 的 `backdrop-filter: blur(12px)`，改为 80% 半透明底 + 内描边 + 柔和投影（rail 下为纯色侧栏底，模糊无视觉收益但会在折叠每帧强制模糊重算）。
-- FR-2.7 Qoder 悬浮模式纵向定位（alpha.6）：胶囊顶部握把可上下拖动，范围限制在标题栏下方至视口底部上方 8px；方向键 ↑/↓ 每次 8px；偏移持久化在 state.qoderOffset，「恢复默认」复位为 0；Qoder 折叠方案继承该偏移，原生方案忽略。`n- FR-2.6 折叠态继承展开态样式（不单独设置折叠样式）：`railStyle=default`（紧凑原生）→ 原生折叠方案，折叠时图标列回到侧栏顶部原生折叠位置，40px 列 / 36px 圆角按钮 / 2px 间距 / 主文字色透明底；`railStyle=qoder`（悬浮）→ 悬浮方案，折叠时图标列停在展开时位置完全不动，保持玻璃胶囊，只收起会话区、主内容区由宿主向左扩展。两种方案均为自绘 rail，右键菜单/换图标/拖拽照常可用。
+- FR-2.7 Qoder 悬浮模式纵向定位（alpha.6 实现，alpha.7 加限）：胶囊顶部握把可上下拖动；**上限 = 默认锚点（不能再向上越过品牌/新会话区），下限 = 计费卡区域（footArea）顶部 − 8px − rail 高度**，整条 rail 始终停在计费卡上方；方向键 ↑/↓ 每次 8px 同样受限；偏移持久化在 state.qoderOffset，「恢复默认」复位 0；越界旧值渲染时夹紧并回写；Qoder 折叠方案继承该偏移，原生方案忽略。`n- FR-2.6 折叠态继承展开态样式（不单独设置折叠样式）：`railStyle=default`（紧凑原生）→ 原生折叠方案，折叠时图标列回到侧栏顶部原生折叠位置，40px 列 / 36px 圆角按钮 / 2px 间距 / 主文字色透明底；`railStyle=qoder`（悬浮）→ 悬浮方案，折叠时图标列停在展开时位置完全不动，保持玻璃胶囊，只收起会话区、主内容区由宿主向左扩展。两种方案均为自绘 rail，右键菜单/换图标/拖拽照常可用。
 
 ### FR-3 缩放（保留；4K 与大屏也需要放大）
 
@@ -76,7 +76,9 @@
 
 ### FR-5 底部计费卡折叠（P1）
 
-沿用现有箭头：`_footerActions` 上方插入，展开朝下、收起 **180° 朝上**；只隐藏 footer 插件、保留头像/设置入口；`localStorage['dst-foot-folded']`。P2：拖动改高。
+✅ alpha.7 已实现：在 `[data-dshst-part~="foot-area"]` 顶部（`footerActions` 之前）注入 `.dshst-footToggle` 细条箭头；展开朝下、收起 **180° 朝上**；只隐藏 `[data-dshst-part~="footer-actions"]`，保留 `settingsArea` 头像/设置入口；状态 `store.footFolded` 并镜像旧 `localStorage['dst-foot-folded']`（兼容读取旧值）；插件卸载移除注入节点。P2：拖动改高未做。
+
+- FR-2.8 折叠态 Qoder 悬浮条可收起（alpha.7）：折叠态 Qoder rail 底部「收起图标列」按钮 → 隐藏整条胶囊，仅保留窗口左缘 14×44px 玻璃恢复把手；点击恢复；展开 sidebar 自动显示完整 rail；偏好 `store.railFolded` 持久化；原生折叠方案不提供此按钮。
 
 ### FR-6 设置页（P1）
 
@@ -143,5 +145,6 @@
 | 0.5.0-alpha.4 | ✅ Qoder 风格玻璃胶囊图标列（参考本机 Qoder 实现）、Windows 标题栏折叠图标对齐、图标列宽度三档 × 图标大小三档、Lucide 1.94.0 图标库（326 枚） |
 | 0.5.0-alpha.5 | ✅ 折叠态由自绘 rail 接管并继承展开态样式（原生停靠折叠方案 / Qoder 悬浮不动方案）、折叠态右键/换图标、去掉 backdrop-filter、折叠 rAF 帧间隔实测 |
 | 0.5.0-alpha.6 | ✅ Qoder 模式图标列可上下拖动调整纵向位置并持久化（顶部握把 / 方向键微调） |
-| 0.5.0-alpha.7+ | 缩放 0.75–1.60（原生宽度交还验证）、rowHeight、计费卡折叠、工作区独立折叠、旧配置迁移/互斥提示、动效与无障碍打磨 |
+| 0.5.0-alpha.7 | ✅ 悬浮条拖动上下限（默认锚点 ↔ 计费卡上方 8px）；计费卡区域折叠按钮（footArea 顶部箭头，展开↓/折叠↑ 180°，只隐藏 footer-actions 保留头像，状态持久化并兼容旧 dst-foot-folded） |
+| 0.5.0-alpha.8+ | 缩放 0.75–1.60（原生宽度交还验证）、rowHeight、工作区独立折叠、旧配置迁移/互斥提示、动效与无障碍打磨 |
 | 0.5.0 | 定稿发版 |

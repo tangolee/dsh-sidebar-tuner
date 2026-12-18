@@ -152,6 +152,67 @@ function dshstOpenSettings() {
   }
 }
 
+/* --------------------------- footer fold toggle --------------------------- */
+// Injects a slim chevron bar as the first child of the native foot area, above
+// footerActions (billing/quota cards) and above settingsArea (avatar). Folded
+// state hides only footerActions via body[data-dshst-foot-folded]; the avatar
+// stays. State lives in store.footFolded and mirrors legacy dst-foot-folded.
+function dshstInstallFootToggle() {
+  let button = null;
+  let observer = null;
+  let frame = 0;
+  const zh = dshstIsZh();
+  const sync = () => {
+    if (!button) return;
+    const folded = dshstGetState().footFolded === true;
+    button.setAttribute('aria-expanded', folded ? 'false' : 'true');
+    const label = folded ? (zh ? '展开计费卡' : 'Expand billing cards') : (zh ? '收起计费卡' : 'Collapse billing cards');
+    button.setAttribute('aria-label', label);
+    button.title = label;
+  };
+  const onClick = (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    dshstSetState((s) => { s.footFolded = !s.footFolded; return s; });
+    sync();
+  };
+  const ensure = () => {
+    frame = 0;
+    const foot = document.querySelector('[data-dshst-part~="foot-area"]');
+    if (!foot) return;
+    if (button && button.parentElement === foot) return;
+    if (button && button.parentElement) button.remove();
+    button = document.createElement('button');
+    button.type = 'button';
+    button.className = 'dshst-footToggle';
+    button.setAttribute('data-dshst-foot-toggle', '');
+    button.innerHTML = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M6 9l6 6 6-6"/></svg>';
+    button.addEventListener('click', onClick);
+    foot.insertBefore(button, foot.firstChild);
+    sync();
+  };
+  const schedule = () => { if (frame === 0) frame = window.requestAnimationFrame(ensure); };
+  ensure();
+  const unsubscribe = dshstSubscribeState(sync);
+  try {
+    observer = new MutationObserver(schedule);
+    // childList: footer subtree remounted by React; attributes: the bridge
+    // tags the shipped footArea with data-dshst-part on cold start (after the
+    // sidebar DOM already exists), so the first insertion must react to that.
+    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-dshst-part'] });
+  } catch (e) { observer = null; }
+  return () => {
+    if (observer) observer.disconnect();
+    if (frame !== 0) window.cancelAnimationFrame(frame);
+    unsubscribe();
+    if (button) {
+      button.removeEventListener('click', onClick);
+      if (button.parentElement) button.remove();
+      button = null;
+    }
+  };
+}
+
 /* ------------------------------ icon picker ------------------------------ */
 function IconPicker(props) {
   const { entry, current, onPick, onClose } = props;
@@ -225,6 +286,8 @@ function SidebarRail(props) {
   const [dragId, setDragId] = React.useState(null);
   const [previewOrder, setPreviewOrder] = React.useState(null);
   const [moveOffset, setMoveOffset] = React.useState(null);
+  const [footerTop, setFooterTop] = React.useState(null);
+  const [railHeight, setRailHeight] = React.useState(0);
   const tip = useRailTip();
   const dragRef = React.useRef(null);
   const ghostRef = React.useRef(null);
@@ -233,6 +296,7 @@ function SidebarRail(props) {
   const navRef = React.useRef(null);
   const moveRef = React.useRef(null);
   const moveOffsetRef = React.useRef(0);
+  const displayOffsetRef = React.useRef(0);
 
   React.useEffect(() => dshstSubscribeState(setStore), []);
 
@@ -244,6 +308,28 @@ function SidebarRail(props) {
     document.body.style.setProperty('--dshst-rail-w', width + 'px');
     return () => { try { document.body.style.removeProperty('--dshst-rail-w'); } catch (e) { /* ignore */ } };
   }, [store.railWidth]);
+
+  // Footer billing-card fold state lives on body for the CSS gate.
+  React.useEffect(() => {
+    if (store.footFolded) document.body.setAttribute('data-dshst-foot-folded', '');
+    else document.body.removeAttribute('data-dshst-foot-folded');
+    return () => { try { document.body.removeAttribute('data-dshst-foot-folded'); } catch (e) { /* ignore */ } };
+  }, [store.footFolded]);
+
+  // Track the rendered rail height so the drag lower bound (above the billing
+  // footer) always keeps the whole rail on screen.
+  React.useEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return undefined;
+    let ro = null;
+    const update = () => {
+      const h = Math.round(nav.getBoundingClientRect().height);
+      setRailHeight((prev) => (prev === h ? prev : h));
+    };
+    update();
+    try { if (typeof ResizeObserver === 'function') { ro = new ResizeObserver(update); ro.observe(nav); } } catch (e) { /* best effort */ }
+    return () => { if (ro) ro.disconnect(); };
+  }, []);
 
   React.useEffect(() => {
     const refresh = () => setEntries(dshstReadEntries());
@@ -274,6 +360,14 @@ function SidebarRail(props) {
       const root = host.closest('[data-dshst-part~="sidebar-root"]');
       const collapsed = root !== null && (root.getAttribute('data-dshst-part') || '').split(/\s+/).includes('sidebar-collapsed');
       setCollapsedState((prev) => (prev === collapsed ? prev : collapsed));
+      const foot = document.querySelector('[data-dshst-part~="foot-area"]');
+      if (foot) {
+        const fr = foot.getBoundingClientRect();
+        if (fr.height > 0 && fr.width > 0) {
+          const ft = Math.round(fr.top);
+          setFooterTop((prev) => (prev === ft ? prev : ft));
+        }
+      }
       // Floating rail is decoupled from the collapse animation: collapsing only
       // shrinks the session area (the host grid track animates natively) while
       // this rail keeps the expanded anchor — it never moves or disappears.
@@ -307,7 +401,7 @@ function SidebarRail(props) {
     // collapsed flag always follow, coalesced to one measure per frame.
     try {
       mo = new MutationObserver(schedule);
-      mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'data-dshst-part'] });
+      mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'data-dshst-part', 'data-dshst-foot-folded'] });
     } catch (e) { /* best effort */ }
     window.addEventListener('resize', schedule);
     return () => {
@@ -355,7 +449,7 @@ function SidebarRail(props) {
       return s;
     });
   };
-  const resetState = () => { dshstSetState((s) => { s.order = []; s.hidden = []; s.icons = {}; s.qoderOffset = 0; return s; }); };
+  const resetState = () => { dshstSetState((s) => { s.order = []; s.hidden = []; s.icons = {}; s.qoderOffset = 0; s.railFolded = false; return s; }); };
   const pickIcon = (id, key) => {
     dshstSetState((s) => {
       if (key === 'native') delete s.icons[id];
@@ -433,14 +527,21 @@ function SidebarRail(props) {
   }, [dragId]);
 
   /* ------------------- Qoder rail vertical drag (alpha.6) ---------------- */
-  // The grip is only rendered in Qoder style. Dragging it changes the rail's
-  // vertical anchor continuously (local preview), clamped below the titlebar
-  // and above the bottom edge; pointerup persists qoderOffset, pointercancel
-  // restores the previous value. Arrow keys nudge by 8px.
+  // The grip is only rendered in Qoder style. Vertical range is bounded:
+  //   top    ≥ default anchor (never drags up over brand / new-session rows)
+  //   bottom ≤ billing footer top − 8px (whole rail stays above the cost cards)
+  // pointerup persists qoderOffset; pointercancel restores the previous value;
+  // arrow keys nudge by 8px inside the same bounds.
   const gripBounds = (railHeight) => {
-    const tb = parseFloat(window.getComputedStyle(document.documentElement).getPropertyValue('--dsh-windows-titlebar-height')) || 0;
-    const minTop = Math.round((tb > 0 ? tb : 0) + 8);
-    const maxTop = Math.max(minTop, window.innerHeight - railHeight - 8);
+    const anchorTop = Math.round(geom ? geom.top : 0);
+    let bottomLimit = footerTop !== null ? footerTop : window.innerHeight;
+    const foot = document.querySelector('[data-dshst-part~="foot-area"]');
+    if (foot) {
+      const fr = foot.getBoundingClientRect();
+      if (fr.height > 0 && fr.width > 0) bottomLimit = fr.top;
+    }
+    const minTop = anchorTop;
+    const maxTop = Math.max(minTop, Math.round(bottomLimit - 8 - railHeight));
     return { minTop, maxTop };
   };
   const onGripDown = (event) => {
@@ -452,7 +553,7 @@ function SidebarRail(props) {
     tip.hide();
     const rect = nav.getBoundingClientRect();
     const bounds = gripBounds(rect.height);
-    const current = moveOffset !== null ? moveOffset : (typeof store.qoderOffset === 'number' ? store.qoderOffset : 0);
+    const current = displayOffsetRef.current;
     moveOffsetRef.current = current;
     moveRef.current = { pointerId: event.pointerId, startY: event.clientY, startTop: rect.top, minTop: bounds.minTop, maxTop: bounds.maxTop, startOffset: current, node: event.currentTarget };
     try { event.currentTarget.setPointerCapture(event.pointerId); } catch (e) { /* ok */ }
@@ -482,7 +583,7 @@ function SidebarRail(props) {
     if (!nav) return;
     const rect = nav.getBoundingClientRect();
     const bounds = gripBounds(rect.height);
-    const current = typeof store.qoderOffset === 'number' ? store.qoderOffset : 0;
+    const current = displayOffsetRef.current;
     const top = Math.min(bounds.maxTop, Math.max(bounds.minTop, rect.top + (event.key === 'ArrowDown' ? 8 : -8)));
     const next = Math.round(current + (top - rect.top));
     if (next !== current) dshstSetState((s) => { s.qoderOffset = next; return s; });
@@ -503,6 +604,19 @@ function SidebarRail(props) {
   //       session area shrinks while the host expands the content area.
   const qoderStyle = store.railStyle === 'qoder';
   const nativeCollapsed = collapsed && !qoderStyle;
+  // Collapsed Qoder rail may retract itself when it would cover the timeline:
+  // only the slim restore handle at the very left edge stays. Expanding the
+  // sidebar shows the full rail again; the retracted preference is remembered
+  // for the next collapse.
+  const foldedFloating = qoderStyle && collapsed && store.railFolded === true;
+  const foldRail = () => {
+    tip.hide(); setMenu(null); setPicker(null);
+    dshstSetState((s) => { s.railFolded = true; return s; });
+  };
+  const unfoldRail = () => {
+    tip.hide();
+    dshstSetState((s) => { s.railFolded = false; return s; });
+  };
   // Native collapsed scheme reproduces the host rail geometry (40px column,
   // 36px buttons, 2px gap). Floating/Qoder keeps the width setting and anchor.
   const railWidthPx = nativeCollapsed ? 40 : (DSHST_RAIL_WIDTHS[store.railWidth] || DSHST_RAIL_WIDTHS.comfortable);
@@ -510,8 +624,25 @@ function SidebarRail(props) {
   const railLeftPx = geom === null ? 0 : nativeCollapsed ? 8 : geom.left;
   const savedOffset = typeof store.qoderOffset === 'number' && Number.isFinite(store.qoderOffset) ? store.qoderOffset : 0;
   const liveOffset = moveOffset !== null ? moveOffset : savedOffset;
-  const railTopPx = geom === null ? 0 : nativeCollapsed ? (collapsedBox ? collapsedBox.top : geom.top) : geom.top + (qoderStyle ? liveOffset : 0);
+  const anchorTop = geom === null ? 0 : geom.top;
+  const bottomLimit = footerTop !== null ? footerTop : window.innerHeight;
+  const maxRailTop = Math.max(anchorTop, Math.round(bottomLimit - 8 - (railHeight || 0)));
+  let effectiveOffset = savedOffset;
+  if (qoderStyle) {
+    const clampedTop = Math.min(maxRailTop, Math.max(anchorTop, anchorTop + liveOffset));
+    effectiveOffset = Math.round(clampedTop - anchorTop);
+  }
+  displayOffsetRef.current = effectiveOffset;
+  const railTopPx = geom === null ? 0 : nativeCollapsed ? (collapsedBox ? collapsedBox.top : geom.top) : anchorTop + (qoderStyle ? effectiveOffset : 0);
   const railMaxHeightPx = geom === null ? undefined : nativeCollapsed && collapsedBox ? collapsedBox.maxHeight : geom.maxHeight;
+  // Normalise an out-of-range stored offset (window resized / footer folded /
+  // older unlimited drag) back into the allowed range without fighting a drag.
+  React.useEffect(() => {
+    if (!qoderStyle || geom === null || moveOffset !== null) return;
+    if (typeof store.qoderOffset === 'number' && store.qoderOffset !== effectiveOffset) {
+      dshstSetState((s) => { s.qoderOffset = effectiveOffset; return s; });
+    }
+  }, [qoderStyle, geom, moveOffset, store.qoderOffset, effectiveOffset, railHeight, footerTop]);
   const tipBind = (label) => ({
     onPointerEnter: (event) => { if (event.pointerType === 'touch' || dragRef.current !== null) return; tip.show(event.currentTarget, label); },
     onPointerLeave: () => tip.hide(),
@@ -564,6 +695,15 @@ function SidebarRail(props) {
     key: 'gear', type: 'button', className: 'dshst-railBtn dshst-railSettings', 'aria-label': gearLabel,
     onClick: () => { tip.hide(); dshstOpenSettings(); },
   }, tipBind(gearLabel)), dshstGlyph('settings', iconPx)));
+
+  if (qoderStyle && collapsed) {
+    const foldLabel = zh ? '收起图标列' : 'Fold icon rail';
+    children.push(h('div', { key: 'sepFold', className: 'dshst-railSep', 'aria-hidden': 'true' }));
+    children.push(h('button', Object.assign({
+      key: 'fold', type: 'button', className: 'dshst-railBtn dshst-railFold', 'aria-label': foldLabel,
+      onClick: foldRail,
+    }, tipBind(foldLabel)), dshstGlyph('chevronLeft', iconPx)));
+  }
 
   const railNode = h('nav', {
     ref: navRef,
@@ -637,6 +777,19 @@ function SidebarRail(props) {
   if (dragId !== null) {
     const entry = ordered.find((e) => e.id === dragId);
     if (entry) ghostNode = ReactDOM.createPortal(h('div', { className: 'dshst-railGhost', ref: ghostRef, 'aria-hidden': 'true' }, dshstEntryGlyph(entry, false, store, iconPx)), document.body);
+  }
+
+  if (foldedFloating) {
+    const unfoldLabel = zh ? '展开图标列' : 'Show icon rail';
+    const handleTop = Math.min(window.innerHeight - 48, Math.max(8, railTopPx));
+    const handleLeft = Math.max(0, (geom ? geom.left : 8) - 8);
+    const handle = ReactDOM.createPortal(h('button', {
+      type: 'button', className: 'dshst-railUnfold',
+      style: { left: handleLeft + 'px', top: handleTop + 'px' },
+      'aria-label': unfoldLabel, title: unfoldLabel,
+      onClick: unfoldRail,
+    }, dshstGlyph('chevronRight', 12)), document.body);
+    return h(React.Fragment, null, handle, tip.node);
   }
 
   return h(React.Fragment, null, railNode, tip.node, menuNode, pickerNode, ghostNode);

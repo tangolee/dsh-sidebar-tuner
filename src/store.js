@@ -3,6 +3,7 @@
  * One namespaced localStorage record; invalid/unknown data falls back safely.
  *   { version:1, railWidth:'compact'|'comfortable'|'wide', iconSize:'small'|'medium'|'large',
  *     railStyle:'default'|'qoder', qoderOffset:number(px, 0 = default anchor),
+ *     footFolded:boolean, railFolded:boolean (collapsed Qoder rail retracted),
  *     order:[id...], hidden:[id...], icons:{id:key} }
  * Legacy alpha.3 records carrying `buttonSize` are migrated on read.
  * `icons[id] === 'native'` or absent → the entry's own native component.
@@ -17,7 +18,7 @@ let dshstStateCache = null;
 const dshstStateListeners = new Set();
 
 function dshstDefaultState() {
-  return { version: DSHST_STATE_VERSION, railWidth: 'comfortable', iconSize: 'medium', railStyle: 'default', qoderOffset: 0, order: [], hidden: [], icons: {} };
+  return { version: DSHST_STATE_VERSION, railWidth: 'comfortable', iconSize: 'medium', railStyle: 'default', qoderOffset: 0, footFolded: false, railFolded: false, order: [], hidden: [], icons: {} };
 }
 
 function dshstSanitizeState(raw) {
@@ -34,6 +35,14 @@ function dshstSanitizeState(raw) {
   if (DSHST_ICON_SIZE_KEYS.includes(raw.iconSize)) base.iconSize = raw.iconSize;
   if (raw.railStyle === 'qoder') base.railStyle = 'qoder';
   if (typeof raw.qoderOffset === 'number' && Number.isFinite(raw.qoderOffset)) base.qoderOffset = Math.round(Math.max(-4000, Math.min(4000, raw.qoderOffset)));
+  if (typeof raw.footFolded === 'boolean') base.footFolded = raw.footFolded;
+  else {
+    try {
+      const legacy = window.localStorage.getItem('dst-foot-folded');
+      if (legacy === '1' || legacy === 'true') base.footFolded = true;
+    } catch (e) { /* ignore */ }
+  }
+  if (typeof raw.railFolded === 'boolean') base.railFolded = raw.railFolded;
   if (Array.isArray(raw.order)) base.order = raw.order.filter((x) => typeof x === 'string');
   if (Array.isArray(raw.hidden)) base.hidden = raw.hidden.filter((x) => typeof x === 'string');
   if (raw.icons && typeof raw.icons === 'object') {
@@ -65,6 +74,8 @@ function dshstSetState(mutator) {
     iconSize: prev.iconSize,
     railStyle: prev.railStyle,
     qoderOffset: prev.qoderOffset,
+    footFolded: prev.footFolded,
+    railFolded: prev.railFolded,
     order: prev.order.slice(),
     hidden: prev.hidden.slice(),
     icons: Object.assign({}, prev.icons),
@@ -73,6 +84,7 @@ function dshstSetState(mutator) {
   try { next = mutator(draft) || draft; } catch (e) { next = draft; }
   dshstStateCache = dshstSanitizeState(next);
   try { window.localStorage.setItem(DSHST_STATE_KEY, JSON.stringify(dshstStateCache)); } catch (e) { /* private mode */ }
+  try { window.localStorage.setItem('dst-foot-folded', dshstStateCache.footFolded ? '1' : '0'); } catch (e) { /* private mode */ }
   for (const listener of Array.from(dshstStateListeners)) {
     try { listener(dshstStateCache); } catch (e) { /* listener must not break others */ }
   }

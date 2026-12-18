@@ -16,14 +16,14 @@ function SidebarTunerSettingsPage() {
   const setWidth = (name) => dshstSetState((s) => { if (DSHST_RAIL_WIDTH_KEYS.includes(name)) s.railWidth = name; return s; });
   const setIconSize = (name) => dshstSetState((s) => { if (DSHST_ICON_SIZE_KEYS.includes(name)) s.iconSize = name; return s; });
   const setStyle = (name) => dshstSetState((s) => { s.railStyle = name === 'qoder' ? 'qoder' : 'default'; return s; });
-  const resetRail = () => dshstSetState((s) => { s.order = []; s.hidden = []; s.icons = {}; s.qoderOffset = 0; return s; });
+  const resetRail = () => dshstSetState((s) => { s.order = []; s.hidden = []; s.icons = {}; s.qoderOffset = 0; s.railFolded = false; return s; });
   const customized = state.order.length > 0 || state.hidden.length > 0 || Object.keys(state.icons).length > 0 || (typeof state.qoderOffset === 'number' && state.qoderOffset !== 0);
   const t = (zhText, enText) => (zh ? zhText : enText);
 
   return h('div', { className: 'dshst-set' },
     h('div', { className: 'dshst-setHead' },
       h('div', { className: 'dshst-setTitle' }, 'sidebar-tuner'),
-      h('div', { className: 'dshst-setSub' }, t('侧栏图标列 · 0.5.0-alpha.6', 'Sidebar icon rail · 0.5.0-alpha.6')),
+      h('div', { className: 'dshst-setSub' }, t('侧栏图标列 · 0.5.0-alpha.7', 'Sidebar icon rail · 0.5.0-alpha.7')),
     ),
     h('section', { className: 'dshst-setGroup' },
       h('div', { className: 'dshst-setGroupTitle' }, t('图标列', 'Icon rail')),

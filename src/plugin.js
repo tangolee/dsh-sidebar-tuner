@@ -2,7 +2,7 @@
  * Plugin body (alpha.4). Concatenated last by build.mjs; runs inside the
  * module factory where `React`, `ReactDOM` and `CSS` are already in scope.
  * ------------------------------------------------------------------------- */
-const DSHST_VERSION = '0.5.0-alpha.6';
+const DSHST_VERSION = '0.5.0-alpha.7';
 
 function dshstLog() {
   try {
@@ -25,12 +25,15 @@ function dshstApply(ctx) {
     document.head.appendChild(tag);
     document.body.setAttribute(DSHST_SKIN, '');
     const stopParts = dshstInstallParts();
+    const stopFootToggle = dshstInstallFootToggle();
     dshstLog('mounted', DSHST_VERSION, 'slots=' + Boolean(dshstSlots), 'layout=' + Boolean(dshstLayout));
     return () => {
       try { stopDev(); } catch (e) {}
       try { stopParts(); } catch (e) {}
+      try { stopFootToggle(); } catch (e) {}
       if (tag.parentNode) tag.parentNode.removeChild(tag);
       document.body.removeAttribute(DSHST_SKIN);
+      document.body.removeAttribute('data-dshst-foot-folded');
       for (const el of document.querySelectorAll('[' + DSHST_PART + ']')) el.removeAttribute(DSHST_PART);
       dshstLog('unmounted', DSHST_VERSION);
     };
