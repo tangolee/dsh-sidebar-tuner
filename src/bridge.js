@@ -150,7 +150,18 @@ function dshstInstallParts() {
 
   // Scope part tagging to the sidebar slot and centre-column shell only:
   // streaming conversation text mutates neither of those observers.
-  const stopSidebarWatch = dshstWatchSidebar((records) => {
+  // `attachedSlot` is set on the initial call for a slot found later (or
+  // re-mounted): observers only report future mutations, so the subtree that
+  // is already there has to be walked once by hand. Without this the parts
+  // never get tagged when the shell mounts before the slot is found, and the
+  // rail (which waits for a tagged scroll-region) stays hidden until some
+  // unrelated class change happens to walk an ancestor.
+  const stopSidebarWatch = dshstWatchSidebar((records, attachedSlot) => {
+    if (attachedSlot) {
+      walk(attachedSlot);
+      attachCenters();
+      return;
+    }
     for (const record of records) {
       if (record.type === 'attributes') {
         const el = record.target;
@@ -197,7 +208,7 @@ function dshstWatchSidebar(callback, options) {
         retry = window.setInterval(() => {
           if (stopped) { window.clearInterval(retry); retry = 0; return; }
           if (dshstSidebarSlot()) { window.clearInterval(retry); retry = 0; attach(); }
-        }, 500);
+        }, 200);
       }
       return;
     }
@@ -210,6 +221,9 @@ function dshstWatchSidebar(callback, options) {
       callback(records);
     });
     try { observer.observe(slot, baseOptions); } catch (e) { /* best effort */ }
+    // Tell the owner the slot is there now. The callback runs synchronously so
+    // owners can do their first pass (tag, measure) before the next paint.
+    try { callback([], slot); } catch (e) { /* best effort */ }
   };
   attach();
   return () => {

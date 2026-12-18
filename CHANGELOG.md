@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.5.1-alpha.1 — 2026-12-18（本地测试版，未发布）
+
+### 修：重启后图标列迟迟不出现；要动一下（交互）才出来
+
+根因在宿主部件标记（bridge）的启动时序，不在 `inject`：
+
+- `dshstInstallParts()` 只在 apply 当时查一次 `[data-slot="sidebar"]` 并遍历打标；查不到就交给 `dshstWatchSidebar` 每 500 ms 重试。
+- 重试到槽后只做 `observer.observe(slot)` —— MutationObserver 只报告之后的变更，不报告槽里**已经存在**的子树。于是已经渲染好的 `_scrollRegion` 等节点一直没有被打上 `data-dshst-part`。
+- `SidebarRail` 要测量到 `[data-dshst-part~="scroll-region"]` 才有 `geom`；而 `.dshst-rail` 只在带 `data-dshst-ready` 时才显示（否则 `display:none`）。于是图标列一直藏着。
+- 之后只有某个落在「scrollRegion 的祖先」上的 class/属性变化（通常来自一次点击、开合或切换等交互）才会让 `walk` 覆盖到 scrollRegion → 图标列“忽然加载好了”。
+- 0.5.1-alpha.0 把 `inject` 缩到 `['slots']` 后 apply 更早，更容易碰上「槽尚未挂载」，所以现象反而更容易出现。
+
+修法：
+
+- `dshstWatchSidebar` 在 attach（槽首次找到或重挂）后同步回调 `callback([], slot)`，让 owner 做首轮遍历；
+- bridge 的回调接住 `attachedSlot`：立刻 `walk(attachedSlot)` + `attachCenters()`，不等后续 DOM 变化；
+- 重试间隔 500 ms → 200 ms（只在槽未挂载时短暂轮询，找到即停）；
+- rail 的 watcher 首次回调会 `schedule()` 一次测量，滚动区被标记后下一帧即可拿到 `geom` 并打开 `data-dshst-ready`。
+- `scripts/check.mjs` 新增对应回归断言；新增 `tests/bridge.test.mjs` 三条用例：槽晚到 / 槽已在（attach 时同步回调 owner、后续变更走 records、重试定时器找到即停），以及「槽晚到后已有子树（root / scrollRegion / panelList）立即被打上 data-dshst-part，无需再等一次 DOM 变化」；`npm test` 16/16 通过。`n- 测试手段：本机 profile 已从 `link:` 切换为 npm 安装的 `0.5.0`（后续正式版发版后同样走 npm）；`link:` 仅保留给功能开发期的热重载测试。
 ## 0.5.1-alpha.0 — 2026-12-18（本地测试版，未发布）
 
 ### 启动提速：只等必需服务
