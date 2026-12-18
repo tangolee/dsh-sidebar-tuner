@@ -1,7 +1,7 @@
 /* ---------------------------------------------------------------------------
  * Local preference store for the rail (alpha.3).
  * One namespaced localStorage record; invalid/unknown data falls back safely.
- *   { version:1, buttonSize:36|40, order:[id...], hidden:[id...], icons:{id:key} }
+ *   { version:1, buttonSize:36|40, railStyle:'default'|'qoder', order:[id...], hidden:[id...], icons:{id:key} }
  * `icons[id] === 'native'` or absent → the entry's own native component.
  * ------------------------------------------------------------------------- */
 const DSHST_STATE_KEY = 'dsh-sidebar-tuner:state';
@@ -11,13 +11,14 @@ let dshstStateCache = null;
 const dshstStateListeners = new Set();
 
 function dshstDefaultState() {
-  return { version: DSHST_STATE_VERSION, buttonSize: 36, order: [], hidden: [], icons: {} };
+  return { version: DSHST_STATE_VERSION, buttonSize: 36, railStyle: 'default', order: [], hidden: [], icons: {} };
 }
 
 function dshstSanitizeState(raw) {
   const base = dshstDefaultState();
   if (!raw || typeof raw !== 'object') return base;
   if (DSHST_BUTTON_SIZES.includes(raw.buttonSize)) base.buttonSize = raw.buttonSize;
+  if (raw.railStyle === 'qoder') base.railStyle = 'qoder';
   if (Array.isArray(raw.order)) base.order = raw.order.filter((x) => typeof x === 'string');
   if (Array.isArray(raw.hidden)) base.hidden = raw.hidden.filter((x) => typeof x === 'string');
   if (raw.icons && typeof raw.icons === 'object') {
@@ -46,6 +47,7 @@ function dshstSetState(mutator) {
   const draft = {
     version: DSHST_STATE_VERSION,
     buttonSize: prev.buttonSize,
+    railStyle: prev.railStyle,
     order: prev.order.slice(),
     hidden: prev.hidden.slice(),
     icons: Object.assign({}, prev.icons),

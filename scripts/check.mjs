@@ -50,6 +50,7 @@ check('不含 ZOOM/DRAG 合成指针脚本', !client.includes('__dstDragScale') 
 check('alpha.3：图标默认渲染条目原组件（不替用户替换默认图标）', client.includes('entry.component') && client.includes('h(entry.component, { size, active: selected })'));
 check('alpha.3：原生设置页注册到 settings.section（非自绘弹层）', client.includes("ctx.slots.inject('settings.section'") && client.includes("name: 'settings.section'") && client.includes('SidebarTunerSettingsPage'));
 check('alpha.3：右键管理 / 逐个换图标 / 拖拽排序 / 本地持久化', client.includes('onContextMenu') && client.includes('IconPicker') && client.includes('setPointerCapture') && client.includes("'dsh-sidebar-tuner:state'"));
+check('alpha.4：Qoder 样式为可选档（默认不变），仅 railStyle=qoder 时启用', client.includes("railStyle === 'qoder' ? ' dshst-rail--qoder' : ''") && css.includes('.dshst-rail--qoder') && css.includes('backdrop-filter: blur(12px)') && client.includes("railStyle: 'default'"));
 check('不含旧版 CSS 注入遗留', !client.includes('data-dst-tip') && !client.includes('#dst-rail-entry'));
 check('样式内联为 CSS 常量', client.includes('const CSS = ') && client.includes('.dshst-rail'));
 check('正式 client.js 不含 dev 轮询（热重载不进生产）', !client.includes('sidebar-tuner-dev/revision') && !client.includes('function dshstStartDevReload'));

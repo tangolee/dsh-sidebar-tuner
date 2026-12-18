@@ -435,13 +435,15 @@ function SidebarRail(props) {
   }, tipBind(gearLabel)), dshstGlyph('settings', 16)));
 
   const railNode = h('nav', {
-    className: 'dshst-rail' + (dragId === null ? '' : ' is-dragging'),
+    className: 'dshst-rail'
+      + (store.railStyle === 'qoder' ? ' dshst-rail--qoder' : '')
+      + (dragId === null ? '' : ' is-dragging'),
     'aria-label': navLabel,
     'data-dshst-rail': '',
     'data-dshst-ready': geom ? '1' : undefined,
     style: Object.assign(
       geom ? { left: geom.left + 'px', top: geom.top + 'px', maxHeight: geom.maxHeight + 'px' } : {},
-      { '--dshst-btn': store.buttonSize + 'px' },
+      { '--dshst-btn': store.buttonSize + 'px', '--dshst-rail-w': (store.buttonSize + 4) + 'px' },
     ),
     onContextMenu: (event) => {
       event.preventDefault();

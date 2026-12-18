@@ -397,3 +397,76 @@ body[data-dshst-ui] .dshst-setFoot { font-size: 12px; line-height: 18px; color: 
 @media (prefers-reduced-motion: reduce) {
   body[data-dshst-ui] .dshst-railTip { animation: none; }
 }
+
+/* ---------------------------------------------------------------------------
+ * alpha.4 — optional Qoder-style dock.
+ * Geometry and colours measured from the local Qoder CN app (sidebar dock):
+ *   surface .sidebar-navigation-dock-surface: w-9 (36px) p-1 (4px) gap-1 (4px)
+ *           squircle-full, translucent fill + backdrop blur(12px)
+ *   button  .sidebar-navigation-dock-button: size-7 (28px) squircle-full,
+ *           idle ink at 65%, hover/active full ink, transition color/background .15s
+ *   active  .sidebar-navigation-dock-indicator: same ink at 14% as the pill
+ *   divider .sidebar-navigation-dock-divider: ink at 15%
+ * Width follows our 36/40 setting (Qoder allows 36–48); buttons stay 28px.
+ * Default style is untouched; this only applies with [data railStyle=qoder].
+ * ------------------------------------------------------------------------- */
+body[data-dshst-ui] .dshst-rail.dshst-rail--qoder[data-dshst-ready] {
+  --dshst-qoder-ink: var(--dsw-alias-label-primary, #222222);
+  --dshst-qoder-fill: var(--dsw-alias-bg-layer-2, #ffffff);
+  width: var(--dshst-btn);
+  padding: 4px;
+  gap: 4px;
+  border-radius: 999px;
+  corner-shape: squircle;
+  background: color-mix(in srgb, var(--dshst-qoder-fill) 75%, transparent);
+  -webkit-backdrop-filter: blur(12px) saturate(1.15);
+  backdrop-filter: blur(12px) saturate(1.15);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--dshst-qoder-ink) 8%, transparent),
+    0 6px 18px -8px rgba(0, 0, 0, 0.22),
+    0 1px 2px rgba(0, 0, 0, 0.06);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  body[data-dshst-ui] .dshst-rail.dshst-rail--qoder[data-dshst-ready] {
+    background: color-mix(in srgb, var(--dshst-qoder-fill) 94%, transparent);
+  }
+}
+
+body[data-dshst-ui] .dshst-rail--qoder .dshst-railBtn {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  corner-shape: squircle;
+  color: color-mix(in srgb, var(--dshst-qoder-ink) 65%, transparent);
+  transition:
+    color 0.15s var(--ds-ease-in-out, ease),
+    background-color 0.15s var(--ds-ease-in-out, ease);
+}
+
+body[data-dshst-ui] .dshst-rail--qoder .dshst-railBtn:hover {
+  background: transparent;
+  color: var(--dshst-qoder-ink);
+}
+
+body[data-dshst-ui] .dshst-rail--qoder .dshst-railBtn:active {
+  background: color-mix(in srgb, var(--dshst-qoder-ink) 10%, transparent);
+  color: var(--dshst-qoder-ink);
+}
+
+body[data-dshst-ui] .dshst-rail--qoder .dshst-railBtn.is-active {
+  background: color-mix(in srgb, var(--dshst-qoder-ink) 14%, transparent);
+  color: var(--dshst-qoder-ink);
+}
+
+body[data-dshst-ui] .dshst-rail--qoder .dshst-railBtn:focus-visible {
+  outline: none;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dshst-qoder-ink) 70%, transparent);
+}
+
+body[data-dshst-ui] .dshst-rail--qoder .dshst-railSep {
+  width: 16px;
+  height: 1px;
+  margin: 2px 0;
+  background: color-mix(in srgb, var(--dshst-qoder-ink) 15%, transparent);
+}

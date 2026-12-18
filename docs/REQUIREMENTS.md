@@ -55,7 +55,7 @@
 - FR-2.2 原生折叠状态机、窄窗 drawer、Windows 原生标题栏与折叠按钮全部不改。
 - FR-2.3 视觉（秀气）：按钮默认 36px（**36 / 40 可选**），圆角 8px，间距 2px（与原生行距一样紧凑）；图标 16px、线宽 1.5（原生图标沿用插件自己的绘制）；只用 DSH token；默认样式无投影/毛玻璃/粗描边；会话树默认行高 32。
 - FR-2.4 动效（灵动）：只允许 `transform`/`opacity`/颜色过渡，120–180ms 统一缓动；不做 width/height/grid 过渡；无循环动画、无常驻 rAF/定时器；`prefers-reduced-motion` 全部 0ms；首屏无闪烁无双 rail。
-- FR-2.5 图标列样式变体（alpha.4）：默认「紧凑原生」之外增加一种 **Qoder 样式**（参考本机 `D:\Program Files\Qoder CN` 的 `sidebarDock`：36–48px 浮动 dock、圆角 squircle 活动指示、玻璃质感），在原生设置页里由用户选择，不替换默认、不改变原生折叠态；调研素材见 `tmp/qoder-detail.mjs`。
+- FR-2.5 图标列样式变体（alpha.4，✅ 已实现 Qoder 样式）：默认「紧凑原生」之外增加 **Qoder 样式**，在原生设置页「样式」中由用户选择，默认不变、不改原生折叠态。实现依据本机 Qoder CN `sidebarDock`（`Dw6vfA-_.js` + `onboardingImportDetectionService-YzcmV9ZH.css`）：dock 表面 `w-9`(36px)/`p-1`/`gap-1`/`squircle-full` + 75% 色混合 + `backdrop-filter: blur(12px)`；按钮 `size-7`(28px) `squircle-full`，常态 ink 65%、悬停/激活全色，过渡 `.15s`；激活指示为同色 14% 圆形底；分隔线 ink 15%；宽度由我们的 36/40 档映射（Qoder 原本 36–48 可拖宽并持久化在 `qoder.workbench.sidebarDockWidth`）。调研素材：`tmp/qoder-dock-rules.txt`、`tmp/qoder-slices.out.txt`。
 
 ### FR-3 缩放（保留；4K 与大屏也需要放大）
 
