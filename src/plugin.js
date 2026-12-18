@@ -2,7 +2,7 @@
  * Plugin body (alpha.4). Concatenated last by build.mjs; runs inside the
  * module factory where `React`, `ReactDOM` and `CSS` are already in scope.
  * ------------------------------------------------------------------------- */
-const DSHST_VERSION = '0.5.0-alpha.10';
+const DSHST_VERSION = '0.5.0';
 
 function dshstLog() {
   try {
@@ -15,6 +15,7 @@ function dshstLog() {
 function dshstApply(ctx) {
   dshstSlots = ctx.slots || null;
   dshstLayout = ctx.layout || null;
+  dshstLocaleService = ctx.locale || null;
   // Present only in dev builds (src/dev.js); production has no poller at all.
   const stopDev = typeof dshstStartDevReload === 'function' ? dshstStartDevReload() : () => {};
 
@@ -100,4 +101,4 @@ function dshstApply(ctx) {
   } catch (e) { /* host without contextMenus: workspace menu item unavailable */ }
 }
 
-return { inject: ['slots', 'layout', 'contextMenus'], apply: dshstApply };
+return { inject: ['slots', 'layout', 'contextMenus', 'locale'], apply: dshstApply };

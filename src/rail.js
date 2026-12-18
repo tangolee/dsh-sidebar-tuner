@@ -10,10 +10,6 @@ var h = React.createElement;
 let dshstSlots = null;
 let dshstLayout = null;
 
-function dshstIsZh() {
-  try { return String((navigator && navigator.language) || 'zh').toLowerCase().startsWith('zh'); } catch (e) { return true; }
-}
-
 function dshstEntryLabel(entry) {
   const options = (entry && entry.options) || {};
   let label = options.label;
@@ -299,6 +295,7 @@ function dshstInstallWorkspaceIcons() {
 
 /* ------------------------------ icon picker ------------------------------ */
 function IconPicker(props) {
+  dshstUseLocaleRevision();
   const { entry, current, onPick, onClose, nativeLabel, note } = props;
   const [query, setQuery] = React.useState('');
   const zh = dshstIsZh();
@@ -378,6 +375,7 @@ function IconPicker(props) {
 
 /* ------------------------------ main rail -------------------------------- */
 function SidebarRail(props) {
+  dshstUseLocaleRevision();
   const usePanelInfo = props && props.usePanelInfo;
   const active = usePanelInfo((info) => (info && info.activePanelId != null ? info.activePanelId : null));
   const [entries, setEntries] = React.useState(() => dshstReadEntries());
