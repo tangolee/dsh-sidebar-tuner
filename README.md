@@ -16,7 +16,6 @@
 
 <img src="https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/sidebar.png" width="960" alt="侧栏四态并排：原生（插件关闭）、紧凑原生、悬浮条、折叠态" />
 
-> README 全部截图均在本机 DSH 实拍；账户头像与昵称已隐去，替换为虚拟头像 **Ada**（紫蓝渐变圆形字母头像与化名均为合成占位，不对应任何真实用户）。界面其余部分为真实运行画面；截图中的会话名、工作区与消费数值仅作演示。
 
 ### 各状态独立高清图
 
@@ -187,7 +186,6 @@ dsh-sidebar-tuner@0.5.2
 - 配置保存在本机 `localStorage['dsh-sidebar-tuner:state']`，单个版本化对象；旧键 `dst-foot-folded` 继续镜像以兼容旧版。
 - **与旧版 0.4.x 互斥**：检测到旧宿主标记时不挂载并提示卸载旧版，避免双写侧栏。
 - 插件**不联网**：图标为本地打包 SVG 与数据，无远程字体、CDN、图片外链或统计。生产宿主唯一可选路由是旧的只读迁移配置（仅存在 `override.json` 时）与 dev revision（仅开发标志 `.dev-hot` 时）。
-- README 展示截图只对底部账户头像与昵称做了脱敏，替换为虚拟头像 **Ada**（合成字母头像与化名）；其余为真实界面。
 
 ## 已知边界
 
