@@ -1,66 +1,18 @@
-# dsh-sidebar-tuner 配置示例
+# dsh-sidebar-tuner 0.5.x — 本地 bundle 安装示例
 #
-# 用法：把整段贴进 profiles/<profile>/cordis.patch.yml 末尾，
-#      或只贴 `insert:` 部分（已有 bundle 补丁的话，bundle 已经帮你插了这一行）。
+# 0.5 是纯客户端插件：所有设置保存在浏览器/Electron renderer 的
+# localStorage['dsh-sidebar-tuner:state']，由 DSH 原生设置 → sidebar-tuner 修改。
+# 不再支持在这里写零散 config 字段，也不再有 override.json / live.css 注入。
 #
-# 优先级：设置面板写入的 override.json > 这里的 config
+# 通常用插件管理页安装/启用即可自动登记；下面的片段只用于手工把本地 bundle
+# 加入 profile 的 cordis.patch.yml（或对照插件管理器生成的条目）。
 #
-# 字体族、字号、代码字体、终端字体这些 DSH 自带（设置 → 通用 → 更多字体设置），
-# 这里不放对应字段；下面只列原生没有、由本插件负责的项。
-
 - insert:
     - id: sidebar-tuner
       name: dsh-sidebar-tuner
-      config:
-        # ── 侧栏字体：中文 / 英文 / 回退（三段式）─────────────────
-        # 写在原生「正文字体」之上：留空 = 完全跟随原生设置
-        fontFamily: ''
-        fontFamilyZh: 'HarmonyOS Sans SC'
-        fontFamilyEn: 'Inter'
-        fontFallbacks:
-          - system-ui
-          - sans-serif
-        # 生成结果示例：
-        #   font-family: "HarmonyOS Sans SC", "Inter", system-ui, sans-serif;
 
-        # ── 侧栏字号与行距 ──────────────────────────────────────
-        # 整列等比缩放，1 = 关闭（保留层级）；面板里是滑动条
-        fontScale: 1
-        # 行高倍数，0 = 关闭
-        lineHeight: 1.55
-        # 行距 px，0 = 关闭
-        rowGap: 2
-
-        # ── 内容区（对话）───────────────────────────────────────
-        # 字体与字号归原生设置，插件只补原生没有的正文字高
-        contentLineHeight: 0
-
-        # 不跟字体/行高/整列缩放的区域（选择器列表，逗号或 YAML 列表写法都行）
-        # 留空 = 整个侧栏都跟着变；默认排除侧栏底部动作槽里的计费卡片
-        fontExclude:
-          - '[data-slot="sidebar.footer.action"]'
-
-        # ── 字距与字形（原生没有）───────────────────────────────
-        letterSpacing: 0
-        fontWeight: 0
-        fontFeatures: []
-
-        # ── 终端：字体与字号归原生，这里只剩字距与连字 ───────────
-        terminalLetterSpacing: 0
-        terminalLigatures: false
-
-        # ── 布局 ────────────────────────────────────────────────
-        # 图标列 + 会话列并排（展开态生效；并排时图标悬停会自动浮出名称）
-        compactLayout: true
-        # 折叠侧栏时保留图标栏，并把内容列右推（不覆盖）
-        collapsedRail: true
-        # 图标列宽 px
-        railWidth: 56
-        # 并排/折叠时右侧会话列宽 px
-        panelWidth: 232
-
-        # ── 其它 ────────────────────────────────────────────────
-        # 注入图标列里的调色板入口与设置面板
-        settingsUi: true
-        # 把侧栏真实 DOM 结构回传到 ~/.dsh/sidebar-tuner/probe.jsonl（排查用，平时关）
-        debugDump: false
+# 旧版 0.4.x 的 override.json（若仍位于插件目录）会在首次没有新 state 时
+# 一次性只读迁移以下字段：listScale、railWidth、foldedGap、terminalLigatures、
+# contentLineHeight、letterSpacing、fontWeight、fontFeatures。
+# 旧图标 rowHeight(24–36) / panelScale / rowGap / 字体族 / fontExclude 等退役字段
+# 会被忽略。已有 0.5 state 后不再读取旧文件。

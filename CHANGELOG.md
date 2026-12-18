@@ -1,0 +1,644 @@
+# Changelog
+
+## 0.5.0 — 2026-12-18
+
+### 正式版
+
+- 0.5 纯客户端插件重写版正式发布：紧凑原生与悬浮风格图标列、图标库与工作区文件夹换图标、折叠收起与拖动、会话树缩放/行高/图标间距、正文排版、终端连字、计费卡折叠、原生设置页与恢复默认。
+- 正式版版本号 `0.5.0`，支持在 DSH 插件管理页按包名 `dsh-sidebar-tuner@0.5.0` 安装；后续正式版由原生插件管理页显示更新。
+
+### 设置页 I18N
+
+- 设置页全部用户可见文案迁出 UI 代码，按命名空间 `settings.*`（共享单位 `common.*`）组织为 key；版本号使用 `{version}` 占位符插值。
+- 绑定 DSH 宿主 `ctx.locale` 服务并订阅语言快照，随 DSH 语言切换实时重渲染，不再依赖浏览器语言。
+- 补全 DSH 全部 8 种内置语言：简体中文、English、日本語、Español、Français、Deutsch、Русский、Português；未知语言回退 English。
+- 数值与单位改走 `Intl.NumberFormat`，日期走 `Intl.DateTimeFormat`，复数辅助走 `Intl.PluralRules`。
+- 设置页控件改为弹性换行布局，使用 `text-align:start/end`、`padding-inline` 等逻辑属性与 `dir="auto"`，长文案（德语/俄语等）不挤压控件。
+- 新增 `tests/i18n.test.mjs`：8 语言 key 覆盖、占位符一致性、UI 无硬编码文案、locale 切换与 Intl 格式化测试。
+
+### 文档与截图
+
+- 中英文 README 改写为面向用户的正式版文档：npm 包名安装、GitHub Release、多语言支持说明、升级与已知边界；移除本地 `link:` 安装方式。
+- 截图重制：`sidebar.png` 改为「无插件原始状态 / 紧凑原生 / 悬浮风格」三栏并排对照；`hero-1280x640.png` 使用 HarmonyOS Sans SC 重新渲染；`panel.png`、`settings-typography.png` 更新为最终版本界面。
+- 截图只替换底部账户头像与昵称为中性占位 `demo-user`，其余为真实界面。
+
+## 0.5.0-alpha.10
+
+### 文档与截图更新（0.5 重写版）
+
+- `README.md` 与 `README.en.md` 全面重写为 `0.5.0-alpha.10` 客户端插件版：当前 alpha 状态、两种图标列风格/三档宽度×三档图标大小、图标间距、主题色选中高亮、紧凑原生折叠 48px 让位、悬浮折叠收起把手、悬浮条拖动上下限、Lucide 1.94.0 + 搜索型选择器、工作区文件夹右键换图标、计费卡折叠、会话树缩放/行高、正文排版（行高/字距/字重/OpenType）、终端连字、设置页全部恢复默认/仅恢复自定义、localStorage 状态与旧 override.json 迁移、npm 原生更新来源与 link 副本限制、开发热重载与已知边界。移除旧 0.4.x 的字体/五页面板/`override.json` 写入/`live.css` 等过时说明。
+- 截图全部替换为当前 alpha.10 实机画面：`hero-1280x640.png`（基于真实侧栏与正文排版设置截图重新排版的 hero）、`panel.png`（原生设置页上半：图标列/会话树/正文排版开头）、新增 `settings-typography.png`（正文排版全块/终端连字/恢复默认/自定义）、`sidebar.png`（悬浮 rail + 工作区自定义图标 + 计费卡实机侧栏）。`screenshots.json` 同步列出 4 张截图。
+- `examples/cordis.patch.example.yml` 从旧 config 字段改为 0.5 本地 bundle 安装说明；明确所有设置存 `localStorage['dsh-sidebar-tuner:state']`、旧 override.json 仅一次性只读迁移。
+
+### 热修复：紧凑原生折叠态 rail 重叠会话标题/标签
+
+- **根因**：宿主紧凑折叠时会把原生侧栏列收为 0，主内容列从 x=0 开始；自绘原生折叠 rail 仍按几何固定在 left=8、宽 40（x=8..48），于是压住会话标题与标签页。悬浮风格的折叠重叠此前用“收起把手”规避，紧凑原生方案没有让位。
+- **修复**：`SidebarRail` 在 `nativeCollapsed = collapsed && !qoderStyle` 为真时给 body 加 `data-dshst-native-collapsed`（退出折叠/卸载清理）；CSS 对非 drawer 的中心列 `[data-dshst-part~="center-col"]` 加 `margin-left: 48px`，由宿主 frame 的侧栏底色填出这个折叠栏，rail 留在栏内，会话标题/标签/正文整体右移不再被覆盖。Qoder 悬浮风格、展开态、drawer 原生布局均不受此规则影响。
+- 实机（当前紧凑原生 + 侧栏折叠）：重载后 rail 在 x≈10–48；会话标题与标签页从约 x=68 起显示，完整可见、不与任何图标重叠；rail 按钮仍可点击，右上文件面板布局正常。
+
+### 热修复：悬浮风格下「图标间距」无效
+
+- **根因**：基础规则已改成 `gap: var(--dshst-user-gap, var(--dshst-gap))`，但悬浮风格选择器 `body[data-dshst-ui] .dshst-rail.dshst-rail--qoder[data-dshst-ready]` 的优先级更高，仍写着固定 `gap: 4px`，把内联 `--dshst-user-gap` 覆盖掉；紧凑原生样式不受影响。
+- **修复**：该规则改为 `gap: var(--dshst-user-gap, 4px)`——未设置时仍为悬浮默认 4px，设置后 0–12px 立即生效。静态检查新增 Qoder 分支必须使用该变量的断言。
+- 实机重载后：默认状态 `railGap=null`、`--dshst-user-gap` 为空、计算 `gap: 4px`（与原来一致）；临时写入 `railGap=10` 重载可见 rail 行间距明显变松；验证后已恢复原始 `railGap=null` 状态并关闭 DevTools。
+
+### P0：会话树 rowHeight 与图标间距
+
+- `store.rowHeight` 24–40px（默认 32，步长 1），设置页「会话树」新增滑块「会话树行高」；仅覆盖展开态 `region-area` 内 `[data-row-key^="workspace:"]`、`[data-row-key^="session:"]` 的行高，搜索卡片/底部计费卡不受影响。body `--dshst-row-height` + `data-dshst-row-height` 门控；实机把 32px 调到约 29px 后工作区/会话行明显变紧，再恢复 32px。
+- `store.railGap` 0–12px（整数）或 `null`=跟随样式（紧凑原生 2px / 悬浮风格 4px）；rail 内联 `--dshst-user-gap`，CSS `gap: var(--dshst-user-gap, var(--dshst-gap))`；设置页「图标间距」滑块 + 值显示 +「默认」按钮，拖动保存显式值、点默认回到 null；全部恢复默认同步复位行高 32 / 间距 null。
+
+### NFR-3/4：观察器收敛到侧栏槽与中心列壳
+
+- bridge 新增 `dshstSidebarSlot()` / `dshstWatchSidebar(callback, options)`：只 observe `[data-slot="sidebar"]`，未挂载时 500ms 重试一次并立即 clearInterval；slot 被替换时自动重挂。bridge part tagging、中心列 token（只观察 center 父壳 childList 与自身 class）、`dshstInstallFootToggle`、`dshstInstallWorkspaceIcons`、`SidebarRail` 几何测量全部由整页 `document.body childList+subtree` 改为侧栏作用域；流式输出修改对话 DOM 不再触发这些 observer。rail 几何 effect 依赖 `store.footFolded` 重新测量 footerTop（不再通过观察 body 属性获知折叠）。
+- 静态检查新增观察器作用域断言（确认旧 body observe 串已消失）。尚未做 NFR-5 原生拖拽/空闲 CPU 实测。
+
+### FR-7：旧 override.json 迁移 + 旧宿主互斥
+
+- 宿主 `index.js`：仅当插件目录存在 `override.json` 时注册只读 `GET /sidebar-tuner-legacy/config`（白名单字段，不写文件），dev revision 路由仍只在 `.dev-hot` 时存在。
+- 客户端 `dshstMapLegacyOverride`：仅当 localStorage 无 `dsh-sidebar-tuner:state`（真正从旧版升级）时异步读取一次；映射 `listScale`、`railWidth→紧凑/舒适/宽`、`foldedGap→railGap`、`terminalLigatures`，以及现已恢复的正文排版字段；旧图标 `rowHeight 24–36` 不映射到新会话树行高，其余退役字段丢弃；已有 alpha 状态不覆盖。实机当前旧 override 含 `listScale 0.95 / railWidth 46 / foldedGap 0 / terminalLigatures true / fontFeatures ['tnum']`，可作为后续真实升级验证夹具（本次未清空现有新状态触发实机迁移，由单测覆盖）。
+- `dshstApply` 入口与挂载 1.5s 后检测旧 0.4 标记（`data-dst-*`、`#dst-rail-entry`、旧 `tuner.css` link）：发现后不挂载或清理自身、console + alert 提示卸载旧插件。旧插件若晚于 1.5s 才挂载仍是边界。
+
+### P1：终端连字、拖动边缘自动滚动、键盘增强
+
+- `store.terminalLigatures` 默认 false；`body[data-dshst-terminal-ligatures]` 时 `.xterm { font-feature-settings: "calt" 1, "liga" 1 !important; }`；设置页「正文排版」下方新增「终端连字」关闭/开启分档；不改终端字体/字号/字距。
+- rail 图标条目拖动：指针距 rail 顶/底 28px 内启动 rAF 自动滚动（越靠边越快，每帧最多 8px，滚到边界自动停）；每帧用最新指针坐标重算落点；pointerup/pointercancel/卸载停止 rAF；新增 `reorderAtY` 共享换位逻辑。
+- 右键管理菜单：打开聚焦首个可用按钮、关闭恢复原焦点；↑/↓ 循环、Home/End 跳首尾、Tab 关闭；配合既有 Esc/点外关闭。
+- 图标选择器：`onPickerKey` 在原生选项与图标格子之间上下左右/Home/End 聚焦（搜索框内左右/Home/End 保留光标语义，↓ 进入网格）；底部新增「使用原生图标」「恢复默认」两个按钮；保留搜索、Esc、点击即选。分类/最近/悬停预览/显式确认仍未做。
+- 版本升 `0.5.0-alpha.10`，设置页副标题同步。新增 `npm test`（`node --test tests/*.test.mjs`）6 项 store 单测通过：默认值、上下界夹紧、非法值回落、旧字段映射/不误映射、legacy 边界、排序稳定。
+
+## 0.5.0-alpha.9
+
+### 工作区右键菜单项补图标
+
+- 「更改文件夹图标…」动作增加 `icon: { key: 'sidebar-tuner.workspaceIcon' }`；通过 `ctx.slots.inject('contextMenu.icon')` 注册同名 React 字形组件，渲染内置 Lucide `palette`（16px、currentColor），与图标列右键「更改图标…」的调色板图标一致，在原生菜单中随主题着色/对齐。
+
+### 文案调整：设置页统一称呼「悬浮风格」
+
+- 样式分段按钮 `Qoder` → **悬浮风格**（英文 `Floating`）；Qoder 样式启用时的说明开头 `Qoder 风格（悬浮方案）：…` → `悬浮风格：…`。
+- 设置页底部小字最后一句由「Qoder 样式参考本机 Qoder CN 的 sidebar dock。」改为 **「悬浮风格参考 Qoder 样式。」**；英文同步改为 `The floating style is based on Qoder's design.`。
+- 仅改界面文案；内部 `railStyle='qoder'` 键、CSS 类名与既有用户设置保持不变，无需迁移。
+
+### 热修复：会话树缩放时右侧被裁剪
+
+- **现象**：`listScale` 调到 95%（任何 ≠100% 都会发生）时，工作区标题右侧的搜索/筛选/新建文件夹按钮被侧栏右缘裁掉。实机测量（sidebar 宽 308、scrollRegion 宽 292、rail 36、zoom 0.95）：`region-area` 视觉宽 271.4、right=315.4，超过 `scrollArea` 裁剪边 306 约 9.4px。
+- **根因**：CSS `zoom` 下百分比宽度按「网格轨道宽 ÷ zoom」解析；原式 `width: calc((100% − railW) × inv)` 等于 `G/s² − W/s`，把缩放系数多除了一次，`s<1` 时视觉宽度 `G/s − W` 超出可用轨道，`s>1` 则留空。`margin-left: W×inv` 本身正确。
+- **修复**：改为 `width: calc(100% − railW × inv)`（`inv = 1/s`）。换算后 pre-zoom 宽度 `G/s − W/s`，视觉宽度 `= G − W`，与缩放倍数无关；留位视觉恒为 `W`。
+- **实机复测（用户当前 95% 状态）**：`regionArea` rect `[left 44, width 265, right 309]`，与 `scrollRegion` 右缘 309 精确对齐，≤ `scrollArea` 裁剪边 315；放大截图确认「工作区」右侧的搜索、筛选、新建三个按钮及会话行右侧「¥0 5分钟」完整显示、无裁剪。静态检查新增该正确公式并禁止旧式。
+
+### 恢复「会话树缩放」
+
+- `store.listScale` 0.70–1.60（步长 0.01，默认 1.00，百分比显示 70%–160%）；设置页新增「会话树」分组与滑块，实时生效并自动保存。
+- 仅作用于展开态、非 drawer 的 `[data-dshst-part~="region-area"]`（工作区/会话树）。body 写入 `--dshst-list-scale`、`--dshst-list-scale-inv = 1/scale` 与 `data-dshst-tree-scaled`；CSS `zoom` 缩放内容，宽度与 rail 留位 `margin-left` 乘以倒数补偿，视觉仍精确占满原轨道（不溢出、不挤压悬浮 rail / 正文 / 计费卡）。折叠态区域本身隐藏，不受影响；drawer 保持原生。
+- 实机：设置页将滑块从 100% 调到约 130% 后，仅工作区/会话树文字、行高与图标同步放大且限制在侧栏列内（长标题自动省略），悬浮 rail、对话正文与底部计费卡保持原尺寸；点击滑轨恢复 100% 后布局还原。
+
+### 恢复「正文排版」
+
+- 设置页新增「正文排版」分组：
+  - **正文行高** `contentLineHeight`：默认 0 = 跟随原生；切到自定义设 1.50×，滑块 1.10–2.40（步长 0.05）。只作用于 `center-col` 内 `p/li/blockquote/dd/dt/td/th`。
+  - **字距** `letterSpacing`：-0.05–0.08em（步长 0.005，0=原生），显示带符号三位小数 em。
+  - **字重** `fontWeight`：0=跟随原生；滑块 50–900（步长 50）。
+  - **OpenType 特性** `fontFeatures`：`calt` / `case` / `tnum` / `ss01` / `cv11` 独立多选，主题色高亮激活态。
+- 字距/字重/OpenType 作用于 `center-col` 内正文文字块（段落、列表、引用、表格与标题）；**不接管代码块、终端、字体族与字号**。全部通过 body 变量 + `data-dshst-body-*` 属性门控，设置 0/空即恢复原生；卸载插件清理全部属性与变量。
+- bridge 新增 `centerCol → center-col` token（含 body 外部观察与 remount 重打标），CSS 不出现哈希子类选择器。
+- 实机：重载 alpha.9 后设置页正确渲染「会话树缩放 100%」「正文行高 跟随原生/自定义」「字距 / 字重滑块」「OpenType 特性 chips」；点击 `tnum` 进入主题色激活态并写入状态，再次点击取消，退出后无残留。
+
+### 工作区文件夹图标右键自定义
+
+- `plugin.js` 注入 `contextMenus` 服务并注册原生工作区菜单贡献 `sidebar-tuner.workspaceIcon`（target `workspace`, order 180）：右键会话树中工作区行/文件夹图标或该行省略号菜单，在「重命名」之后出现「更改文件夹图标…」。`run` 通过 `dshstRequestWorkspacePicker` 通知 overlay 的 `SidebarRail` 打开同一个 `IconPicker`，带独立文案与「原生文件夹图标（默认）」选项。
+- `store.workspaceIcons = { workspaceId: iconKey }`，只接受图标库已知 key；选择即写入 localStorage，原生选项删除该条。`dshstInstallWorkspaceIcons()` 观察 body `childList` 与 store：在 `[data-row-key^="workspace:"]` 的原生 folder slot 设置 `data-dshst-ws-icon`（CSS 隐藏原生 svg），追加 `.dshst-wsGlyphNode`（`dshstGlyphMarkup(key,16)` 序列化的库 SVG）；不替换 React 子节点，折叠/展开/重挂载后自动补回，颜色继承原生 active/tertiary，hover 换 chevron 逻辑照常。卸载清理全部属性与注入节点。
+- 实机：右键 `gitrepository` 文件夹图标，原生菜单显示「重命名 / 更改文件夹图标… / 在文件夹显示 …」；点击后弹出「更改图标 · gitrepository」选择器；选调色板图标后会话树该工作区文件夹立即变为该图标（当前工作区高亮主题蓝）；再从同一菜单选择「原生文件夹图标（默认）」成功还原。
+
+### 设置页「恢复默认」
+
+- 新增独立「恢复默认」分组：
+  - **全部恢复默认**：一键重置 railStyle/default、railWidth/comfortable、iconSize/medium、qoderOffset/0、footFolded/railFolded=false、listScale/1、contentLineHeight/letterSpacing/fontWeight=0、fontFeatures=[]、workspaceIcons/icons={}、order/hidden=[]；随后自动重新计算并保存所有变量/CSS 状态。
+  - 原「自定义」区保留，改名「仅恢复自定义默认」：只清 order/hidden/icons/workspaceIcons/qoderOffset/railFolded，不动外观与缩放/排版；`customized` 现在也计入 workspaceIcons 与 railFolded。
+- 实机：设置模态滚动可见 OpenType 五个 chips、「全部恢复默认」按钮与说明、以及「仅恢复自定义默认」按钮。
+
+## 0.5.0-alpha.8
+
+**选中的图标使用 DSH 主题色高亮**
+
+- 新增 `--dshst-accent: var(--dsw-alias-state-business-primary, #4176e6)`（宿主主题业务主色，亮/暗主题自动切换）。
+- 活动面板的 rail 图标：颜色改为主题色，底为 14% 主题色透明叠层；hover 仍保持 18% 主题色叠层与主题色图标。覆盖默认紧凑展开、原生外观折叠、Qoder 玻璃胶囊展开/折叠四种外观（各样式专属的灰色/墨色 active 规则均已改为主题色分支）。
+- `activePanelId === null`（对话/首页）时主页按钮也带 `is-active` 与 `aria-current="page"`，同样以主题色高亮；切换到其它面板时高亮转移到对应条目。
+- 图标选择器：当前生效的图标卡片 / 格子用主题色着色 + 13% 主题色底 + 主题色内描边；`✓` 检查标保持主题色。
+- 实机：重载 alpha.8 后当前对话首页图标（house）以 DeepSeek 蓝 + 浅蓝圆底高亮显示，其余图标仍为墨色/65% 淡墨；静态检查新增主题色高亮断言全部通过。
+
+## 0.5.0-alpha.7
+
+### 悬浮条拖动上下限
+
+- Qoder 悬浮 rail 的纵向可拖动范围收紧为：**上限 = 默认锚点 `geom.top`**（不能再向上盖住品牌/新会话区）；**下限 = 计费卡区域 `foot-area` 顶部 − 8px − rail 实际高度**（整条 rail 始终停在计费卡上方）。握把拖动、方向键 ↑/↓ 使用同一 `gripBounds()`。
+- `railHeight` 由 ResizeObserver 跟踪；`footerTop` 在每次测量（resize / MutationObserver，含 `data-dshst-foot-folded` 变化）时从可见的 `footArea` 更新，折叠 sidebar 后保留上次值。窗口缩放、计费卡折叠/展开、条目数量变化导致越界时，渲染用 `effectiveOffset` 夹紧并通过归一化 effect 把 `store.qoderOffset` 回写为夹紧后的值；拖动过程中不回写。旧版无限制拖出的过大偏移在加载后自动收进新范围。
+
+### 计费卡区域折叠按钮（FR-5）
+
+- `dshstInstallFootToggle()` 在原生 `footArea` 顶部（`footerActions` 之前）注入 `.dshst-footToggle`：18px 高的通栏细条，居中 14px Lucide `chevron-down`；展开时箭头朝下，折叠时 `rotate(180deg)` 朝上，过渡仅 `background-color/color .12s` 与 `transform .18s`，reduced-motion 关闭。
+- 折叠只隐藏 `[data-dshst-part~="footer-actions"]`（计费/配额卡），`settingsArea` 头像完整保留。状态存在 `store.footFolded`，挂在 `body[data-dshst-foot-folded]` 上驱动 CSS；同时写旧键 `localStorage['dst-foot-folded']` 并兼容读取旧插件留下的值（本机旧值 '1' 首次加载自动迁移为折叠态）。恢复默认会清除自定义（含位置/收起），但折叠按钮是独立状态；插件卸载时移除注入节点、属性与监听。
+- 注入器同时监听 `childList`（React 重建 footer 时补插）与 `data-dshst-part` 属性变化（冷启动时 bridge 后打标签也能插入）；卸载清理 observer/rAF/按钮。
+- 实机：首次重载因本机旧 `dst-foot-folded=1` 自动进入折叠态——计费卡全部隐藏、头像保留、左缘细条显示朝上箭头；点击细条后计费卡全部展开、箭头翻为朝下；再次收起/展开正常。
+
+### 折叠态 Qoder 悬浮条可收起（避免遮挡会话时间线）
+
+- 折叠态 Qoder rail 底部（齿轮下方）新增 `chevron-left` 按钮「收起图标列」；点击后 `store.railFolded=true`，整条胶囊隐藏，只在窗口左缘（x=0..14）留下一个 14×44px 的玻璃恢复把手 `.dshst-railUnfold`（右半圆角、`chevron-right`，hover/focus 提亮）；点击把手 `railFolded=false` 完整 rail 立即恢复。把手尽量贴左缘，不再遮住时间线圆点/引导线。
+- `railFolded` 只在「Qoder 样式 + sidebar 折叠态」生效；展开 sidebar 时自动显示完整 rail（偏好保留，下次折叠仍收起，直到点把手或恢复默认）；原生紧凑折叠方案不渲染该按钮与把手。
+- 实机：折叠态 Qoder rail 底部出现 `<` 按钮；点击后 rail 消失、左缘仅剩 14px 玻璃恢复把手、时间线完整可见；点击把手完整 rail 恢复；全程无右键菜单/换图标能力丢失（展开 rail 时）。
+
+## 0.5.0-alpha.6
+
+### 热修复：冷启动后原生样式图标列与会话树重叠 / 折叠按钮恢复原始状态
+
+- **根因**：冷启动时宿主 `regionArea` 从侧栏自身内边距起排（约 x=8，行内文字 x≈20），并不自带给自绘 rail 的左侧留位；此前误以为宿主已缩进而删掉了让位规则，导致展开态原生样式 rail（或 Qoder 默认锚点）压在「工作区」标题与会话树上。只有旧会话中某些临时布局看起来正常。
+- **修复**：SidebarRail 在 `store.railWidth` 变化时把选定宽度写入 `document.body.style['--dshst-rail-w']`；CSS 在展开态、非 drawer 时给 `[data-dshst-part~="region-area"]` 加 `margin-left: var(--dshst-rail-w, 40px)`。rail 占 `left=rect.left` 到 `left+W`，会话区从 `rect.left+W` 起、叠加宿主行内边距后文字约 `W+20px`，与 rail 右缘保留约 12px 间隙；紧凑 36 / 舒适 40 / 宽松 48 三档都会让位，原生与 Qoder 样式共用。折叠态原生方案隐藏 regionArea、Qoder 方案悬浮覆盖左侧条，均不需要额外偏移；窄窗 drawer 不加此 margin。
+- **左上角折叠按钮恢复原始状态**：删除之前为对齐菜单文字而加的 `html[data-windows-titlebar] body[data-dshst-ui] [data-sidebar-toggle] > svg { translate: 0 2px; }`，不再对原生折叠按钮或其图标注入任何位移/样式，按钮完全由宿主绘制（此前 alpha.4 记录的「对齐 2px」已回退）。
+- 实机：冷启动重启 DSH（窗口 1920×1032，Qoder 状态保留了用户拖动的纵向偏移）→ Ctrl+R 重新加载新生产包（窗口 1282×821）→ 「工作区」及会话列表相对 rail 明显右移，文字从约 x=20 变为约 x=61，rail 位于 x≈10–52，不再重叠；三个宽度档共用同一变量。静态检查改为断言「不注入 data-sidebar-toggle 样式」与「region-area 显式 margin-left + 运行时写入 --dshst-rail-w」。
+
+**Qoder 悬浮模式图标列支持上下拖动定位（并记住位置）**
+
+- Qoder 样式下胶囊顶部新增握把 `.dshst-railGrip`（三点 `ellipsis` 图标，`cursor: ns-resize`，仅 Qoder 风格渲染；原生样式/原生折叠方案不显示）。
+- 拖动握把：pointer capture 实时预览 `top`（8px 粒度），范围夹在标题栏下方（`titlebarHeight + 8`）到视口底部上方 8px；`pointerup` 把相对锚点的偏移 `qoderOffset` 写入 `dsh-sidebar-tuner:state`；`pointercancel` 回滚到拖动前值。松开后不触发条目点击或排序。
+- 键盘：握把可聚焦（`role="button" tabIndex=0`），`ArrowUp / ArrowDown` 每次移动 8px 并立即持久化；悬停/聚焦显示提示「上下拖动调整图标列位置（方向键微调）」。
+- 持久化与重置：state 新增 `qoderOffset: 0`（px，清洗为非有限值以外的 ±4000 夹紧）；「恢复默认」（右键菜单与设置页）同时把 Qoder 位置复位为 0；Qoder 位置非零时设置页「恢复默认」按钮视为可用。
+- 与折叠解耦：Qoder 折叠方案继承同一偏移，悬浮 rail 折叠前后仍停在用户设定的位置；原生方案忽略该偏移。
+- 实机：热重载到 alpha.6 后 Qoder 胶囊顶部出现三点握把；DevTools 派发真实 PointerEvent 序列（pointerdown → 10×pointermove → pointerup，偏移 +160px）→ rail 整体下移到新位置并写入 state（CUA 的 window-message drag 不产生真实 pointer 事件，故用页面内 PointerEvent 验证同一处理链）；随后在握把上派发 20 次 ArrowUp → 偏移逐次 −8px 回到 0，rail 回到默认锚点，证明键盘路径与持久化复位正常。静态检查新增 alpha.6 断言全部通过。
+
+> 注：本机 DSH 的 CUA 窗口级 `drag` 只发送鼠标消息，不会触发 React `onPointerDown`，因此条目拖拽排序与握把拖动均需真实鼠标或页面内 PointerEvent 才能驱动；真实鼠标会产生 pointer 事件。此前「拖拽排序已验证」的结论应以此更正：排序代码路径与此处握把一样仅由 PointerEvent 验证，尚未用真实硬件鼠标完整实测。
+
+## 0.5.0-alpha.5
+
+折叠态由自绘 rail 接管并直接继承展开态样式；消除 Qoder 悬浮 rail 在折叠动画中的额外负担；完成折叠卡顿与帧间隔实测。
+
+### 折叠态接管、继承展开态样式、折叠卡顿治理与帧间隔实测
+
+**折叠态不再交还原生 panelList**
+
+- 展开与折叠两态都由自绘 rail 接管；原生 `panel-list` 仅在 `body[data-dshst-ui]:not(:has([data-sidebar-drawer]))` 下隐藏，窄窗 drawer 打开时恢复原生列表并隐藏自绘 rail（修正此前 drawer 下原生面板列表也被隐藏的问题）。
+- 折叠态右键菜单、逐个换图标、图标选择器、拖拽排序、悬停提示全部可用（实机折叠态右键「插件/自动化任务」等条目，菜单正常列出管理项）。
+
+**折叠态直接继承展开态样式（一个 `railStyle` 驱动两态，无独立折叠样式设置）**
+
+- `railStyle=default`（紧凑原生）→ **原生图标列折叠方案**：折叠时 rail 回到侧栏顶部原生折叠位置；几何取原生折叠值（40px 列、36px 圆角按钮 `--dsw-radius-md`、2px 间距、主文字色、透明底），首图标字形中心 y≈64、中心 x≈28，与原生折叠 rail 像素位置一致；仍是自绘 rail，所以右键/换图标照常可用。
+- `railStyle=qoder`（悬浮）→ **悬浮方案**：rail 与折叠动画彻底解耦，折叠全程停在展开时位置（left=8, top≈136/实测 scrollRegion.top）完全不动，外观延续 80% 半透明玻璃胶囊 + 内描边/柔影；折叠只收起会话区，主内容区由宿主向左扩展。实测折叠前后 rail 坐标不变（对齐截图像素：首图标中心仍在 y≈155）。
+- 移除了试验中的 `collapsedStyle` 字段与设置项；旧存储里即使带有也被忽略。最终状态字段：`railWidth / iconSize / railStyle / order / hidden / icons`。
+
+**折叠卡顿的原因与处理**
+
+1. `backdrop-filter: blur(12px)` 去掉：rail 下方是纯色侧栏底，模糊没有可见细节收益，却在折叠动画的每一帧对背后变化的栅格做一次模糊重算。改为 80% 半透明填充 + 内描边 + 柔和投影，外观仍是玻璃胶囊。
+2. rail 在折叠时不再隐藏/重绘、不再跟随到新坐标（悬浮方案坐标恒定）；原生 `rail-in` 与自绘 rail 的切换竞争消失。
+3. 折叠态原生 `scroll-region` 的布局盒宽度会收缩到 0（视觉上的 48px 左条由 frame 绘制），因此无法再用它的 rect 宽度居中。现在测量函数在折叠态只读取 `r.top/r.height` 作为原生折叠方案的定位参考，保持展开态最后一次测量作为悬浮锚点；首次冷启动即折叠时用 `标题栏高 + 96` 兜底。监听 `MutationObserver`（class/data 属性 + 子树）与 `ResizeObserver` 重定位，但悬浮方案下不改 geom；折叠切换只触发一次 `collapsedState` 更新，不会在动画帧里反复 setState。
+
+**rAF 帧间隔对比（DSH 0.3.0-rc.3，本机 1505×917，单会话，每阶段约 1.2s）**
+
+测试方法：DevTools Console 注入 rAF 采样，点击原生 `[data-sidebar-toggle]`，统计点击后的帧间隔（ms）。`rail-active` = 当前 Qoder 悬浮 rail 生效；`native` = 临时移除 `body[data-dshst-ui]` 恢复原生 panelList/rail（rail 的 React 子树仍挂载但不可见）。
+
+| 阶段 | frames | avg | p95 | max | >33ms | >50ms |
+|---|---|---|---|---|---|---|
+| 自绘 rail · 折叠 | 154 | 9.7 | 13.9 | 131.9 | 6 | 3 |
+| 原生 rail · 折叠 | 143 | 10.5 | 13.8 | 131.9 | 5 | 5 |
+| 自绘 rail · 展开 | 135 | 11.1 | 21.0 | 187.4 | 6 | 5 |
+| 原生 rail · 展开 | 134 | 11.2 | 26.8 | 222.3 | 6 | 5 |
+
+解读（单轮、有噪声，不能当精确 A/B）：去掉 blur、固定悬浮坐标后，自绘 rail 的折叠帧表现与原生持平（avg 9.7 vs 10.5，p95 几乎相同，max 相同）；展开 p95/max 甚至略好。**两边都有 5–6 帧 >33ms、最大尖峰 132–222ms**，说明折叠/展开的主要掉帧来自宿主侧栏栅格轨道重算 + 会话树/内容区整体 reflow，而不是自绘 rail。把图标列剥离能避免 rail 自身成为额外负担（以及原生 rail 的淡入/滑入竞争），但不会自动消掉宿主那几帧尖峰；要显著降低会话列/内容区负担还需要后续在宿主 grid/会话树层面处理（如冻结轨道、减少会话树节点或 content-visibility 等），这留作后续研究，不在本次改动内。
+
+实机：折叠态两种方案均截图验证；原生方案图标列停靠侧栏顶部；Qoder 方案折叠前后胶囊位置不变、内容区向左铺开；折叠态右键菜单正常；恢复展开态后状态为 `railStyle:'qoder', railWidth:'comfortable'(40px), iconSize:'medium'(16px)`；设置页只剩「样式 / 图标列宽度 / 图标大小 / 自定义」，无折叠态单独设置。
+
+
+## 0.5.0-alpha.4（首个切片：Qoder 样式图标列）
+
+### 调研：本机 Qoder CN 的 sidebar dock 实现
+从 `D:/Develop/Qoder CN/resources/app.asar` 解包读取（`tmp/qoder-files.json` 索引；`Dw6vfA-_.js` 组件代码；`onboardingImportDetectionService-YzcmV9ZH.css` 主题/动画规则）：
+- **尺寸**：宽度可拖 36–48px（`localStorage['qoder.workbench.sidebarDockWidth']`，默认 36，`Math.min(48, Math.max(36, w))`）；dock 表面类 `sidebar-navigation-dock-surface flex w-9 flex-col items-center gap-1 squircle-full p-1` → 36px 宽、4px 内边距、4px 间距、全圆角 squircle；按钮 `sidebar-navigation-dock-button … size-7 shrink-0 justify-center squircle-full` → **28px 圆形**；图标 16px 级，随 `currentColor`。 - **颜色**：`--qcb1a8a` 为 dock ink（浅色/深色取反色）；按钮常态 `color-mix(in srgb, ink 65%, transparent)`，hover / focus-visible / `aria-pressed=true` / `aria-current=page` 时全色；激活指示 `sidebar-navigation-dock-indicator` 是同尺寸 28px `squircle-full` 的 `color-mix(in srgb, ink 14%, transparent)`；分隔线 `sidebar-navigation-dock-divider` ink 15%；普通按钮无 hover 背景，仅变色。 - **材质**：表面 `background: color-mix(in srgb, surface 75%, transparent)` + `backdrop-filter: blur(12px)`，box-shadow 令牌叠加细内描边 + 柔和投影；`prefers-reduced-motion` 之外过渡只做 `color .15s, background-color .15s`。 - **交互逻辑（Qoder 原生）**：点击按钮有 Web Animations 的 440ms 弹性缩放（`scale 1→1.04→1`）；激活指示器由 JS 插到当前按钮内并用弹簧跟随（`[data-sidebar-dock-indicator]`）；autoHide 时可收成 12px 小胶囊，只显示 4px 圆点列（代表各入口 + 当前项 + 更新提示），hover/focus 展开；另有 glass / liquid-glass / frosted 多种材质分支与拖拽调宽把手。这些属于 Qoder 的导航模型，我们的宿主已有原生折叠态和布局，先只移植视觉与几何。
+
+### 实现（可选档，默认不变）
+- state 新增 `railStyle: 'default' | 'qoder'`（默认 `default`，清洗只认这两个值）；`resetRail` 不重置样式偏好 - `.dshst-rail--qoder`：胶囊 dock 宽度 = 36/40 档（映射 Qoder 宽度范围），`padding:4px; gap:4px; border-radius:999px; corner-shape:squircle`，表面 75% 背景色 + `backdrop-filter: blur(12px) saturate(1.15)`（含 `-webkit-`；不支持时回退 94% 不透明填充）+ 内描边/柔和投影，`prefers-reduced-motion` 由既有规则关闭过渡 - Qoder 档按钮 28×28 圆形；常态 ink 65%，hover 全色且无底色，active 14% 同色圆底 + 全色，按压缩放不做（避免引入原生外的动画）；focus-visible 内描边 ink 70%；分隔线 16px 宽、ink 15% - 默认紧凑样式所有规则保持不变；齿轮/右键菜单/图标选择器/拖拽在两种样式下通用 - 同时修正：`--dshst-rail-w` 之前只定义在 body，切到 40px 时内联 `--dshst-btn` 不会重算继承值 → 现在随 `--dshst-btn` 一并内联，40px 时默认档列宽正确为 44px - 原生设置页「图标列 → 样式」新增分段控件：**紧凑原生 / Qoder**，并随选项更新说明文案；按钮尺寸在 Qoder 档解释为胶囊宽度（36/40px，按钮固定 28px） - 版本 0.5.0-alpha.4；静态检查新增 Qoder 可选档断言
+
+### 实机验证（DSH 0.3.0-rc.3）
+- 热重载到 alpha.4，默认仍为紧凑原生；设置页出现「样式 紧凑原生 | Qoder」 - 选 Qoder → 图标列立即变为带细边与柔影的玻璃胶囊 dock（36px 宽），图标为 28px 圆形按钮、常态变淡；放大截图确认胶囊圆角、内描边与原生图标都正常，会话列位置不变 - Qoder 档下把尺寸切到 40px → 胶囊可见变宽，按钮保持 28px 居中；再切回 36px → 胶囊收窄 - 验证中途窗口曾被最小化，按规则暂停 UI 操作；重新打开后已改为新的三档设置，最终本机状态：`railStyle:'qoder', railWidth:'comfortable'(40), iconSize:'medium'(16)`（Qoder 档为当时界面已选项，保留；默认安装/清空存储为紧凑原生 + 舒适 + 中） - 未移植：点击弹性缩放、指示器弹簧跟随、autoHide 圆点胶囊、拖拽调宽把手、liquid/frosted 材质分支；未在深色主题下实机查看 Qoder 档（颜色全部走 DSH token + `color-mix`，理论上随主题）
+
+### 追加：标题栏对齐 / 设置拆分为宽度×图标大小 / Lucide 图标库
+- **Windows 标题栏折叠图标对齐**：实测字形暗像素范围——折叠图标 y12..24（中心 18），「应用 / 编辑」y14..26（中心 20），高出 2px。新增 CSS `html[data-windows-titlebar] body[data-dshst-ui] [data-sidebar-toggle] > svg { translate: 0 2px; }`：只下移 16px 图标字形，按钮 28px 框 / hover 底 / 点击区保持原生；展开与折叠态都生效，其它平台不受影响。复测：图标 y14..26（中心 20），文字中心 20.5，肉眼同轴。 - **设置拆分**：移除旧的「按钮尺寸 36/40」单旋钮，改为两个独立三维选项：
+- 图标列宽度：紧凑 36px / 舒适 40px（默认）/ 宽松 48px（`DSHST_RAIL_WIDTHS`）
+- 图标大小：小 14px / 中 16px（默认）/ 大 20px（`DSHST_ICON_SIZES`）
+- 默认紧凑样式：按钮区 = 列宽 − 4px（32/36/44），图标居中；Qoder 样式：胶囊宽度取列宽，内部圆形按钮固定 28px 居中。两者都通过内联 `--dshst-rail-w` / `--dshst-btn` / `--dshst-icon` 驱动，图标尺寸同时作用于原生图标组件（`size` prop）、Lucide 字形、home/gear 与拖拽 ghost。
+- 旧 `buttonSize` 记录读取时自动迁移：Qoder 档 36→compact、40→comfortable（保持原像素宽度）；默认档 36→comfortable（原 40px 列宽）、40→wide。本机旧 `qoder+40` 迁移为 `qoder+comfortable+medium`，实测与迁移前像素宽度一致。 - **图标库改为 Lucide（开源现代）**：`lucide-static@1.94.0`（ISC，官方 npm 包），生成脚本 `scripts/import-lucide.mjs` 从官方 SVG 抽取几何并内联；共 **326 个图标**（109 个旧 key 全部映射到对应 Lucide 源图标，已存的自定义图标不失效；另新增 217 个），覆盖导航/布局、文件、开发数据、通信、成员、时间、状态自然、媒体创作、商业办公生活、安全电力、AI 等类别，每个带中文名 + 中英文搜索关键词。渲染遵循 Lucide 官方规格：24 网格、`fill:none`、`currentColor`、`stroke-width:2`、round cap/join；数据内联无网络请求；完整 ISC + Feather MIT 许可与版权登记在 `THIRD_PARTY_NOTICES.md`。`dshstGlyph` 支持 path/circle/rect/line/polyline/polygon/ellipse 描述节点。 - 实机：设置页出现「图标列宽度 紧凑/舒适/宽松」与「图标大小 小/中/大」两组分段控件；切「宽松 + 大」后胶囊明显变宽、图标字形变大；恢复「舒适 + 中」后选中态与尺寸一致。右键「自动化任务」→ 更改图标 → 选择器显示 Lucide 线框图标（首页/对话/文件夹/…/筛选等），布局与名称正常，全部由新描述节点渲染；Esc 关闭、页面无异常。 - 静态检查：图标数 ≥300 且校验 Lucide 版本与许可文件；新增宽度/图标尺寸常量与旧字段迁移断言。 
+## 0.5.0-alpha.3
+
+图标列从「能渲染」进入「可管理」：悬停提示、36/40 两档、右键管理、逐个换图标、拖拽排序、本地持久化、原生设置页。
+
+### 新增
+
+- **悬停提示**：portal 到 body 的 `.dshst-railTip`，跟原生 Tooltip 观感一致（tooltip 背景/前景 token、13px/20px、6px 圆角、150ms 淡入、`pre-line`、max-width `min(50vw, 100vw-24px)`、无指针事件、无延迟逐项切换；首次悬停 340ms；滚动/缩放跟随，按钮失联或指针离开/按下即隐藏；`prefers-reduced-motion` 关闭动画）
+- **按钮尺寸 36 / 40**：原生设置页分段控件实时切换，`--dshst-btn` 内联到 rail，rail 宽度 = 按钮 + 4px；不再使用写死的 body 级 rail 宽度
+- **右键管理菜单**：右键任意图标 → 「更改图标…」+ 全部条目复选列表（显示/隐藏，带原生小图标、勾选态、隐藏项弱化）+「恢复默认（顺序 / 显隐 / 图标）」；右键 rail 空白也可打开；Esc / 点外部关闭；portal + fixed 定位并夹在视口内
+- **图标库 + 逐个更换**：内置 49 个 24 网格 / 1.5 描边线框图标（中英文名称 + 关键词可搜索）；选择器显示「原生图标（默认）」及当前生效图标；**默认仍然全部渲染条目原组件，只有用户自己选过的条目才替换**；可随时切回原生
+- **拖拽排序**：pointer capture，4px 阈值区分点击与拖动；仅跨过半行高时变更插入位置（每次移动至多一次 state 更新）；拖动时 other icons 让位预览 + transform 半透明 ghost；pointerup 提交，pointercancel 放弃；拖后抑制误点击
+- **本地持久化**：`dsh-sidebar-tuner:state`（`version:1, buttonSize, order, hidden, icons`），读取时清洗非法值/未知图标，图标库不认识的 key 自动回退原生；`storage` 损坏安全回退默认
+- **原生设置页**：通过 `settings.section` / `settings.section.icon` 注册「sidebar-tuner」独立设置页（与 islands-ui 相同方式），带原生左侧导航图标；齿轮点击打开 DSH 设置并自动定位到本页（直接触发 → 账户菜单回退两条路径）。页面：按钮尺寸 36/40、自定义状态说明、恢复默认（无自定义时禁用）；不做侧栏弹层
+- 构建顺序：`bridge → icons → store → rail → settings → plugin`（dev 构建再附加 `dev.js`）
+
+### 实机验证（DSH 0.3.0-rc.3）
+
+- 热重载到 alpha.3 后图标列仍为原生图标（插件、插件市场、技能、自动化任务、上下文洞察、代码评审、Purge + 主页 + 齿轮）
+- 右键「技能」→ 菜单显示「更改图标…」与 7 个条目复选 + 恢复默认；进入选择器（标题「更改图标 · 技能」、搜索框、原生图标卡片、图标网格）
+- 点选一个库图标 → 该位置的图标立即换成所选图标且其它条目保持原生；dev 自动重载后仍保留（localStorage 生效）
+- 齿轮 → 原生设置弹窗打开并自动定位 sidebar-tuner 页；切到 40px 后 rail 变宽；切回 36px 并「恢复默认」→ 自定义图标/顺序清除、按钮变禁用
+- 拖拽一次后设置页「恢复默认」变为可用（顺序已写入 state）；随后再次恢复默认清理测试数据
+- 静态检查全部通过（新增：默认原组件、原生设置页注册、右键/选择器/指针捕获/存储、无旧 ZOOM/DRAG 合成脚本）
+
+### 尚未在实机验证
+
+- 悬停 tooltip 文本：CUA 的 window-message 鼠标移动未触发真实 pointerenter，代码路径已构建通过但未亲眼验证；需要真实鼠标悬停一次确认
+- 隐藏条目切换、图标搜索过滤、拖拽自动滚动（P1，未实现）
+
+## 0.5.0-alpha.2
+
+开发期热重载改为**插件自带、零第三方依赖**（不再需要 dsh-unlag）。
+
+- 宿主 `index.js`：仅当插件目录存在 `.dev-hot` 标志文件时，注册只读接口
+  `GET /sidebar-tuner-dev/revision`（auth anonymous，只回 `.dev-rev` 字符串）；正式包无 `.dev-hot` → 不注册任何路由，宿主保持空转
+- `src/dev.js`（只在 `--dev` / `--watch` 构建中内联）：`ctx.effect` 里每 600ms 轮询 revision，
+  首次记基线，变化即 `location.reload()`；卸载清定时器
+- `build.mjs`：`--watch --dev` 原子重建 `client.js` 后写 `.dev-rev`（tmp+rename）；`npm run build` 产物不含 dev.js，`scripts/check.mjs` 断言正式 `client.js` 无 dev 轮询
+- `.gitignore` 增加 `.dev-hot` / `.dev-rev`；`docs/REQUIREMENTS.md` FR-9 改为自有通道
+- 实机验证（DSH 0.3.0-rc.3，本机）：先确认新客户端插件形态可被界面重建换新（unlag 仅作一次性踏板）；
+  加载 dev 构建后把 `--dshst-btn` 从 36px 改成 44px → watch 重建并递增 `.dev-rev`（`mxsecnu9-7zeo`）
+  → 页面在 unlag 日志无新增记录的情况下自动重载、图标列按钮变大 → 改回 36px 再次自动重载恢复
+- 证据：unlag-reload.log 最后一条仍为 02:56:09（仅激活 dev 通道那一次），两次自动重载均由插件自身轮询触发
+
+### 修复：品牌行 / 折叠按钮消失与图标列错位
+
+- 不再隐藏原生 `logo-row`：deepseek HARNESS 品牌 logo 与 Windows 标题栏的侧栏折叠按钮随原生行一起保留
+- 原生展开态 `panel-list` 是「图标+文字」整列（在 `regionArea` 上方），不是左侧留白列；
+  现在只隐藏它，并给原生 `regionArea` 加 `margin-left: rail 宽 + 2px` 留出 rail 列
+- 自绘 rail 不再固定 top/left：按原生 `scroll-region` 的 `getBoundingClientRect()` 定位
+  （`left=rect.left+4, top=rect.top, maxHeight=rect.height`），`ResizeObserver` + window resize 重测（rAF 合并）；
+  未量到几何前不显示（`data-dshst-ready`），不再压在会话列表上
+- bridge 新增 `regionArea → region-area` 映射；CSS 隐藏原生列表与缩进都只在展开态生效，折叠态与窄窗 drawer 仍归原生
+- 实机：dev 自动重载后品牌 logo 回归、原生折叠按钮在、rail 位于品牌/新会话行下方并与工作区列表左缘对齐，不再重叠
+
+### 修复：图标列收紧 + 默认渲染原生图标
+
+- 图标列宽度 `--dshst-rail-w = 按钮 + 4px`（36px 档 → 40px，原为 48px）；内边距 2px、图标间距 2px（原 6px / 4px）
+- rail 左缘贴原生滚动区左缘（不再 +4px）；**去掉**给 `regionArea` 的额外 `margin-left`——原生该列本就已从 rail 右侧起排，之前叠了 40px 造成大留白；现在会话树文字回到 x≈60，与 0.4.x 旧紧凑布局一致
+- 图标默认直接渲染 `sidebar.panellist` 条目的**原组件**（`entry.component`，props `{size:16, active}`），彻底不再用占位图标库替换默认图标；原生 9 个图标全部回归；占位 glyph 仅在条目没有组件时兜底
+- 需求同步：FR-6 改为 **DSH 原生设置页**（与 islands-ui 同样的独立设置页，不做侧栏弹层）；FR-8 明确默认原生图标、右键逐个更换、不替用户改默认值
+
+## 0.5.0-alpha.1
+
+重构为纯 DSH 客户端插件的第一块骨架（只本地提交，未发版）。
+
+- 插件形态：`dsh.client` + `client.js` 走 `__ModuleLoader__.load`；宿主 `index.js` 只剩空 `apply()`，
+  不再有 `webserver/index-inject`、内联脚本、自定义路由、`live.css` 轮询
+- 自绘常驻图标列 `SidebarRail`：注册到 `shell.overlay`，面板条目取自
+  `ctx.slots.entriesOfSlot('sidebar.panellist')`（含 `subscribe` 热插拔），激活态读
+  `usePanelInfo(info => info.activePanelId)`，点击走 `ctx.layout.selectPanel(id)`；
+  工作区首页按钮不占常驻选中态；无 `main` 键面板补发 `dsh-panel-activate`
+- Host bridge（最小版）：`localClassName` 剥哈希 + `DSHST_LOCAL_PARTS` 映射写
+  `data-dshst-part`；CSS 只匹配自己的令牌，不出现哈希类名；展开态隐藏原生 `logo-row` 与
+  `panel-list`，原生折叠态与窄窗 drawer 不受影响（`:has` 隐藏自绘 rail）
+- 视觉：36px 按钮（`--dshst-btn`，后续 36/40 可选）、8px 圆角、4px 间距、16px/1.5 线宽图标；
+  只用 DSH token；仅 hover/active 颜色过渡，120ms；`prefers-reduced-motion` 关闭过渡
+- 内置占位图标（12 个 24 网格线框），按 id/label 关键词分配；完整图标库 + 换图标选择器留到 alpha.3
+- 构建：`node build.mjs` 把 `src/bridge.js + icons.js + rail.js + plugin.js + styles/rail.css`
+  合成单文件 `client.js`（原子写 + 行级 sourcemap，语法门禁）；`node build.mjs --watch` 监听 `src/**`
+  增量重建（热重载通道：重建后按 dsh-unlag 刷新按钮，**待实机验证**）
+- 校验：`node scripts/check.mjs` 21 项静态断言全过；新增 `docs/REQUIREMENTS.md` 锁定全套需求
+- 移除：旧 `css.js` 与旧宿主校验脚本（check-plugin / check-listing / verify-entry / verify-host）
+
+## 0.4.11
+
+### 图标列悬停提示恢复
+
+`TIP_SCRIPT` 一直用 `data-dst-rail` 判断「当前是否折叠」，但它是「折叠时保留图标栏」
+这个**功能开关**——默认就开着，于是并排布局里的自绘气泡永远不弹，鼠标停在图标上
+看不到名称。改为看宿主真正的折叠标记 `[data-sidebar-collapsed]`（只在折叠时存在）。
+
+气泡样式改为直接对齐原生 Tooltip（`dsh-client-ui-primitives/Tooltip.module.css`）：
+`padding:3px 7px`、`--dsw-radius-sm`、`--dsw-alias-tooltip-bg` / `-label`、
+`13px/20px`、`max-width:min(50vw, 100vw - 24px)`、150ms 淡入；去掉自带的边框、
+阴影和字体覆盖，和 DSH 自己的提示是同一层皮。
+
+### 计费卡一键折叠
+
+侧栏底部计费卡（`sidebar.footer.action` 插槽里的 `_footerActions`）上方新增一个小箭头：
+
+- 展开时箭头朝下，点击收起；收起后翻转 180° 朝上，再点展开
+- 只隐藏 `_footerActions`（计费/配额这类 footer 插件），头像与设置入口
+  （`_settingsArea`）保留，会话列表自动占满腾出的高度
+- 状态记在 `localStorage['dst-foot-folded']`，挂在 `<html data-dst-foot-folded>`，
+  刷新后保持
+- `MutationObserver` + 1.5s 兜底补挂，宿主重渲染不会把箭头丢掉；没有
+  `footer.action` 插件时不显示
+
+### 勾选保护不再要求写 CSS 选择器
+
+「高级」里新增 **侧栏容器** 勾选列表：每次打开面板扫一遍
+`[class*="_sidebarCol"] [data-slot]`，标签取元素文字前 18 字 + slot 值。勾出来的
+选择器一定是合法的 `[data-slot="…"]`，不会再出现 `.footArea` 这种被浏览器整条丢弃
+的裸类名。「其它区域」保留，作为不在 `data-slot` 里的容器的逃生口。
+
+验证：`check-plugin` / `verify-host` / `verify-entry` 全通过；折叠箭头在运行中的
+DSH 窗口实测（收起只剩头像、箭头朝上，再点恢复）。
+
+## 0.4.11-beta.0
+
+### 「勾选保护」不再要求用户写 CSS 选择器
+
+原来的「其它区域」输入框要求用户自己开 DevTools 找 `data-slot`、手写选择器。失败模式
+还是静默的：写成 `.footArea` 这种带哈希前缀的裸类名时，浏览器会直接丢弃整条 `:not()`
+链，表现成「保护没生效」，并且归因不到原因。
+
+现在「高级」里多一段 **侧栏容器**：
+
+- 每次打开面板扫一遍 `[class*="_sidebarCol"] [data-slot]`，把容器列成勾选项
+- 标签取该元素的文字前 18 字 + slot 值，例如「配额 2% · quota-bar.root」，
+  用户认得出是哪一块，不需要理解 `data-slot` 是什么
+- 与两个预设重复的容器（`sidebar.footer.action`）不重复列出
+- 最多 16 项，超出滚动
+
+勾出来的选择器一定是合法的 `[data-slot="…"]`，填错这个分支直接消失。
+「其它区域」保留在最下面，作为不在 `data-slot` 里的容器的逃生口。
+
+实现细节：
+
+- `collect()` 把三部分合并进 `fontExclude`：预设勾选 → 容器勾选 → 手动输入（去重）
+- `fill()` 反向拆分：命中选择器的归勾选框，形如 `[data-slot="…"]` 且扫到过的归容器，
+  其余留在输入框
+- 面板打开时先 `scanSlots()` 再 `fill()`，否则已保存的容器项会落进手动输入框
+- 重扫时把上一批胶囊开关的 sync 从 `PILL_SYNCS` 摘掉——否则反复开关面板会让它
+  无限增长，`fill()` 每次都要遍历整条历史
+
+`css.js` 未改动，纯 UI 层。
+
+验证：新增一次性脚本 `tmp/verify-slots.mjs`（用 mini-dom 实跑面板脚本）确认扫描列出
+`quota-bar.root` / `cost-meter.card`、预设项不重复、勾选后 `fontExclude` 只含被勾的那项。
+
+## 0.4.10
+
+侧栏像素规格与缩放架构的一次正式收敛。六轮 beta 的明细见下方各节，要点如下。
+
+### 像素对齐
+
+- 入口图标 `stroke-width` 1.8 → **1.5**：24 网格渲染到 16px 时视觉线宽
+  `1.5 × 16/24 = 1.00px`，首次落在整数像素上（dpr=1 的屏幕边缘不再发灰）。
+- 新增按 viewBox 分派的线宽统一：`0 0 24 24` 取 1.5、`0 0 16 16` 取 1.0，
+  两者视觉线宽都是 1.0px。1024 网格的填充型图标不受影响。
+
+### 密度：用行盒与间距，不用整体缩放
+
+- `rowHeight`（默认 28px）：宿主默认 36px 时 16px 图标只占 44%，28px 时升到 57%，
+  10 行少占约 84px。
+- `foldedGap`（默认 2px）：只压折叠栏的图标间隙，不碰图标尺寸。
+- `foldedScale`（默认关）：折叠态是否跟随 `panelScale`。默认关闭——折叠栏保持
+  `railWidth` 原宽，密度只用 `foldedGap` 调。
+
+### 缩放拆成两档
+
+- `fontScale` 退役，换成 `panelScale`（图标列）与 `listScale`（会话列，
+  连带底部计费卡与头像入口），值域 0.7–1.6，步长 0.01。
+- 全程只写一层 zoom（`_sidebarCol > *`），图标列在会话列的 zoom 域内按
+  `panelScale ÷ listScale` 抵消，栏宽同步按比值反算，两档互不影响。
+- 折叠栏是 `position:fixed` 却站在 zoom 上下文里，补 `zoom: 1 ÷ listScale`
+  抵消——否则 `top`/`width` 会被会话列系数放大、整条栏错位。
+
+### 勾选保护
+
+- `fontExclude` 默认值改为空：底部计费卡与头像入口默认跟随会话列缩放。
+- 勾上仍走 `:not()` 链 + `1 ÷ listScale` 倒数，行为与 0.4.9 一致。
+- 嵌套保护项（底部卡片在底部区域里）只让最外层抵消，否则会叠成
+  `1 ÷ listScale²` 反向缩小。
+
+### 面板
+
+新增四个配置项：`panelScale`、`listScale`（排版页）、`rowHeight`、`foldedGap`、
+`foldedScale`（布局页）。数值项统一走滑块 + 数值徽标，缩放步长 0.01。
+
+---
+
+## 0.4.10-beta.6
+
+### 折叠态默认不缩放，密度只靠间距
+
+新增开关 `foldedScale`（布局 → 折叠态跟随图标列缩放），**默认关闭**。
+
+关掉时（默认）：
+
+- 折叠栏宽度 = `railWidth` 原值，图标 16px 原尺寸，`panelScale` 不作用于折叠态
+- 密度只由 `foldedGap` 控制，值是绝对值（`gap:4px`），所见即所得
+- 推挤量 = `railWidth` 原值
+
+打开时：`panelScale` 同时作用于折叠栏（栏宽 `railWidth × panelScale`、栏内行按
+`panelScale` 缩、间距 `calc(Npx × panelScale)`、推挤量同步），即 beta.4 的完整行为。
+
+两种模式下都会给折叠栏补一条 `zoom: 1 ÷ listScale`——那一条不是"缩放功能"，
+而是修复：折叠栏是 `position:fixed` 却在 `_scrollArea` 的 zoom 上下文里，
+不抵消的话 `top/width` 会被会话列系数放大、整条栏错位。
+
+顺带修掉 `fill()` 的一个隐患：没有对应 `<html data-dst-*>` 标记的布尔项
+（`foldedScale` 就是第一个）会调用 `__dstSetFlag(undefined, on)`，
+在 `<html>` 上写出一个 `data-dst-undefined` 属性。
+
+`check-plugin.mjs` 新增 4 条断言（默认不缩栏宽、默认不缩行、默认推挤按原宽、
+未缩放时间距取绝对值），原 3 条折叠缩放断言改为在 `foldedScale: true` 下验证。
+
+## 0.4.10-beta.5
+
+### 折叠态图标间距单独可调
+
+新增 `foldedGap`（布局 → 折叠图标间距，0–16px，默认 2）。
+
+它和 `panelScale` 是两条独立的路径：
+
+| | 改变什么 | 是否碰 zoom |
+|---|---|---|
+| `panelScale` | 图标、行盒、栏宽一起缩 | 要（已处理 fixed 坐标） |
+| `foldedGap` | **只压缩图标之间的空隙**，图标仍是 16px | 不碰 |
+
+因为不碰 zoom，折叠栏始终在 1X 上下文里，`top/bottom/width` 都是原生语义，
+`foldedGap` 的值所见即所得——这也是它比缩放轻的原因。
+
+`panelScale ≠ 1` 时间距按同一比例缩（`gap: calc(4px * 0.9)`），
+否则图标变小而空隙不变，相对会更松。`panelScale = 1` 时就是纯像素值。
+
+`check-plugin.mjs` 新增 2 条断言：间距可设为 0、超限夹到 16。
+
+## 0.4.10-beta.4
+
+### 折叠态真正支持图标列缩放
+
+beta.3 的做法是「抵消回 1X」——不错位，但折叠态等于放弃缩放。原因在于缩放加错了层：
+`_sidebarCol > *` 把折叠栏的祖先也缩了，而折叠栏是 `position:fixed`，
+`left/top/bottom/width` 全被会话列系数乘过一遍。
+
+现在把缩放拆到三层，各归各位：
+
+```css
+/* 1) 栏本身抵消回 1X：坐标、高度、宽度回到原生语义，top 仍是标题栏高度 */
+…[data-sidebar-collapsed] [class*="_panelList"]{zoom:0.8333 !important}   /* 1 ÷ listScale */
+/* 2) 栏宽写成视觉值：1X 上下文里像素即所见 */
+…[data-sidebar-collapsed] [class*="_panelList"]{width:50.40px !important} /* rail × panelScale */
+/* 3) 栏内的行按 panelScale 缩：图标、行盒一起变小 */
+…[data-sidebar-collapsed] [class*="_panelList"] > *{zoom:0.9 !important}
+```
+
+推挤量（`push` 的 `margin-left`）也改成 `railWidth × panelScale`，否则折叠后内容列
+会让位过头或让位不足。
+
+顺带修掉上一版的一个顺序 bug：这三条补丁原本写在折叠态主规则**之前**，
+主规则的 `width: ${rail}px` 在后面把补丁盖回去了，`panelScale` 对折叠态实际无效。
+现在补丁排在主规则之后，并加了 `indexOf` 顺序断言防回归。
+
+限制：`_panelList` 的 `padding` 与 `gap` 仍按 1X 走（它们在栏自身的 zoom 上下文里），
+`panelScale < 1` 时图标格四周的相对留白会略微变大，视觉上可忽略。
+
+## 0.4.10-beta.3
+
+### 自查修掉的 4 个 bug（beta.2 引入或长期潜伏）
+
+- **折叠态图标栏错位**（beta.2 引入）
+  `_sidebarCol > *` 的 zoom 同样罩住了折叠态的 `_panelList`。它是 `position:fixed`，
+  但仍在 `_scrollArea` 的 zoom 上下文里，于是 `left/top/width` 一起被会话列系数放大
+  ——整条栏向下偏、变宽。现在折叠态补一条 `zoom: 1/listScale` 抵消回 1X。
+  代价：折叠态不参与缩放（`top` 取的是标题栏高度变量，没法按系数反算）。
+
+- **入口宽度写死 40px 与 railWidth 耦合**（长期潜伏）
+  `_panelEntry` 宽度是 `railWidth - 16`（从配置算），入口却是硬编码 40px，
+  两者相等纯属 `56 - 16 = 40` 的巧合。把 `railWidth` 改成 48 时入口会比邻居宽 8px。
+  现在走 `--dst-entry-w` 变量，两个值同源。
+
+- **入口宽度被 `!important` 压死**（beta.3 修复过程中引入并当场修掉）
+  初版把 `width` 写进入口主规则，`!important` 连非并排布局时 JS 设的 `100%` 也一起
+  覆盖了，入口从「图标 + 中文名」的整行条目缩成一小块。宽度规则移入并排布局段。
+
+- **嵌套保护区重复抵消**（长期潜伏）
+  同时勾「侧栏底部卡片」和「整个侧栏底部」时，内层元素会乘两次 `1/listScale`，
+  变成 `1/listScale²` —— 保护区反向缩小到 0.69。现在每个保护区都带
+  `:not(其它保护区 *)` 排除，只让最外层抵消。
+
+### 已知限制（不修，写在这里免得再查一遍）
+
+- **放大时垂直溢出**：`_scrollArea` 的 `height:100%` 会被 zoom 乘，`listScale > 1`
+  时内容总高超过侧栏，底部被推出。`fontScale` 时代就有，缩小方向不受影响。
+- **折叠态不跟 `panelScale`**：见上，抵消回 1X 是唯一能让 fixed 定位不错位的做法。
+- **`panelScale` 只在并排布局生效**：面板 hint 已注明。
+
+`check-plugin.mjs` 新增 6 条断言：折叠态抵消、缩放为 1 时不写抵消、入口宽度跟
+railWidth、入口主规则不写死宽度、嵌套保护区只抵消最外层、单保护区照常抵消。
+
+## 0.4.10-beta.2
+
+### 整列缩放拆成两档：图标列 / 会话列
+
+`fontScale` 退役，换成两个独立系数，面板里是两条滑块（值域 0.7–1.6，**步长 0.01**）：
+
+- **`panelScale`（图标列缩放）** 只作用于左侧图标列。栏宽按 `railWidth × panelScale` 走
+  （`grid-template-columns` 在 `_scrollArea` 上按 `panelScale ÷ listScale` 反算），
+  行盒、圆角、图标一起按比例缩，不留空轨道。
+
+- **`listScale`（会话列缩放）** 作用于会话列，**连同底部计费卡与头像设置入口**。
+  实现上沿用了原来的单层 zoom（`_sidebarCol > *`），所以轨道换算与分隔条拖拽那套
+  （`ZOOM_SCRIPT` / `DRAG_SCRIPT`）继续有效，`__dstZoom` 现在取 `listScale`。
+
+- **两档只写一层 zoom。** 图标列在会话列的 zoom 域内按 `panelScale ÷ listScale` 抵消，
+  最终视觉系数正好是 `panelScale`；避免嵌套 zoom 累乘导致的尺寸漂移。
+  抵消只加在展开态——折叠态是 `fixed` 图标栏，推挤量与栏宽都按 `railWidth` 算，
+  再叠一层比值会让定位与 `push` 的 `margin-left` 对不上。
+
+### 勾选保护（`fontExclude`）语义保持
+
+- 默认值从 `['[data-slot="sidebar.footer.action"]']` 改为 `[]`：
+  底部计费卡与头像入口默认跟随会话列缩放（这是本次的需求）。
+- 勾选保护仍然照旧：勾上的选择器会进 `:not()` 链（不吃字体/行高/字距），
+  同时在缩放域内补 `1 ÷ listScale` 的倒数把它抵回原尺寸。
+  想固定底部就勾「侧栏底部卡片」或「整个侧栏底部」，行为与 0.4.9 一致。
+
+- `check-plugin.mjs` 新增 5 条断言：会话列只写一层 zoom、图标列按比值抵消、
+  栏宽按比值换算、只缩图标列时不碰会话列、默认不再保护底部动作槽；
+  `fontScale` 进「已移除键」列表。
+
+## 0.4.10-beta.1
+
+### 行盒高度与图标线宽改为配置项
+
+beta.0 里这两项是写死的常量，只能靠 DevTools 改变量试。现在进面板：
+
+- **`rowHeight`（布局 → 图标行高）** 24–36，默认 28。
+  宿主默认 36（16px 图标只占 44%），28 时占比升到 57%，10 行少占约 84px。
+  设 36 即完全回到原生行高。入口按钮高度跟随它，不再单独配——两者不同高时，
+  入口会成为图标列里唯一「凸出来」的那一行。
+
+- **`iconStroke`（排版 → 图标线宽）** 0.75–2.5，默认 1.5。
+  给的是 24 网格的 `stroke-width` 原值；16px 渲染下 `1.5 → 视觉 1.0px`、
+  `1.8 → 1.2px`。面板只暴露一个数，16 网格的图标按同一视觉线宽自动换算
+  （× 16/24），不用管侧栏里有几套网格。
+
+- `fill()` 的兜底值改成按字段的 `off` 取值。原来只特判了 `fontScale`，
+  新增的两个数值项在旧 override.json 里没有键时，会错误地落到滑块最小值
+  （24px / 0.75）而不是默认值。
+
+- 生成物仍带 CSS 变量（`--dst-row-h` / `--dst-entry-h` / `--dst-stroke-24` /
+  `--dst-stroke-16`），DevTools 里临时覆盖依然有效。
+
+- `check-plugin.mjs` 新增 6 条断言：行盒上下限夹紧、入口高度跟随行盒、
+  24 网格取配置值、16 网格按 16/24 换算、1.8 时换算出 1.2。
+
+## 0.4.10-beta.0
+
+### 视觉规格：像素对齐（beta，待本机 1080P + dpr=1 实测）
+
+依据本机实测（`devicePixelRatio: 1`、侧栏 384px、图标列 56px、宿主行盒 36px、侧栏内图标
+来自 viewBox 24 / 16 / 1024 / 无 viewBox 四套网格）：
+
+- **入口图标线宽 1.8 → 1.5**
+  24 网格渲染到 16px 时，视觉线宽 = `stroke-width × 16/24`。1.8 得到 1.2px，
+  落在亚像素上，dpr=1 的屏幕边缘必然发灰；1.5 精确得到 **1.00px**，是这档尺寸里
+  唯一能落在整数像素的取值。
+
+- **图标列行盒 36px → 28px**
+  宿主默认 36px 行盒里，16px 图标只占 44%，视觉上「漂在空轨道里」。压到 28px 后
+  图标占比升到 57%，10 行高度从 396px 降到约 312px。分隔线与「更多」锚点不参与。
+
+- **入口按钮跟随行盒：高 32 → 28，上间距 4 → 0**
+  原来入口比邻居高、且多出 4px 间隔，是图标列里视觉上唯一「凸出来」的一行。
+
+- **新增全列线宽统一（5.6 段）**
+  `viewBox="0 0 24 24"` 的描边图标取 `stroke-width: 1.5`、`0 0 16 16` 的取 `1`，
+  两者在 16px 渲染下视觉线宽都是 1.0px。可用 `--dst-stroke-24` / `--dst-stroke-16`
+  覆盖。1024 网格的填充型图标不受影响。
+
+- 新增 CSS 变量：`--dst-row-h`（行盒高度）、`--dst-entry-h`（入口高度）。
+
+## 0.4.6
+
+### 修复
+
+- **自检回执不再误报 `hasNav:false`**
+  `rail-report` 原来固定 `setTimeout(3000)` 后只查一次 DOM。侧栏是懒挂载的，启动慢一点就查不到 `_panelList`，于是把「还没渲染」记成了「找不到侧栏」。实测 probe.jsonl 里 123 次回执有 122 次是 `hasNav:false`，看起来像选择器失效，实际只有一次是侧栏恰好在那 3 秒内生成了。
+  现在改成：先在挂载点找一次，找到就立刻回执；没找到就每 250ms 轮询，直到侧栏出现（最多等 15 秒）。回执里新增 `waitedMs`，能直接看出侧栏花了多久才挂上来；15 秒仍没有才记为真阴性。
+
+## 0.4.5
+
+- 修复折叠后左侧一大片空白的问题。
+
+## 0.4.4
+
+- 缩放拖拽跟手；拖拽期间不读布局。
+
+## 0.4.3
+
+- 缩放改为就地换算内联值（照 Nwflower 主题的 page-scale-columns 模型）。
+
+## 0.4.2
+
+- 缩放后分隔条位置跟着缩放后的列宽。
+
+## 0.4.1
+
+- 整体缩放连原生列宽一起放大（内容与轨道按同一比例）。
+
+## 0.4.0
+
+- 正式版：五页面板（字体 / 排版 / 布局 / 对话与终端 / 高级）。
+- 字体族与字号交回 DSH 原生设置，插件不再重复一份。
+- 去掉「打开 DSH 设置」跳转按钮。
