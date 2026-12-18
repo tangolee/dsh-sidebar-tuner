@@ -440,7 +440,7 @@ body[data-dshst-ui] .dshst-rail.dshst-rail--qoder[data-dshst-ready] {
   --dshst-qoder-fill: var(--dsw-alias-bg-layer-2, #ffffff);
   width: var(--dshst-btn);
   padding: 4px;
-  gap: 4px;
+  gap: var(--dshst-user-gap, 4px);
   border-radius: 999px;
   corner-shape: squircle;
   background: color-mix(in srgb, var(--dshst-qoder-fill) 80%, transparent);
