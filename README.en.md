@@ -16,11 +16,9 @@ The same DSH sidebar in three states, left to right: **original without the plug
 
 > The account avatar and nickname at the bottom are replaced with the neutral placeholder `demo-user`; everything else is the real running interface.
 
-The settings screen lives inside DSH's **native Settings** modal:
+The settings screen lives inside DSH's **native Settings** modal; one view covers the icon rail, session tree, body typography, terminal ligatures and reset:
 
-![Icon rail, session tree and body typography controls in DSH native settings](https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/panel.png)
-
-![Body line height, letter spacing, weight, OpenType, terminal ligatures and reset](https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/settings-typography.png)
+![sidebar-tuner 0.5.0 full settings page: icon rail, session tree, body typography, terminal ligatures and reset](https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/settings.png)
 
 ## Languages and localization
 

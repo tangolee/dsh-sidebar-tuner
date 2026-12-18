@@ -19,7 +19,7 @@
 ### 文档与截图
 
 - 中英文 README 改写为面向用户的正式版文档：npm 包名安装、GitHub Release、多语言支持说明、升级与已知边界；移除本地 `link:` 安装方式。
-- 截图重制：`sidebar.png` 改为「无插件原始状态 / 紧凑原生 / 悬浮风格」三栏并排对照；`hero-1280x640.png` 使用 HarmonyOS Sans SC 重新渲染；`panel.png`、`settings-typography.png` 更新为最终版本界面。
+- 截图重制：`sidebar.png` 改为「无插件原始状态 / 紧凑原生 / 悬浮风格」三栏并排对照；`hero-1280x640.png` 使用 HarmonyOS Sans SC 重新渲染；`settings.png` 为 0.5.0 完整设置页单图（图标列/会话树/正文排版/终端连字/恢复默认），替代旧的 `panel.png` 与 `settings-typography.png` 两张分段截图。
 - 截图只替换底部账户头像与昵称为中性占位 `demo-user`，其余为真实界面。
 
 ## 0.5.0-alpha.10

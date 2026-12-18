@@ -16,11 +16,9 @@
 
 > 截图中的账户头像与昵称已替换为中性占位 `demo-user`；界面其余部分为真实运行画面。
 
-设置页注册在 DSH **原生设置**里，可直接调整图标列、会话树与正文排版：
+设置页注册在 DSH **原生设置**里，一屏查看图标列、会话树、正文排版、终端连字与恢复默认：
 
-![设置在 DSH 原生设置页里的图标列、会话树与正文排版控件](https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/panel.png)
-
-![正文行高、字距、字重、OpenType、终端连字与恢复默认](https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/settings-typography.png)
+![sidebar-tuner 0.5.0 完整设置页：图标列、会话树、正文排版、终端连字与恢复默认](https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/settings.png)
 
 ## 多语言与本地化
 
