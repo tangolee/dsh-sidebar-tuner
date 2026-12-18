@@ -1,0 +1,138 @@
+# sidebar-tuner 0.5.0 重构需求（已锁定）
+
+> 状态：2026-12-18 锁定。实现期只做本地 commit；版本 `0.5.0-alpha.N`，定稿验收后发 `0.5.0`。
+> 本文件是本轮重构的唯一需求基线；与旧版 README/CHANGELOG 冲突处以本文件为准。
+
+## 0. 定位与原则
+
+一个只做侧栏的 DSH **客户端插件**：图标列是模型驱动的导航部件（可管理、可换图标、可交互），
+侧栏内容更紧凑可读（可缩放、可调密度），且不进入原生拖拽/重排热路径。
+
+1. **模型驱动**：面板来自 `ctx.slots.entriesOfSlot('sidebar.panellist')`，切换走 `ctx.layout.selectPanel`，激活态读 `usePanelInfo` —— 不读隐藏 DOM 文本、不模拟点击。
+2. **哈希免疫**：Host bridge 剥掉 CSS-module 哈希后写成自己的 `data-dshst-part` 令牌，CSS 只匹配令牌与宿主承诺的 `data-*`/slot/role；改名时安静失效，不误伤。
+3. **性能红线**：不拦原生指针、不合成事件、不逐帧写轨道；原生拖侧栏/滚动/流式输出期间插件零 JS。
+
+优先级：P0 必须 / P1 应该 / P2 可选 / ✕ 取消或退役。
+
+## 1. 范围取舍（相对 0.4.x）
+
+| 旧功能 | 处置 |
+|---|---|
+| 并排布局、`_panelTitle` 隐藏 + 读文本的自绘气泡 | ✕ 退役，改自绘常驻图标列 FR-1 |
+| `collapsedRail` / `railWidth` / `foldedGap` | P0 重构为图标列尺寸参数 |
+| `panelScale` / `listScale` | P0 合成单一 `scale`（0.75–1.60） |
+| `ZOOM_SCRIPT`（逐帧改宿主 grid 轨道） | ✕ 退役，FR-3.3 新路线 |
+| `DRAG_SCRIPT`（拦 pointermove 再合成事件） | ✕ 永久退役 |
+| `override.json`、`/sidebar-tuner/*` 路由、`webserver/index-inject`、`<script>` 内联、`live.css` 轮询 | ✕ 退役，改客户端插件 + `localStorage` |
+| `fontExclude` 勾选保护 + slot 扫描 + `:not()` 链 | ✕ 整个取消，后续按反馈再议 |
+| 侧栏字体族 | ✕ 取消：原生「正文字体」(`--dsh-font-family-text → --dsw-font-family`) 已被验证覆盖侧栏 |
+| `letterSpacing` / `fontWeight` / `fontFeatures` / `contentLineHeight` / `lineHeight` | ✕ 暂缓/取消 |
+| 终端字体族/字号/字距/排版 | ✕ 不碰，归原生 |
+| `terminalLigatures` | P1 保留（终端唯一选项） |
+| `iconStroke` | 固定 1.5（16px 视觉 1.0px），不做旋钮 |
+| `rowHeight`（默认 32，24–40） | P0 保留（会话树密度核心） |
+| 设置面板 / 计费卡折叠 | 保留，按新版重写 |
+
+## 2. 功能需求
+
+### FR-1 图标列（核心）
+
+- FR-1.1 常驻：展开态也有独立图标列，不随工作区折叠消失；侧栏原生折叠态交给原生。
+- FR-1.2 来源：`ctx.slots.entriesOfSlot('sidebar.panellist')` + `subscribe`，热插拔实时显隐；按 `id` 去重。
+- FR-1.3 条目：用内置图标库渲染（FR-8）；顺序/显隐按 id 记忆，条目暂时消失不丢配置。
+- FR-1.4 激活与切换：`usePanelInfo(info => info.activePanelId)`；点击 → `ctx.layout.selectPanel(id)`；无 `main` 键面板补发 `dsh-panel-activate`；窄窗 drawer 走 `layoutService.toggleSidebar()`。
+- FR-1.5 工作区/首页按钮：独立于面板模型，不占常驻选中态；桌面回对话。
+- FR-1.6 拖动排序：仅自家按钮 pointer 事件 + `setPointerCapture`；≥4px 才进入拖动；幽灵 `transform` 跟随；上下边缘自动滚动；松手提交顺序；拖完抑制 click。**P1**
+- FR-1.7 右键管理菜单：显示/隐藏复选 + 重置默认；Esc/点外关闭；键盘可操作。**P1**
+- FR-1.8 悬停名称：**原生 Tooltip 观感**（`3px 7px`、`--dsw-radius-sm`、`--dsw-alias-tooltip-bg/-label`、13px/20px、150ms 淡入、`pointer-events:none`），portal 到 body，延迟 ~300–340ms，已有气泡时直接切换，滚动/resize 跟随。**P1**
+- FR-1.9 设置入口：图标列底部本插件齿轮。
+- FR-1.10 无障碍：`aria-label`、`aria-current`、`aria-expanded`、`focus-visible` 焦点环。
+- FR-1.11 持久化：`dsh-sidebar-tuner:rail`（`{order, hidden}`，带版本号，非法回落）。
+
+### FR-2 侧栏形态与外观
+
+- FR-2.1 展开态：常驻图标列 + 会话列表并排；支持只折叠工作区列表、保留图标列（`Ctrl+B` 可改绑）。**P1**
+- FR-2.2 原生折叠状态机、窄窗 drawer、Windows 原生标题栏与折叠按钮全部不改。
+- FR-2.3 视觉（秀气）：按钮默认 36px（**36 / 40 可选**），圆角 8px，间距 4px；图标 16px、线宽 1.5；只用 DSH token，无投影/毛玻璃/粗描边；会话树默认行高 32。
+- FR-2.4 动效（灵动）：只允许 `transform`/`opacity`/颜色过渡，120–180ms 统一缓动；不做 width/height/grid 过渡；无循环动画、无常驻 rAF/定时器；`prefers-reduced-motion` 全部 0ms；首屏无闪烁无双 rail。
+
+### FR-3 缩放（保留；4K 与大屏也需要放大）
+
+- FR-3.1 `scale`：**0.75–1.60**，步长 0.01，默认 1.00；只作用侧栏；迁移旧配置取 `listScale`（当前 0.95）。
+- FR-3.2 图标、按钮占位、行高、内边距、列宽同步收放，视觉上真的省/占地方。
+- FR-3.3 **性能红线**：禁止在拖拽热路径改宿主 `grid-template-columns`/`handle.style.left`；禁止拦截/合成 pointer 事件；优先把换算后的宽度交还原生宽度状态，让宿主成为轨道唯一写入者；没有接口时只允许非拖拽期一次性、rAF 合并写入，拖拽开始立即停手、松手按原生值重算。
+- FR-3.4 任意 scale 下原生拖拽 1:1 跟手、松手落值正确、双击复位、<1024 自动折叠、264–420 clamp 全由原生计算。
+- FR-3.5 fixed/portal 元素（rail、气泡、菜单、幽灵、弹层）不落入 `zoom` 上下文。
+- FR-3.6 即时预览、可一键回 100%、重启保持。
+- FR-3.7 分档 `railScale` 仅 P2。
+
+### FR-4 排版与密度
+
+- P0：`rowHeight`（默认 32，24–40）、图标间距；实时生效、持久化。
+- P1：`terminalLigatures` 终端连字开关（终端其余一切归原生）。
+- ✕：侧栏字体族（原生已覆盖）、字距、行高倍数、字重、OpenType、正文行高、终端排版、`fontExclude`。
+
+### FR-5 底部计费卡折叠（P1）
+
+沿用现有箭头：`_footerActions` 上方插入，展开朝下、收起 **180° 朝上**；只隐藏 footer 插件、保留头像/设置入口；`localStorage['dst-foot-folded']`。P2：拖动改高。
+
+### FR-6 设置面板（P1）
+
+图标列齿轮打开；单列精简：外观 / 图标列 / 导航 / 排版；改动即生效；恢复默认；配置在 `dsh-sidebar-tuner:*`。P2：导出/导入。
+
+### FR-7 迁移（P0）
+
+- 新版同包名 `dsh-sidebar-tuner` 升 `0.5.0`；首次启动读旧 `override.json` 映射：`listScale/panelScale→scale`（取 listScale，0.95）、`rowHeight→32`、`railWidth 40→按钮 40 档`、`foldedGap`、`terminalLigatures`；其余旧字段丢弃。
+- 检测旧宿主插件仍在加载 → 停用自身并提示卸载，绝不双写侧栏。
+
+### FR-8 图标库（统一第三方图标风格）
+
+- FR-8.1 P0：随 bundle 内置图标库（优先宿主 primitives 线性图标，缺口用 Lucide 同规格，登记许可；无 CDN/无网络请求）。统一 24 网格、`currentColor`、线宽 1.5、16px 渲染；精选 60–90 个、带中英文检索关键词。
+- FR-8.2 P0：默认映射按面板 id；第三方默认保留**原图标**；提供一键 **"统一为图标库"**（已知 id 用映射，未知按关键词猜，再不行通用图标），可关闭恢复原图标。优先级：用户所选 > 统一模式映射 > 原图标 > 通用。
+- FR-8.3 P0：右键条目 →「更改图标…」→ 搜索型选择器（portal、搜索/分类/最近、悬停预览、点击确定、Esc 取消）；底部「使用插件原图标」「恢复默认」；全键盘可操作。
+- FR-8.4 P0：`localStorage['dsh-sidebar-tuner:icons'] = { [panelId]: iconKey | 'original' }`，带版本；面板消失不丢映射；重装沿用。
+- FR-8.5 P0：静态组件打包；选择器关闭零渲染；换一个图标只重渲染一个按钮。
+- FR-8.6 P2：自定义 SVG 上传（净化：禁脚本/外链/事件属性）。
+
+### FR-9 开发期热重载（P0）
+
+- FR-9.1 纯客户端插件；用已安装的 **dsh-unlag** 刷新按钮（或整页刷新）重建界面即换新 `client.js`；不重启 DSH 进程、不中断运行中会话/任务。
+- FR-9.2 `npm run dev` watch `src/**` → 原子重建单文件 `client.js` + sourcemap；目标 ≤2s；构建失败保留上一份可用产物、终端报错。
+- FR-9.3 Spike 第 0 项：实测 unlag 刷新能换掉新 `client.js`；若不能则验证整页刷新能拿到新 bundle，两者都必须不重启进程。
+- FR-9.4 热重载保留 `localStorage` 配置；提供开发期重置钩子。
+- FR-9.5 dev 不进生产：产物无 HMR 轮询/调试路由/浮层；调试钩子按构建常量裁剪。
+- FR-9.6 开发期 console 输出加载/版本/挂载/卸载日志，确认“这一刷换上了新版”。
+
+## 3. 非功能需求
+
+- NFR-1 正式 DSH 客户端插件：`package.json dsh.client` + `window.__ModuleLoader__.load`，`require('react')`/`react-dom`/primitives；宿主 `index.js` 为空壳；无 index-inject/内联脚本/自定义路由。
+- NFR-2 Host bridge 令牌化（见原则 2）；CSS 不出现哈希类名。
+- NFR-3 原生热路径零侵入：拖拽/resize/滚动期间插件零 JS；不监听 window pointermove（自家手势除外、pointer capture 限定）；循环里不读布局。
+- NFR-4 观察器/计时器最小化、rAF 合并、幂等；无 1s/1.5s 轮询；空闲无 rAF/定时器。
+- NFR-5 实测预算（同会话同窗口开关 A/B）：原生侧栏拖拽帧分布 p50/p95 差 ≤5%、长帧不增加；空闲 renderer CPU 增量 ≤1%、无 long task；常驻 DOM 增量 ≤~50；自有交互 60fps 手感。
+- NFR-6 生命周期：`ctx.effect` 登记全部监听/观察器；关闭/卸载 1 帧内恢复原生外观，无残留。
+- NFR-7 兼容：主测 DSH 0.3.0-rc.3；关键服务缺失 → 自动停用并可手动"仍然启用"，不半残。
+- NFR-8 可测：源码模块化 + 单文件产物；静态校验 + 单测 + 真窗口验收。
+- NFR-9 中英文。
+
+## 4. 上线后不做的（Out of scope）
+
+会话正文/输入框/模型选择器换肤、置顶聚合、工作区图标、暗色主题、平滑光标、强调色、替官方修拖动卡顿、终端字体/排版、`fontExclude`。
+
+## 5. 版本与发版纪律
+
+- 重构测试期：**只本地 commit**；不 `git push`、不打 tag、不 `gh release`、不 `npm publish`；远端保持 `v0.4.12`。
+- 版本 `0.5.0-alpha.1` 起逐里程碑递增；每次提交同步 `package.json.version`；本地 `CHANGELOG.md` 记一条。
+- 每个 alpha 门槛：热重载可起页面 + `npm run check` 通过 + 自测不回归。
+- 定稿：验收清单全过 → 版本 `0.5.0` → `chore(release): 0.5.0` → annotated tag `v0.5.0` → push → GitHub Release（含 `dsh-sidebar-tuner.tgz`）；npm 仍由用户在另一台机器发布。
+
+## 6. 里程碑
+
+| 版本 | 内容 |
+|---|---|
+| 0.5.0-alpha.1 | 客户端插件骨架 + 热重载构建 + Host bridge 令牌 + 自绘 rail 渲染/点击/激活态 |
+| 0.5.0-alpha.2 | 悬停名称（原生观感）、36/40 档、设置面板、状态持久化、开关/卸载清理 |
+| 0.5.0-alpha.3 | 拖拽排序、右键显隐、图标库 + 每面板换图标 + 统一模式 |
+| 0.5.0-alpha.4 | 缩放 0.75–1.60（原生宽度交还验证）、rowHeight、计费卡折叠、工作区独立折叠 |
+| 0.5.0-alpha.5 | 旧配置迁移、互斥提示、性能 A/B 验收、动效/无障碍打磨 |
+| 0.5.0 | 定稿发版 |

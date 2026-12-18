@@ -1,0 +1,59 @@
+#!/usr/bin/env node
+/**
+ * Static checks for the 0.5.x client-plugin architecture.
+ * Run after `npm run build` (or `npm run dev`) so client.js is current.
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
+const client = fs.readFileSync(path.join(root, 'client.js'), 'utf8');
+const css = fs.readFileSync(path.join(root, 'src', 'styles', 'rail.css'), 'utf8');
+let failed = 0;
+const check = (name, ok, detail) => {
+  console.log((ok ? '  ✓ ' : '  ✗ ') + name + (detail !== undefined ? '  ' + detail : ''));
+  if (!ok) failed++;
+};
+
+console.log('== 0.5.x 客户端插件检查 ==');
+check('版本号处于 0.5.0-alpha 序列', /^0\.5\.0-alpha\.\d+$/.test(pkg.version), pkg.version);
+check('package.json 声明 client 入口', pkg.dsh && pkg.dsh.client && pkg.dsh.client.platform === 'web');
+check('exports 暴露 ./client', pkg.exports && pkg.exports['./client'] === './client.js');
+check('exports 暴露 .', pkg.exports && pkg.exports['.'] === './index.js');
+check('宿主 index.js 是空壳', (() => {
+  const host = fs.readFileSync(path.join(root, 'index.js'), 'utf8');
+  return /export function apply\(\) \{\}/.test(host) && !host.includes('webserver/index-inject');
+})(), '无 index-inject');
+check('cordis.patch.yml 只有一行 insert', (() => {
+  const patch = fs.readFileSync(path.join(root, 'cordis.patch.yml'), 'utf8');
+  return patch.includes('- id: sidebar-tuner') && patch.includes('name: dsh-sidebar-tuner') && !patch.includes('fontFamily');
+})());
+
+console.log('== 产物 client.js ==');
+check('以 __ModuleLoader__.load 注册', client.includes('window.__ModuleLoader__.load({') && client.includes("id: 'dsh-sidebar-tuner'"));
+check('factory 可解析', (() => {
+  try { new Function('window', client); return true; } catch { return false; }
+})());
+check('含客户端插件 inject 列表', client.includes("inject: ['slots', 'layout']"));
+check('注册到 shell.overlay 槽', client.includes("ctx.slots.inject('shell.overlay'"));
+check('面板来自 sidebar.panellist 官方槽', client.includes("entriesOfSlot('sidebar.panellist')"));
+check('切换走 layout.selectPanel', client.includes('selectPanel'));
+check('激活态读 usePanelInfo', client.includes('usePanelInfo'));
+check('一次性埋点：所有操作走 data-dshst-part 令牌', client.includes('data-dshst-part') && css.includes('[data-dshst-part~='));
+check('CSS 不出现旧式哈希子串选择器', !/\[class\*="_/.test(css));
+
+console.log('== 产物卫生 ==');
+check('不含 index-inject / 自定义路由', !client.includes('webserver/index-inject') && !client.includes('/sidebar-tuner/probe'));
+check('不含 ZOOM/DRAG 合成指针脚本', !client.includes('__dstDragScale') && !client.includes('grid-template-columns'));
+check('不含旧版 CSS 注入遗留', !client.includes('data-dst-tip') && !client.includes('#dst-rail-entry'));
+check('样式内联为 CSS 常量', client.includes('const CSS = ') && client.includes('.dshst-rail'));
+check('CSS 关闭即恢复：规则受 body[data-dshst-ui] 门控', css.includes('body[data-dshst-ui] .dshst-rail') && css.includes('.dshst-rail {\n  display: none;'));
+check('只有 hover/active 过渡，不动 width/height', !/transition:[^;]*(width|height|grid)/.test(css.replace(/\s+/g, ' ')));
+
+if (failed > 0) {
+  console.log('\n' + failed + ' 项未通过');
+  process.exit(1);
+}
+console.log('\n全部通过');

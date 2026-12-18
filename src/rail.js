@@ -1,0 +1,127 @@
+/* ---------------------------------------------------------------------------
+ * SidebarRail (alpha.1)
+ *
+ * A persistent, self-drawn icon rail that replaces the shipped panel column in
+ * the expanded sidebar. Entries come from the host's own `sidebar.panellist`
+ * slot registry, the selected state from `usePanelInfo`, and switching goes
+ * through `ctx.layout.selectPanel` — no DOM scraping, no synthetic clicks.
+ * ------------------------------------------------------------------------- */
+let dshstSlots = null;
+let dshstLayout = null;
+
+function dshstIsZh() {
+  try { return String((navigator && navigator.language) || 'zh').toLowerCase().startsWith('zh'); } catch (e) { return true; }
+}
+
+/** Read the label out of one slot entry (static string or lazy function). */
+function dshstEntryLabel(entry) {
+  const options = (entry && entry.options) || {};
+  let label = options.label;
+  if (typeof label === 'function') {
+    try { label = label(); } catch (e) { label = ''; }
+  }
+  if (label == null || label === '') label = options.title;
+  if (label == null || label === '') label = options.id;
+  return String(label == null ? '' : label);
+}
+
+/** Entries currently registered into the rail slot, deduped by id. */
+function dshstReadEntries() {
+  try {
+    const source = dshstSlots && typeof dshstSlots.entriesOfSlot === 'function'
+      ? dshstSlots.entriesOfSlot('sidebar.panellist')
+      : [];
+    const seen = new Set();
+    const out = [];
+    for (const entry of source || []) {
+      const options = (entry && entry.options) || {};
+      const id = options.id;
+      if (typeof id !== 'string' || id === '' || seen.has(id)) continue;
+      seen.add(id);
+      const label = dshstEntryLabel(entry);
+      out.push({ id, label, glyph: dshstGlyphName(id, label) });
+    }
+    return out;
+  } catch (e) {
+    return [];
+  }
+}
+
+function SidebarRail(props) {
+  const usePanelInfo = props && props.usePanelInfo;
+  // Same hook contract the shipped rail uses; activePanelId null means conversation.
+  const active = usePanelInfo((info) => (info && info.activePanelId != null ? info.activePanelId : null));
+  const [entries, setEntries] = React.useState(() => dshstReadEntries());
+
+  React.useEffect(() => {
+    const refresh = () => setEntries(dshstReadEntries());
+    refresh();
+    let off = null;
+    try {
+      if (dshstSlots && typeof dshstSlots.subscribe === 'function') {
+        const result = dshstSlots.subscribe('sidebar.panellist', refresh);
+        if (typeof result === 'function') off = result;
+        else if (result && typeof result.dispose === 'function') off = () => { try { result.dispose(); } catch (e) {} };
+      }
+    } catch (e) { /* slot subscription is best effort */ }
+    return () => { if (off) { try { off(); } catch (e) {} } };
+  }, []);
+
+  const select = React.useCallback((id) => {
+    try {
+      if (id === null) {
+        const drawer = document.querySelector('[data-sidebar-drawer]');
+        if (drawer !== null && dshstLayout && typeof dshstLayout.toggleSidebar === 'function') {
+          dshstLayout.toggleSidebar();
+          return;
+        }
+      }
+      if (dshstLayout && typeof dshstLayout.selectPanel === 'function') dshstLayout.selectPanel(id);
+      // Panels that take over the center column without a `main` key hear this.
+      if (id === null) document.dispatchEvent(new CustomEvent('dsh-panel-activate', { detail: null }));
+    } catch (e) { /* navigation failures must never break the rail */ }
+  }, []);
+
+  const zh = dshstIsZh();
+  const homeLabel = zh ? '对话' : 'Chat';
+  const navLabel = zh ? '侧栏导航' : 'Sidebar navigation';
+
+  const children = [
+    React.createElement(
+      'button',
+      {
+        key: 'home',
+        type: 'button',
+        className: 'dshst-railBtn dshst-home',
+        'aria-label': homeLabel,
+        'data-dshst-id': 'home',
+        onClick: () => select(null),
+      },
+      dshstGlyph('home', 16),
+    ),
+    React.createElement('div', { key: 'sep', className: 'dshst-railSep', 'aria-hidden': 'true' }),
+  ];
+
+  for (const entry of entries) {
+    const selected = active !== null && active === entry.id;
+    children.push(React.createElement(
+      'button',
+      {
+        key: entry.id,
+        type: 'button',
+        className: 'dshst-railBtn' + (selected ? ' is-active' : ''),
+        'aria-label': entry.label || entry.id,
+        'aria-current': selected ? 'page' : undefined,
+        'data-dshst-id': entry.id,
+        onClick: () => select(entry.id),
+      },
+      dshstGlyph(entry.glyph, 16),
+    ));
+  }
+
+  return React.createElement(
+    'nav',
+    { className: 'dshst-rail', 'aria-label': navLabel, 'data-dshst-rail': '' },
+    children,
+  );
+}

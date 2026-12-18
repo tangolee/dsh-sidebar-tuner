@@ -1,0 +1,112 @@
+/* ---------------------------------------------------------------------------
+ * sidebar-tuner 0.5.0 — rail (alpha.1)
+ * Tokens only; no hashed class names; everything gated by body[data-dshst-ui]
+ * so removing the attribute restores the shipped look in one frame.
+ * ------------------------------------------------------------------------- */
+body[data-dshst-ui] {
+  --dshst-btn: 36px;
+  --dshst-gap: 4px;
+  --dshst-hover: rgba(127, 127, 127, 0.1);
+  --dshst-active: rgba(127, 127, 127, 0.16);
+}
+
+/* The rail only exists once the plugin is applied. */
+.dshst-rail {
+  display: none;
+}
+
+body[data-dshst-ui] .dshst-rail {
+  position: fixed;
+  top: calc(var(--dsh-windows-titlebar-height, 0px) + 10px);
+  left: 8px;
+  z-index: 25;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--dshst-gap);
+  width: calc(var(--dshst-btn) + 12px);
+  padding: 4px 6px;
+  max-height: calc(100vh - var(--dsh-windows-titlebar-height, 0px) - 20px);
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  pointer-events: auto;
+  user-select: none;
+}
+
+body[data-dshst-ui] .dshst-rail::-webkit-scrollbar {
+  width: 0;
+  height: 0;
+}
+
+body[data-dshst-ui] .dshst-railBtn {
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: var(--dshst-btn);
+  height: var(--dshst-btn);
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary, #7a7a7a);
+  cursor: pointer;
+  touch-action: none;
+  transition:
+    background-color 0.12s var(--ds-ease-in-out, ease),
+    color 0.12s var(--ds-ease-in-out, ease),
+    opacity 0.12s var(--ds-ease-in-out, ease);
+}
+
+body[data-dshst-ui] .dshst-railBtn:hover {
+  background: var(--dshst-hover);
+  color: var(--dsw-alias-label-primary, #222);
+}
+
+body[data-dshst-ui] .dshst-railBtn:active {
+  background: var(--dshst-active);
+}
+
+body[data-dshst-ui] .dshst-railBtn.is-active {
+  background: var(--dshst-active);
+  color: var(--dsw-alias-label-primary, #222);
+}
+
+body[data-dshst-ui] .dshst-railBtn:focus-visible {
+  outline: 2px solid var(--dsw-alias-state-business-primary, #4176e6);
+  outline-offset: -2px;
+}
+
+body[data-dshst-ui] .dshst-railBtn svg {
+  display: block;
+}
+
+body[data-dshst-ui] .dshst-railSep {
+  flex: none;
+  width: 20px;
+  height: 1px;
+  margin: 2px 0;
+  background: var(--dsw-alias-border-l3, rgba(127, 127, 127, 0.2));
+}
+
+/* Replace the shipped brand + panel column while the sidebar is expanded.
+ * Collapsed rails and the narrow drawer keep the host's own behaviour. */
+body[data-dshst-ui] [data-dshst-part~="sidebar-root"]:not([data-dshst-part~="sidebar-collapsed"]) [data-dshst-part~="panel-list"],
+body[data-dshst-ui] [data-dshst-part~="sidebar-root"]:not([data-dshst-part~="sidebar-collapsed"]) [data-dshst-part~="logo-row"] {
+  display: none !important;
+}
+
+body[data-dshst-ui]:has([data-dshst-part~="sidebar-collapsed"]) .dshst-rail,
+body[data-dshst-ui]:has([data-sidebar-drawer]) .dshst-rail {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body[data-dshst-ui] .dshst-railBtn {
+    transition: none;
+  }
+}

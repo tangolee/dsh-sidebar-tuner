@@ -1,7 +1,7 @@
 {
   "name": "dsh-sidebar-tuner",
-  "version": "0.4.12",
-  "description": "DSH 桌面端侧栏排版与布局：图标列+会话列并排、折叠保留图标栏、侧栏字号行高行距、中英分栈字体与回退、字距字重 OpenType、正文行高、终端字距连字，配可视化设置面板。字体族与字号交给 DSH 自带设置，插件不重复一份，并提供直达原生设置的入口。 | Sidebar typography and layout for the DSH desktop app: two-column rail layout, collapsible rail, sidebar size/leading, per-language font stacks, tracking/weight/OpenType, content line-height, terminal spacing. Native DSH settings own font families and sizes; the panel links straight to them instead of duplicating.",
+  "version": "0.5.0-alpha.1",
+  "description": "DSH 侧栏专项插件（客户端插件）：自绘常驻图标列（官方槽位驱动、可管理、可换图标）、侧栏缩放与密度、计费卡折叠。 | Sidebar-focused client plugin for DeepSeek Harness: a model-driven persistent icon rail, sidebar scaling and density, collapsible footer card.",
   "type": "module",
   "main": "index.js",
   "license": "MIT",
@@ -19,49 +19,61 @@
     "deepseek-harness",
     "dsh-plugin",
     "sidebar",
+    "icon-rail",
     "theme",
-    "font",
     "layout"
   ],
   "engines": {
     "node": ">=20",
-    "dsh": ">=0.2.2-rc.3 <0.3.0-0 || >=0.3.0-rc.1 <0.4.0-0"
+    "dsh": ">=0.3.0-rc.1 <0.4.0-0"
   },
   "exports": {
     ".": "./index.js",
-    "./css": "./css.js",
+    "./client": "./client.js",
     "./package.json": "./package.json"
   },
   "files": [
     "index.js",
-    "css.js",
+    "client.js",
+    "client.js.map",
     "cordis.patch.yml",
     "README.md",
+    "README.en.md",
     "CHANGELOG.md",
     "LICENSE",
-    "examples",
-    "assets",
     "THIRD_PARTY_NOTICES.md",
+    "docs",
     "scripts"
   ],
   "dsh": {
+    "manifestVersion": 1,
     "bundle": {
       "patch": "./cordis.patch.yml"
     },
+    "client": {
+      "platform": "web",
+      "inject": [],
+      "immediately": true
+    },
+    "engines": {
+      "dsh": ">=0.3.0-rc.1 <0.4.0-0"
+    },
     "compatibility": {
-      "dsh": ">=0.2.2-rc.3 <0.3.0-0 || >=0.3.0-rc.1 <0.4.0-0",
-      "dshReleases": {
-        "0.2.2-rc.3": "compatible",
-        "0.2.2-rc.4": "compatible",
-        "0.2.2-rc.5": "compatible",
-        "0.3.0-rc.1": "compatible",
-        "0.3.0-rc.3": "compatible"
-      }
+      "dsh": ">=0.3.0-rc.1 <0.4.0-0",
+      "node": ">=20",
+      "platforms": [
+        "darwin",
+        "linux",
+        "win32"
+      ],
+      "surfaces": [
+        "web"
+      ]
     }
   },
   "scripts": {
-    "check": "node scripts/check-plugin.mjs && node scripts/verify-host.mjs && node scripts/verify-entry.mjs",
-    "verify": "node scripts/verify-entry.mjs",
-    "check:listing": "node scripts/check-listing.mjs"
+    "build": "node build.mjs",
+    "dev": "node build.mjs --watch",
+    "check": "node scripts/check.mjs"
   }
 }
