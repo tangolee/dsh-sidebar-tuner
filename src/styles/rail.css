@@ -91,10 +91,10 @@ body[data-dshst-ui] .dshst-railSep {
   background: var(--dsw-alias-border-l3, rgba(127, 127, 127, 0.2));
 }
 
-/* Replace only the shipped panel list while the sidebar is expanded. The
- * brand row (with the Windows caption toggle) stays untouched, and the
- * workspace list is indented so the self-drawn rail owns its own column. */
-body[data-dshst-ui] [data-dshst-part~="sidebar-root"]:not([data-dshst-part~="sidebar-collapsed"]) [data-dshst-part~="panel-list"] {
+/* Replace the shipped panel list in BOTH expanded and collapsed rails so the
+ * same right-click menu / icon overrides / drag order work either way. The
+ * narrow-window drawer keeps the host's own panel list and rail untouched. */
+body[data-dshst-ui]:not(:has([data-sidebar-drawer])) [data-dshst-part~="sidebar-root"] [data-dshst-part~="panel-list"] {
   display: none !important;
 }
 
@@ -102,7 +102,6 @@ body[data-dshst-ui] [data-dshst-part~="sidebar-root"]:not([data-dshst-part~="sid
  * rows align with the native label indent), so no extra indent is added —
  * the tight native gap between rail and workspace list is kept as is. */
 
-body[data-dshst-ui]:has([data-dshst-part~="sidebar-collapsed"]) .dshst-rail,
 body[data-dshst-ui]:has([data-sidebar-drawer]) .dshst-rail {
   display: none;
 }
@@ -412,13 +411,17 @@ html[data-windows-titlebar] body[data-dshst-ui] [data-sidebar-toggle] > svg {
  * alpha.4 — optional Qoder-style dock.
  * Geometry and colours measured from the local Qoder CN app (sidebar dock):
  *   surface .sidebar-navigation-dock-surface: w-9 (36px) p-1 (4px) gap-1 (4px)
- *           squircle-full, translucent fill + backdrop blur(12px)
+ *           squircle-full, translucent fill + inner rim / soft shadow
  *   button  .sidebar-navigation-dock-button: size-7 (28px) squircle-full,
  *           idle ink at 65%, hover/active full ink, transition color/background .15s
  *   active  .sidebar-navigation-dock-indicator: same ink at 14% as the pill
  *   divider .sidebar-navigation-dock-divider: ink at 15%
- * Width follows our 36/40 setting (Qoder allows 36–48); buttons stay 28px.
+ * Width follows our 36/40/48 setting; buttons stay 28px.
  * Default style is untouched; this only applies with [data railStyle=qoder].
+ * Performance note: the host's backdrop blur(12px) is intentionally NOT used.
+ * The rail floats over the flat sidebar fill, so blur adds no visible detail
+ * but forces a blur pass over the animated sidebar on every collapse frame;
+ * an 80% translucent fill + rim + shadow keeps the glass look without it.
  * ------------------------------------------------------------------------- */
 body[data-dshst-ui] .dshst-rail.dshst-rail--qoder[data-dshst-ready] {
   --dshst-qoder-ink: var(--dsw-alias-label-primary, #222222);
@@ -428,19 +431,11 @@ body[data-dshst-ui] .dshst-rail.dshst-rail--qoder[data-dshst-ready] {
   gap: 4px;
   border-radius: 999px;
   corner-shape: squircle;
-  background: color-mix(in srgb, var(--dshst-qoder-fill) 75%, transparent);
-  -webkit-backdrop-filter: blur(12px) saturate(1.15);
-  backdrop-filter: blur(12px) saturate(1.15);
+  background: color-mix(in srgb, var(--dshst-qoder-fill) 80%, transparent);
   box-shadow:
     inset 0 0 0 1px color-mix(in srgb, var(--dshst-qoder-ink) 8%, transparent),
     0 6px 18px -8px rgba(0, 0, 0, 0.22),
     0 1px 2px rgba(0, 0, 0, 0.06);
-}
-
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  body[data-dshst-ui] .dshst-rail.dshst-rail--qoder[data-dshst-ready] {
-    background: color-mix(in srgb, var(--dshst-qoder-fill) 94%, transparent);
-  }
 }
 
 body[data-dshst-ui] .dshst-rail--qoder .dshst-railBtn {
@@ -479,4 +474,16 @@ body[data-dshst-ui] .dshst-rail--qoder .dshst-railSep {
   height: 1px;
   margin: 2px 0;
   background: color-mix(in srgb, var(--dshst-qoder-ink) 15%, transparent);
+}
+
+/* Collapsed rail, native-look mode: same self-drawn DOM (so right-click,
+ * icon picking and drag keep working) with the host's collapsed geometry —
+ * 40px column, 36px buttons, 2px gap, rounded-md radius, primary ink. */
+body[data-dshst-ui] .dshst-rail--collapsed-native .dshst-railBtn {
+  border-radius: var(--dsw-radius-md, 12px);
+  color: var(--dsw-alias-label-primary, #222222);
+}
+body[data-dshst-ui] .dshst-rail--collapsed-native .dshst-railBtn:hover {
+  background: var(--dsw-alias-interactive-bg-hover, var(--dshst-hover));
+  color: var(--dsw-alias-label-primary, #222222);
 }

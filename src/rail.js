@@ -218,6 +218,8 @@ function SidebarRail(props) {
   const [entries, setEntries] = React.useState(() => dshstReadEntries());
   const [store, setStore] = React.useState(() => dshstGetState());
   const [geom, setGeom] = React.useState(null);
+  const [collapsedState, setCollapsedState] = React.useState(false);
+  const [collapsedBox, setCollapsedBox] = React.useState(null);
   const [menu, setMenu] = React.useState(null);
   const [picker, setPicker] = React.useState(null);
   const [dragId, setDragId] = React.useState(null);
@@ -247,13 +249,33 @@ function SidebarRail(props) {
   // Align with the host's own scroll region (below brand + new-session rows).
   React.useEffect(() => {
     let ro = null;
+    let mo = null;
+    let observed = null;
     let frame = 0;
     const measure = () => {
       frame = 0;
       const host = document.querySelector('[data-dshst-part~="scroll-region"]');
       if (!host) return;
+      try { if (ro && observed !== host) { if (observed) ro.unobserve(observed); ro.observe(host); observed = host; } } catch (e) { /* best effort */ }
       const r = host.getBoundingClientRect();
-      if (r.width < 40 || r.height < 40) return;
+      const root = host.closest('[data-dshst-part~="sidebar-root"]');
+      const collapsed = root !== null && (root.getAttribute('data-dshst-part') || '').split(/\s+/).includes('sidebar-collapsed');
+      setCollapsedState((prev) => (prev === collapsed ? prev : collapsed));
+      // Floating rail is decoupled from the collapse animation: collapsing only
+      // shrinks the session area (the host grid track animates natively) while
+      // this rail keeps the expanded anchor — it never moves or disappears.
+      if (collapsed) {
+        const cTop = Math.round(r.top - 7);
+        const cMax = Math.round(r.height);
+        setCollapsedBox((prev) => (prev && prev.top === cTop && prev.maxHeight === cMax ? prev : { top: cTop, maxHeight: cMax }));
+        setGeom((prev) => prev || (() => {
+          const tb = parseFloat(window.getComputedStyle(document.documentElement).getPropertyValue('--dsh-windows-titlebar-height')) || 0;
+          const top = Math.round(tb > 0 ? tb + 96 : 136);
+          return { left: 8, top, maxHeight: Math.max(240, window.innerHeight - top - 12) };
+        })());
+        return;
+      }
+      if (r.width < 24 || r.height < 24) return;
       const next = { left: Math.round(r.left), top: Math.round(r.top), maxHeight: Math.round(r.height) };
       setGeom((prev) => (prev && prev.left === next.left && prev.top === next.top && prev.maxHeight === next.maxHeight ? prev : next));
     };
@@ -264,12 +286,21 @@ function SidebarRail(props) {
       if (typeof ResizeObserver === 'function' && host) {
         ro = new ResizeObserver(schedule);
         ro.observe(host);
+        observed = host;
       }
+    } catch (e) { /* best effort */ }
+    // The host may remount the sidebar subtree or swap expanded/collapsed
+    // classes without resizing the same node; watch tokens so geometry and the
+    // collapsed flag always follow, coalesced to one measure per frame.
+    try {
+      mo = new MutationObserver(schedule);
+      mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'data-dshst-part'] });
     } catch (e) { /* best effort */ }
     window.addEventListener('resize', schedule);
     return () => {
       window.removeEventListener('resize', schedule);
       if (ro) ro.disconnect();
+      if (mo) mo.disconnect();
       if (frame !== 0) window.cancelAnimationFrame(frame);
     };
   }, []);
@@ -391,9 +422,24 @@ function SidebarRail(props) {
   const zh = dshstIsZh();
   const homeLabel = zh ? '对话' : 'Chat';
   const navLabel = zh ? '侧栏导航' : 'Sidebar navigation';
+  const collapsed = collapsedState;
+  // Collapsed inherits the expanded rail's style — one setting drives both:
+  //   railStyle = 'default' (compact native) → native collapse scheme: on
+  //       collapse the rail docks to the host's collapsed position at the top
+  //       (40px column, 36px buttons, primary ink), still self-drawn so the
+  //       right-click menu / icon picking keep working.
+  //   railStyle = 'qoder' (floating capsule) → floating scheme: on collapse
+  //       the rail stays exactly where it was during expansion; only the
+  //       session area shrinks while the host expands the content area.
   const qoderStyle = store.railStyle === 'qoder';
-  const railWidthPx = DSHST_RAIL_WIDTHS[store.railWidth] || DSHST_RAIL_WIDTHS.comfortable;
+  const nativeCollapsed = collapsed && !qoderStyle;
+  // Native collapsed scheme reproduces the host rail geometry (40px column,
+  // 36px buttons, 2px gap). Floating/Qoder keeps the width setting and anchor.
+  const railWidthPx = nativeCollapsed ? 40 : (DSHST_RAIL_WIDTHS[store.railWidth] || DSHST_RAIL_WIDTHS.comfortable);
   const iconPx = DSHST_ICON_SIZES[store.iconSize] || DSHST_ICON_SIZES.medium;
+  const railLeftPx = geom === null ? 0 : nativeCollapsed ? 8 : geom.left;
+  const railTopPx = geom === null ? 0 : nativeCollapsed ? (collapsedBox ? collapsedBox.top : geom.top) : geom.top;
+  const railMaxHeightPx = geom === null ? undefined : nativeCollapsed && collapsedBox ? collapsedBox.maxHeight : geom.maxHeight;
   const tipBind = (label) => ({
     onPointerEnter: (event) => { if (event.pointerType === 'touch' || dragRef.current !== null) return; tip.show(event.currentTarget, label); },
     onPointerLeave: () => tip.hide(),
@@ -439,13 +485,14 @@ function SidebarRail(props) {
 
   const railNode = h('nav', {
     className: 'dshst-rail'
-      + (store.railStyle === 'qoder' ? ' dshst-rail--qoder' : '')
+      + (qoderStyle ? ' dshst-rail--qoder' : '')
+      + (nativeCollapsed ? ' dshst-rail--collapsed-native' : '')
       + (dragId === null ? '' : ' is-dragging'),
     'aria-label': navLabel,
     'data-dshst-rail': '',
     'data-dshst-ready': geom ? '1' : undefined,
     style: Object.assign(
-      geom ? { left: geom.left + 'px', top: geom.top + 'px', maxHeight: geom.maxHeight + 'px' } : {},
+      geom ? { left: railLeftPx + 'px', top: railTopPx + 'px', maxHeight: railMaxHeightPx + 'px' } : {},
       // Width and glyph size are independent knobs:
       //   rail width: compact 36 / comfortable 40 / wide 48
       //   icon size : small 14 / medium 16 / large 20

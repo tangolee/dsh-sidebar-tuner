@@ -2,7 +2,8 @@
  * Local preference store for the rail (alpha.3).
  * One namespaced localStorage record; invalid/unknown data falls back safely.
  *   { version:1, railWidth:'compact'|'comfortable'|'wide', iconSize:'small'|'medium'|'large',
- *     railStyle:'default'|'qoder', order:[id...], hidden:[id...], icons:{id:key} }
+ *     railStyle:'default'|'qoder',
+ *     order:[id...], hidden:[id...], icons:{id:key} }
  * Legacy alpha.3 records carrying `buttonSize` are migrated on read.
  * `icons[id] === 'native'` or absent → the entry's own native component.
  * ------------------------------------------------------------------------- */

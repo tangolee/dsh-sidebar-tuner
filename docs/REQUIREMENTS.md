@@ -52,10 +52,11 @@
 ### FR-2 侧栏形态与外观
 
 - FR-2.1 展开态：常驻图标列 + 会话列表并排；支持只折叠工作区列表、保留图标列（`Ctrl+B` 可改绑）。**P1**
-- FR-2.2 原生折叠状态机、窄窗 drawer、Windows 原生标题栏与折叠按钮全部不改。
+- FR-2.2 折叠触发/缓动/栅格轨动画/窄窗 drawer/Windows 原生标题栏与折叠按钮全部沿用宿主。展开与折叠两态的图标列均由自绘 rail 接管（可右键、可换图标）；窄窗 drawer 保留宿主原生 panelList。
 - FR-2.3 视觉（秀气）：**图标列宽度三档** 紧凑 36px / 舒适 40px（默认）/ 宽松 48px；**图标大小三档** 小 14px / 中 16px（默认）/ 大 20px；两者独立设置。默认样式按钮区 = 列宽 − 4px、圆角 8px、间距 2px；原生图标沿用插件自己的绘制，可选图标库用 Lucide 官方 24 网格 / 线宽 2；只用 DSH token；默认样式无投影/毛玻璃/粗描边；会话树默认行高 32。
 - FR-2.4 动效（灵动）：只允许 `transform`/`opacity`/颜色过渡，120–180ms 统一缓动；不做 width/height/grid 过渡；无循环动画、无常驻 rAF/定时器；`prefers-reduced-motion` 全部 0ms；首屏无闪烁无双 rail。
-- FR-2.5 图标列样式变体（alpha.4，✅ 已实现 Qoder 样式）：默认「紧凑原生」之外增加 **Qoder 样式**，在原生设置页「样式」中由用户选择，默认不变、不改原生折叠态。实现依据本机 Qoder CN `sidebarDock`（`Dw6vfA-_.js` + `onboardingImportDetectionService-YzcmV9ZH.css`）：dock 表面 `w-9`(36px)/`p-1`/`gap-1`/`squircle-full` + 75% 色混合 + `backdrop-filter: blur(12px)`；按钮 `size-7`(28px) `squircle-full`，常态 ink 65%、悬停/激活全色，过渡 `.15s`；激活指示为同色 14% 圆形底；分隔线 ink 15%；胶囊宽度使用「图标列宽度」三档（36/40/48，对应 Qoder 原本 36–48 可拖宽并持久化在 `qoder.workbench.sidebarDockWidth`），内部圆形按钮固定 28px；图标大小三档同时作用于原生图标与图标库字形。调研素材：`tmp/qoder-dock-rules.txt`、`tmp/qoder-slices.out.txt`。
+- FR-2.5 图标列样式变体（alpha.4，✅ 已实现 Qoder 样式）：默认「紧凑原生」之外增加 **Qoder 样式**，在原生设置页「样式」中由用户选择，默认不变、不改原生折叠态。实现依据本机 Qoder CN `sidebarDock`（`Dw6vfA-_.js` + `onboardingImportDetectionService-YzcmV9ZH.css`）：dock 表面 `w-9`(36px)/`p-1`/`gap-1`/`squircle-full` + 75% 色混合 + `backdrop-filter: blur(12px)`；按钮 `size-7`(28px) `squircle-full`，常态 ink 65%、悬停/激活全色，过渡 `.15s`；激活指示为同色 14% 圆形底；分隔线 ink 15%；胶囊宽度使用「图标列宽度」三档（36/40/48，对应 Qoder 原本 36–48 可拖宽并持久化在 `qoder.workbench.sidebarDockWidth`），内部圆形按钮固定 28px；图标大小三档同时作用于原生图标与图标库字形。调研素材：`tmp/qoder-dock-rules.txt`、`tmp/qoder-slices.out.txt`。 实现说明：出于折叠动画性能，未使用 Qoder 的 `backdrop-filter: blur(12px)`，改为 80% 半透明底 + 内描边 + 柔和投影（rail 下为纯色侧栏底，模糊无视觉收益但会在折叠每帧强制模糊重算）。
+- FR-2.6 折叠态继承展开态样式（不单独设置折叠样式）：`railStyle=default`（紧凑原生）→ 原生折叠方案，折叠时图标列回到侧栏顶部原生折叠位置，40px 列 / 36px 圆角按钮 / 2px 间距 / 主文字色透明底；`railStyle=qoder`（悬浮）→ 悬浮方案，折叠时图标列停在展开时位置完全不动，保持玻璃胶囊，只收起会话区、主内容区由宿主向左扩展。两种方案均为自绘 rail，右键菜单/换图标/拖拽照常可用。
 
 ### FR-3 缩放（保留；4K 与大屏也需要放大）
 
@@ -139,6 +140,8 @@
 | 0.5.0-alpha.1 | 客户端插件骨架 + 热重载构建 + Host bridge 令牌 + 自绘 rail 渲染/点击/激活态 |
 | 0.5.0-alpha.2 | 悬停名称（原生观感）、36/40 档、设置面板、状态持久化、开关/卸载清理 |
 | 0.5.0-alpha.3 | ✅ 悬停提示、36/40、右键显隐、图标库 + 逐个右键换图标（默认原生，不做自动统一替换）、拖拽排序、本地持久化、原生设置页 |
-| 0.5.0-alpha.4 | 图标列 Qoder 样式（参考本机 Qoder 实现）、缩放 0.75–1.60（原生宽度交还验证）、rowHeight、计费卡折叠、工作区独立折叠 |
-| 0.5.0-alpha.5 | 旧配置迁移、互斥提示、性能 A/B 验收、动效/无障碍打磨 |
+| 0.5.0-alpha.4 | ✅ Qoder 风格玻璃胶囊图标列（参考本机 Qoder 实现）、Windows 标题栏折叠图标对齐、图标列宽度三档 × 图标大小三档、Lucide 1.94.0 图标库（326 枚） |
+| 0.5.0-alpha.5 | ✅ 折叠态由自绘 rail 接管并继承展开态样式（原生停靠折叠方案 / Qoder 悬浮不动方案）、折叠态右键/换图标、去掉 backdrop-filter、折叠 rAF 帧间隔实测 |
+| 0.5.0-alpha.6 | Qoder 模式图标列可上下拖动调整纵向位置并持久化（键盘可调） |
+| 0.5.0-alpha.7+ | 缩放 0.75–1.60（原生宽度交还验证）、rowHeight、计费卡折叠、工作区独立折叠、旧配置迁移/互斥提示、动效与无障碍打磨 |
 | 0.5.0 | 定稿发版 |

@@ -50,7 +50,9 @@ check('不含 ZOOM/DRAG 合成指针脚本', !client.includes('__dstDragScale') 
 check('alpha.3：图标默认渲染条目原组件（不替用户替换默认图标）', client.includes('entry.component') && client.includes('h(entry.component, { size, active: selected })'));
 check('alpha.3：原生设置页注册到 settings.section（非自绘弹层）', client.includes("ctx.slots.inject('settings.section'") && client.includes("name: 'settings.section'") && client.includes('SidebarTunerSettingsPage'));
 check('alpha.3：右键管理 / 逐个换图标 / 拖拽排序 / 本地持久化', client.includes('onContextMenu') && client.includes('IconPicker') && client.includes('setPointerCapture') && client.includes("'dsh-sidebar-tuner:state'"));
-check('alpha.4：Qoder 样式为可选档（默认不变），仅 railStyle=qoder 时启用', client.includes("railStyle === 'qoder' ? ' dshst-rail--qoder' : ''") && css.includes('.dshst-rail--qoder') && css.includes('backdrop-filter: blur(12px)') && client.includes("railStyle: 'default'"));
+check('alpha.4：Qoder 样式为可选档（默认不变），仅 railStyle=qoder 时启用', client.includes("store.railStyle === 'qoder'") && css.includes('.dshst-rail--qoder') && client.includes("railStyle: 'default'"));
+check('alpha.4：折叠态继承展开态（原生→原生折叠方案，Qoder→悬浮方案）；两态均由自绘 rail 接管，右键/换图标可用，drawer 保留原生', client.includes('const nativeCollapsed = collapsed && !qoderStyle;') && !client.includes('collapsedStyle') && css.includes('.dshst-rail--collapsed-native') && css.includes(':not(:has([data-sidebar-drawer]))') && !css.includes(':has([data-dshst-part~="sidebar-collapsed"]) .dshst-rail'));
+check('Qoder 样式不使用 backdrop-filter（折叠动画无实时模糊开销）', !/backdrop-filter\s*:/.test(css) && css.includes('80%, transparent'));
 check('Windows 标题栏折叠图标与菜单文字垂直对齐（仅图标字形下移 2px）', css.includes('[data-sidebar-toggle] > svg') && css.includes('translate: 0 2px;'));
 check('内置图标库为 Lucide 1.94.0（ISC，≥300 个可选图标）', (() => {
   const src = fs.readFileSync(path.join(root, 'src', 'icons.js'), 'utf8');

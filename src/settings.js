@@ -23,7 +23,7 @@ function SidebarTunerSettingsPage() {
   return h('div', { className: 'dshst-set' },
     h('div', { className: 'dshst-setHead' },
       h('div', { className: 'dshst-setTitle' }, 'sidebar-tuner'),
-      h('div', { className: 'dshst-setSub' }, t('侧栏图标列 · 0.5.0-alpha.4', 'Sidebar icon rail · 0.5.0-alpha.4')),
+      h('div', { className: 'dshst-setSub' }, t('侧栏图标列 · 0.5.0-alpha.5', 'Sidebar icon rail · 0.5.0-alpha.5')),
     ),
     h('section', { className: 'dshst-setGroup' },
       h('div', { className: 'dshst-setGroupTitle' }, t('图标列', 'Icon rail')),
@@ -31,8 +31,8 @@ function SidebarTunerSettingsPage() {
         h('div', { className: 'dshst-setRowText' },
           h('div', { className: 'dshst-setRowLabel' }, t('样式', 'Style')),
           h('div', { className: 'dshst-setRowDesc' }, state.railStyle === 'qoder'
-            ? t('Qoder 风格：圆角玻璃胶囊 dock，内含 28px 圆形按钮；胶囊宽度由下方「图标列宽度」决定，整体浮在侧栏左侧。', 'Qoder style: a rounded glass capsule dock with 28px round buttons; its width follows "Rail width" below.')
-            : t('默认：紧凑原生风格，方形圆角按钮贴着原生滚动区排列。', 'Default: compact native-like rail with rounded-square buttons in the shipped column.')),
+            ? t('Qoder 风格（悬浮方案）：圆角玻璃胶囊 dock，内含 28px 圆形按钮；胶囊宽度由下方「图标列宽度」决定。折叠时图标列停在原位不动，只收起会话区、内容区向左扩展；右键菜单与换图标照常可用。', 'Qoder style (floating scheme): rounded glass capsule dock with 28px round buttons; width follows "Rail width" below. On collapse the rail stays exactly where it is — only the session area collapses and the content area expands. Right-click and icon picking keep working.')
+            : t('默认：紧凑原生风格；折叠时沿用原生折叠方案（图标列回到侧栏顶部原生折叠位置，原生紧凑外观）。两种状态都由自绘 rail 接管，右键菜单与换图标照常可用。', 'Default: compact native look; collapsing follows the native collapse scheme (rail docks to the native top position in compact look). Both states are self-drawn, so right-click and icon picking keep working.')),
         ),
         h('div', { className: 'dshst-seg', role: 'radiogroup', 'aria-label': t('图标列样式', 'Rail style') },
           [['default', t('紧凑原生', 'Compact')], ['qoder', 'Qoder']].map(([name, label]) => h('button', {
