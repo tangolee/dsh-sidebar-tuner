@@ -4,6 +4,9 @@
  *   { version:1, railWidth:'compact'|'comfortable'|'wide', iconSize:'small'|'medium'|'large',
  *     railStyle:'default'|'qoder', qoderOffset:number(px, 0 = default anchor),
  *     footFolded:boolean, railFolded:boolean (collapsed Qoder rail retracted),
+ *     listScale:number(0.70..1.60), contentLineHeight:number(0=follow native),
+ *     letterSpacing:number(em,-0.05..0.08), fontWeight:number(0=follow native),
+ *     fontFeatures:[...], workspaceIcons:{workspaceId:key},
  *     order:[id...], hidden:[id...], icons:{id:key} }
  * Legacy alpha.3 records carrying `buttonSize` are migrated on read.
  * `icons[id] === 'native'` or absent → the entry's own native component.
@@ -14,11 +17,12 @@ const DSHST_RAIL_WIDTHS = Object.freeze({ compact: 36, comfortable: 40, wide: 48
 const DSHST_ICON_SIZES = Object.freeze({ small: 14, medium: 16, large: 20 });
 const DSHST_RAIL_WIDTH_KEYS = Object.freeze(Object.keys(DSHST_RAIL_WIDTHS));
 const DSHST_ICON_SIZE_KEYS = Object.freeze(Object.keys(DSHST_ICON_SIZES));
+const DSHST_FONT_FEATURES = Object.freeze(['calt', 'case', 'tnum', 'ss01', 'cv11']);
 let dshstStateCache = null;
 const dshstStateListeners = new Set();
 
 function dshstDefaultState() {
-  return { version: DSHST_STATE_VERSION, railWidth: 'comfortable', iconSize: 'medium', railStyle: 'default', qoderOffset: 0, footFolded: false, railFolded: false, order: [], hidden: [], icons: {} };
+  return { version: DSHST_STATE_VERSION, railWidth: 'comfortable', iconSize: 'medium', railStyle: 'default', qoderOffset: 0, footFolded: false, railFolded: false, listScale: 1, contentLineHeight: 0, letterSpacing: 0, fontWeight: 0, fontFeatures: [], workspaceIcons: {}, order: [], hidden: [], icons: {} };
 }
 
 function dshstSanitizeState(raw) {
@@ -43,6 +47,11 @@ function dshstSanitizeState(raw) {
     } catch (e) { /* ignore */ }
   }
   if (typeof raw.railFolded === 'boolean') base.railFolded = raw.railFolded;
+  if (typeof raw.listScale === 'number' && Number.isFinite(raw.listScale)) base.listScale = Math.round(Math.max(0.7, Math.min(1.6, raw.listScale)) * 100) / 100;
+  if (typeof raw.contentLineHeight === 'number' && Number.isFinite(raw.contentLineHeight) && raw.contentLineHeight > 0) base.contentLineHeight = Math.round(Math.max(1.1, Math.min(2.4, raw.contentLineHeight)) * 100) / 100;
+  if (typeof raw.letterSpacing === 'number' && Number.isFinite(raw.letterSpacing)) base.letterSpacing = Math.round(Math.max(-0.05, Math.min(0.08, raw.letterSpacing)) * 1000) / 1000;
+  if (typeof raw.fontWeight === 'number' && Number.isFinite(raw.fontWeight) && raw.fontWeight > 0) base.fontWeight = Math.max(50, Math.min(900, Math.round(raw.fontWeight)));
+  if (Array.isArray(raw.fontFeatures)) base.fontFeatures = DSHST_FONT_FEATURES.filter((name) => raw.fontFeatures.includes(name));
   if (Array.isArray(raw.order)) base.order = raw.order.filter((x) => typeof x === 'string');
   if (Array.isArray(raw.hidden)) base.hidden = raw.hidden.filter((x) => typeof x === 'string');
   if (raw.icons && typeof raw.icons === 'object') {
@@ -50,6 +59,12 @@ function dshstSanitizeState(raw) {
       if (typeof key !== 'string' || key === '') continue;
       // only keep keys the library knows, or the explicit native marker
       if (key === 'native' || Object.prototype.hasOwnProperty.call(DSHST_LIBRARY, key)) base.icons[id] = key;
+    }
+  }
+  if (raw.workspaceIcons && typeof raw.workspaceIcons === 'object') {
+    for (const [id, key] of Object.entries(raw.workspaceIcons)) {
+      if (typeof id !== 'string' || id === '' || typeof key !== 'string') continue;
+      if (Object.prototype.hasOwnProperty.call(DSHST_LIBRARY, key)) base.workspaceIcons[id] = key;
     }
   }
   return base;
@@ -76,6 +91,12 @@ function dshstSetState(mutator) {
     qoderOffset: prev.qoderOffset,
     footFolded: prev.footFolded,
     railFolded: prev.railFolded,
+    listScale: prev.listScale,
+    contentLineHeight: prev.contentLineHeight,
+    letterSpacing: prev.letterSpacing,
+    fontWeight: prev.fontWeight,
+    fontFeatures: prev.fontFeatures.slice(),
+    workspaceIcons: Object.assign({}, prev.workspaceIcons),
     order: prev.order.slice(),
     hidden: prev.hidden.slice(),
     icons: Object.assign({}, prev.icons),

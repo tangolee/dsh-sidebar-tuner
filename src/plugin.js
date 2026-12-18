@@ -2,7 +2,7 @@
  * Plugin body (alpha.4). Concatenated last by build.mjs; runs inside the
  * module factory where `React`, `ReactDOM` and `CSS` are already in scope.
  * ------------------------------------------------------------------------- */
-const DSHST_VERSION = '0.5.0-alpha.8';
+const DSHST_VERSION = '0.5.0-alpha.9';
 
 function dshstLog() {
   try {
@@ -26,14 +26,18 @@ function dshstApply(ctx) {
     document.body.setAttribute(DSHST_SKIN, '');
     const stopParts = dshstInstallParts();
     const stopFootToggle = dshstInstallFootToggle();
+    const stopWorkspaceIcons = dshstInstallWorkspaceIcons();
     dshstLog('mounted', DSHST_VERSION, 'slots=' + Boolean(dshstSlots), 'layout=' + Boolean(dshstLayout));
     return () => {
       try { stopDev(); } catch (e) {}
       try { stopParts(); } catch (e) {}
       try { stopFootToggle(); } catch (e) {}
+      try { stopWorkspaceIcons(); } catch (e) {}
       if (tag.parentNode) tag.parentNode.removeChild(tag);
       document.body.removeAttribute(DSHST_SKIN);
       document.body.removeAttribute('data-dshst-foot-folded');
+      for (const name of ['data-dshst-tree-scaled', 'data-dshst-body-lh', 'data-dshst-body-track', 'data-dshst-body-weight-on', 'data-dshst-body-feats']) document.body.removeAttribute(name);
+      for (const name of ['--dshst-rail-w', '--dshst-list-scale', '--dshst-list-scale-inv', '--dshst-content-lh', '--dshst-body-letter-spacing', '--dshst-body-weight', '--dshst-font-features']) document.body.style.removeProperty(name);
       for (const el of document.querySelectorAll('[' + DSHST_PART + ']')) el.removeAttribute(DSHST_PART);
       dshstLog('unmounted', DSHST_VERSION);
     };
@@ -48,6 +52,22 @@ function dshstApply(ctx) {
     ctx.slots.register({ name: 'settings.section', id: 'sidebar-tuner', order: 32, label: 'sidebar-tuner' }, SidebarTunerSettingsPage));
   ctx.slots.inject('settings.section.icon', () =>
     ctx.slots.register({ name: 'settings.section.icon', id: 'sidebar-tuner' }, SidebarTunerSectionIcon));
+
+  // Native workspace context menu (right-click a workspace row / its folder
+  // icon, or the row's ellipsis): add "change folder icon" before the
+  // destructive entries. The picker itself lives in SidebarRail's overlay.
+  try {
+    if (ctx.contextMenus && typeof ctx.contextMenus.register === 'function') {
+      ctx.effect(() => ctx.contextMenus.register({
+        id: 'sidebar-tuner.workspaceIcon', target: 'workspace', order: 180,
+        resolve: (target) => [{
+          id: 'changeFolderIcon',
+          label: dshstIsZh() ? '更改文件夹图标…' : 'Change folder icon…',
+          run: () => { dshstRequestWorkspacePicker(target); },
+        }],
+      }));
+    }
+  } catch (e) { /* host without contextMenus: workspace menu item unavailable */ }
 }
 
-return { inject: ['slots', 'layout'], apply: dshstApply };
+return { inject: ['slots', 'layout', 'contextMenus'], apply: dshstApply };

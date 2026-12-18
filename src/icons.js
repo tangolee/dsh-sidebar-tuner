@@ -378,3 +378,24 @@ function dshstGlyph(name, size) {
     'aria-hidden': 'true', focusable: 'false', style: { display: 'block', flex: 'none' },
   }, kids);
 }
+
+/** Serialise a library glyph to static SVG markup (for DOM-injected surfaces
+ *  such as the workspace folder icon in the native session tree). */
+function dshstGlyphMarkup(name, size) {
+  const item = DSHST_LIBRARY[name] || DSHST_LIBRARY.generic;
+  const box = typeof size === 'number' ? size : 16;
+  const parts = [];
+  const d = item && item.d ? item.d : [];
+  for (let i = 0; i < d.length; i++) {
+    const node = d[i];
+    const t = node[0];
+    if (t === 'p') parts.push('<path d="' + node[1] + '"/>');
+    else if (t === 'c') parts.push('<circle cx="' + node[1] + '" cy="' + node[2] + '" r="' + node[3] + '"/>');
+    else if (t === 'r') parts.push('<rect x="' + node[1] + '" y="' + node[2] + '" width="' + node[3] + '" height="' + node[4] + '"' + (node[5] !== undefined ? ' rx="' + node[5] + '"' : '') + '/>');
+    else if (t === 'l') parts.push('<line x1="' + node[1] + '" y1="' + node[2] + '" x2="' + node[3] + '" y2="' + node[4] + '"/>');
+    else if (t === 'pl') parts.push('<polyline points="' + node[1] + '"/>');
+    else if (t === 'pg') parts.push('<polygon points="' + node[1] + '"/>');
+    else if (t === 'e') parts.push('<ellipse cx="' + node[1] + '" cy="' + node[2] + '" rx="' + node[3] + '" ry="' + node[4] + '"/>');
+  }
+  return '<svg viewBox="0 0 24 24" width="' + box + '" height="' + box + '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false" style="display:block;flex:none">' + parts.join('') + '</svg>';
+}

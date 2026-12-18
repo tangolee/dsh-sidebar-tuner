@@ -213,9 +213,98 @@ function dshstInstallFootToggle() {
   };
 }
 
+/* --------------------- workspace folder icon customisation ---------------- */
+// The native workspace menu contribution (registered through ctx.contextMenus)
+// calls dshstRequestWorkspacePicker; the mounted rail opens the shared picker.
+let dshstPendingWorkspaceTarget = null;
+const dshstWorkspacePickerListeners = new Set();
+function dshstRequestWorkspacePicker(target) {
+  if (!target || target.workspaceId === undefined || target.workspaceId === null) return;
+  const id = String(target.workspaceId);
+  const label = String(target.displayTitle || target.path || id);
+  const request = { id, label };
+  let delivered = false;
+  for (const listener of Array.from(dshstWorkspacePickerListeners)) {
+    try { if (listener(request) !== false) delivered = true; } catch (e) { /* ignore listener failure */ }
+  }
+  dshstPendingWorkspaceTarget = delivered ? null : request;
+}
+function dshstSubscribeWorkspacePicker(listener) {
+  dshstWorkspacePickerListeners.add(listener);
+  if (dshstPendingWorkspaceTarget !== null) {
+    const pending = dshstPendingWorkspaceTarget;
+    dshstPendingWorkspaceTarget = null;
+    try { listener(pending); } catch (e) { /* ignore */ }
+  }
+  return () => dshstWorkspacePickerListeners.delete(listener);
+}
+
+// Replace the glyph of workspace folder icons in the session tree without
+// touching React's own children: tag the native folder slot and hide its svg
+// via CSS, append one serialised library svg. A body childList observer
+// re-applies after React remounts/toggles rows; store changes drive updates.
+function dshstInstallWorkspaceIcons() {
+  let observer = null;
+  let frame = 0;
+  let unsubscribe = null;
+  const folderClass = /(?:^|[\s_-])folder(?:$|[\s_-])/;
+  const applyAll = () => {
+    frame = 0;
+    let icons = {};
+    try { icons = dshstGetState().workspaceIcons || {}; } catch (e) { icons = {}; }
+    const rows = document.querySelectorAll('[data-row-key^="workspace:"]');
+    for (const row of rows) {
+      const rowKey = row.getAttribute('data-row-key') || '';
+      const id = rowKey.slice('workspace:'.length);
+      const key = typeof icons[id] === 'string' ? icons[id] : null;
+      let folder = null;
+      for (const child of row.children) {
+        if (child.tagName === 'SPAN' && folderClass.test(String(child.className || ''))) { folder = child; break; }
+      }
+      if (!folder) continue;
+      const valid = key !== null && Object.prototype.hasOwnProperty.call(DSHST_LIBRARY, key);
+      const existing = folder.querySelector(':scope > .dshst-wsGlyphNode');
+      if (!valid) {
+        if (folder.hasAttribute('data-dshst-ws-icon')) folder.removeAttribute('data-dshst-ws-icon');
+        if (existing) existing.remove();
+        continue;
+      }
+      if (folder.getAttribute('data-dshst-ws-icon') !== key) folder.setAttribute('data-dshst-ws-icon', key);
+      if (!existing) {
+        const node = document.createElement('span');
+        node.className = 'dshst-wsGlyphNode';
+        node.setAttribute('data-key', key);
+        node.innerHTML = dshstGlyphMarkup(key, 16);
+        folder.appendChild(node);
+      } else if (existing.getAttribute('data-key') !== key) {
+        existing.setAttribute('data-key', key);
+        existing.innerHTML = dshstGlyphMarkup(key, 16);
+      }
+    }
+  };
+  const schedule = () => { if (frame === 0) frame = window.requestAnimationFrame(applyAll); };
+  applyAll();
+  try { unsubscribe = dshstSubscribeState(schedule); } catch (e) { unsubscribe = null; }
+  try {
+    observer = new MutationObserver(schedule);
+    observer.observe(document.body, { childList: true, subtree: true });
+  } catch (e) { observer = null; }
+  return () => {
+    if (observer) observer.disconnect();
+    if (frame !== 0) window.cancelAnimationFrame(frame);
+    if (typeof unsubscribe === 'function') { try { unsubscribe(); } catch (e) {} }
+    const nodes = document.querySelectorAll('[data-dshst-ws-icon]');
+    for (const folder of nodes) {
+      folder.removeAttribute('data-dshst-ws-icon');
+      const glyph = folder.querySelector(':scope > .dshst-wsGlyphNode');
+      if (glyph) glyph.remove();
+    }
+  };
+}
+
 /* ------------------------------ icon picker ------------------------------ */
 function IconPicker(props) {
-  const { entry, current, onPick, onClose } = props;
+  const { entry, current, onPick, onClose, nativeLabel, note } = props;
   const [query, setQuery] = React.useState('');
   const zh = dshstIsZh();
   React.useEffect(() => {
@@ -247,12 +336,12 @@ function IconPicker(props) {
           placeholder: zh ? '搜索图标（名称 / 关键词）' : 'Search icons (name / keyword)',
           value: query, onChange: (event) => setQuery(event.target.value),
         }),
-        h('div', { className: 'dshst-pickerNote' }, zh ? '默认使用插件自带图标；只有你自己选择的条目才会替换。' : 'Defaults stay the plugin\'s own icon; only entries you pick are replaced.'),
+        h('div', { className: 'dshst-pickerNote' }, note || (zh ? '默认使用插件自带图标；只有你自己选择的条目才会替换。' : 'Defaults stay the plugin\'s own icon; only entries you pick are replaced.')),
         h('button', {
           type: 'button',
           className: 'dshst-pickerNative' + (nativeActive ? ' is-active' : ''),
           onClick: () => onPick('native'),
-        }, h('span', { className: 'dshst-pickerNativeGlyph' }, nativePreview), h('span', null, zh ? '原生图标（默认）' : 'Native icon (default)'),
+        }, h('span', { className: 'dshst-pickerNativeGlyph' }, nativePreview), h('span', null, nativeLabel || (zh ? '原生图标（默认）' : 'Native icon (default)')),
           nativeActive ? h('span', { className: 'dshst-pickerCheck' }, '✓') : null),
         h('div', { className: 'dshst-pickerGrid', role: 'listbox', 'aria-label': zh ? '图标库' : 'Icon library' },
           keys.map((key) => {
@@ -283,6 +372,7 @@ function SidebarRail(props) {
   const [collapsedBox, setCollapsedBox] = React.useState(null);
   const [menu, setMenu] = React.useState(null);
   const [picker, setPicker] = React.useState(null);
+  const [wsPicker, setWsPicker] = React.useState(null);
   const [dragId, setDragId] = React.useState(null);
   const [previewOrder, setPreviewOrder] = React.useState(null);
   const [moveOffset, setMoveOffset] = React.useState(null);
@@ -299,6 +389,7 @@ function SidebarRail(props) {
   const displayOffsetRef = React.useRef(0);
 
   React.useEffect(() => dshstSubscribeState(setStore), []);
+  React.useEffect(() => dshstSubscribeWorkspacePicker(setWsPicker), []);
 
   // Publish the chosen rail width to the sidebar subtree so the expanded
   // workspace/session area reserves exactly this left gutter (cold-start safe:
@@ -308,6 +399,46 @@ function SidebarRail(props) {
     document.body.style.setProperty('--dshst-rail-w', width + 'px');
     return () => { try { document.body.style.removeProperty('--dshst-rail-w'); } catch (e) { /* ignore */ } };
   }, [store.railWidth]);
+
+  // Session-tree zoom + body typography are published as body variables and
+  // presence attributes; removing them returns the shipped look immediately.
+  React.useEffect(() => {
+    const b = document.body;
+    if (store.listScale !== 1) {
+      b.style.setProperty('--dshst-list-scale', String(store.listScale));
+      b.style.setProperty('--dshst-list-scale-inv', String(1 / store.listScale));
+      b.setAttribute('data-dshst-tree-scaled', '');
+    }
+    if (store.contentLineHeight > 0) {
+      b.style.setProperty('--dshst-content-lh', String(store.contentLineHeight));
+      b.setAttribute('data-dshst-body-lh', '');
+    }
+    if (store.letterSpacing !== 0) {
+      b.style.setProperty('--dshst-body-letter-spacing', store.letterSpacing + 'em');
+      b.setAttribute('data-dshst-body-track', '');
+    }
+    if (store.fontWeight > 0) {
+      b.style.setProperty('--dshst-body-weight', String(store.fontWeight));
+      b.setAttribute('data-dshst-body-weight-on', '');
+    }
+    if (store.fontFeatures.length > 0) {
+      b.style.setProperty('--dshst-font-features', store.fontFeatures.map((name) => '"' + name + '" 1').join(', '));
+      b.setAttribute('data-dshst-body-feats', '');
+    }
+    return () => {
+      b.removeAttribute('data-dshst-tree-scaled');
+      b.removeAttribute('data-dshst-body-lh');
+      b.removeAttribute('data-dshst-body-track');
+      b.removeAttribute('data-dshst-body-weight-on');
+      b.removeAttribute('data-dshst-body-feats');
+      b.style.removeProperty('--dshst-list-scale');
+      b.style.removeProperty('--dshst-list-scale-inv');
+      b.style.removeProperty('--dshst-content-lh');
+      b.style.removeProperty('--dshst-body-letter-spacing');
+      b.style.removeProperty('--dshst-body-weight');
+      b.style.removeProperty('--dshst-font-features');
+    };
+  }, [store.listScale, store.contentLineHeight, store.letterSpacing, store.fontWeight, store.fontFeatures.join(',')]);
 
   // Footer billing-card fold state lives on body for the CSS gate.
   React.useEffect(() => {
@@ -414,7 +545,7 @@ function SidebarRail(props) {
 
   React.useEffect(() => {
     if (menu === null && picker === null) return undefined;
-    const onKey = (event) => { if (event.key === 'Escape') { setMenu(null); setPicker(null); } };
+  const onKey = (event) => { if (event.key === 'Escape') { setMenu(null); setPicker(null); setWsPicker(null); } };
     document.addEventListener('keydown', onKey, true);
     return () => document.removeEventListener('keydown', onKey, true);
   }, [menu, picker]);
@@ -458,6 +589,15 @@ function SidebarRail(props) {
     });
     setPicker(null);
   };
+  const pickWorkspaceIcon = (id, key) => {
+    dshstSetState((s) => {
+      if (!s.workspaceIcons || typeof s.workspaceIcons !== 'object') s.workspaceIcons = {};
+      if (key === 'native') delete s.workspaceIcons[id];
+      else s.workspaceIcons[id] = key;
+      return s;
+    });
+    setWsPicker(null);
+  };
 
   const openMenuAt = (x, y, id) => {
     tip.hide();
@@ -465,6 +605,7 @@ function SidebarRail(props) {
     const maxY = Math.max(8, window.innerHeight - 420);
     setMenu({ x: Math.min(Math.max(8, x), maxX), y: Math.min(Math.max(8, y), maxY), id });
     setPicker(null);
+    setWsPicker(null);
   };
 
   /* ------------------------------- drag -------------------------------- */
@@ -610,7 +751,7 @@ function SidebarRail(props) {
   // for the next collapse.
   const foldedFloating = qoderStyle && collapsed && store.railFolded === true;
   const foldRail = () => {
-    tip.hide(); setMenu(null); setPicker(null);
+    tip.hide(); setMenu(null); setPicker(null); setWsPicker(null);
     dshstSetState((s) => { s.railFolded = true; return s; });
   };
   const unfoldRail = () => {
@@ -773,6 +914,15 @@ function SidebarRail(props) {
   if (picker !== null) {
     const entry = ordered.find((e) => e.id === picker.id);
     if (entry) pickerNode = h(IconPicker, { entry, current: store.icons[entry.id], onPick: (key) => pickIcon(entry.id, key), onClose: () => setPicker(null) });
+  }
+  if (wsPicker !== null) {
+    const wsEntry = { id: 'workspace:' + wsPicker.id, label: wsPicker.label, fallback: 'folder', component: null };
+    pickerNode = h(IconPicker, {
+      entry: wsEntry, current: store.workspaceIcons[wsPicker.id],
+      nativeLabel: zh ? '原生文件夹图标（默认）' : 'Native folder icon (default)',
+      note: zh ? '默认使用 DSH 原生文件夹图标；你选择的图标只替换该工作区在会话树里的文件夹图标，并即时保存。' : 'Defaults to the native DSH folder icon; your pick replaces only this workspace\'s folder icon in the session tree and is saved immediately.',
+      onPick: (key) => pickWorkspaceIcon(wsPicker.id, key), onClose: () => setWsPicker(null),
+    });
   }
 
   let ghostNode = null;

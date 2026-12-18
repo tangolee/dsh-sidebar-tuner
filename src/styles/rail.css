@@ -612,3 +612,119 @@ body[data-dshst-ui] .dshst-railUnfold:focus-visible {
   outline: 2px solid var(--dsw-alias-state-business-primary, #4176e6);
   outline-offset: -2px;
 }
+
+/* ---------------------------------------------------------------------------
+ * alpha.9 — session tree scale, body typography, workspace folder glyphs and
+ * the settings sliders/chips for them. All gated by body[data-dshst-ui].
+ * ------------------------------------------------------------------------- */
+
+/* Session tree zoom (expanded, non-drawer). --dshst-list-scale-inv = 1/scale
+ * keeps the visual footprint equal to the available track: zoom multiplies
+ * both the box width and the rail gutter margin back to their native pixels. */
+body[data-dshst-ui][data-dshst-tree-scaled]:not(:has([data-sidebar-drawer])) [data-dshst-part~="sidebar-root"]:not([data-dshst-part~="sidebar-collapsed"]) [data-dshst-part~="region-area"] {
+  zoom: var(--dshst-list-scale, 1);
+  margin-left: calc(var(--dshst-rail-w, 40px) * var(--dshst-list-scale-inv, 1));
+  width: calc((100% - var(--dshst-rail-w, 40px)) * var(--dshst-list-scale-inv, 1));
+}
+
+/* Body typography: conversation text blocks only; code blocks and terminal
+ * keep their own native fonts/sizes/line-heights. */
+body[data-dshst-ui][data-dshst-body-lh] [data-dshst-part~="center-col"] :is(p, li, blockquote, dd, dt, td, th) {
+  line-height: var(--dshst-content-lh) !important;
+}
+body[data-dshst-ui][data-dshst-body-track] [data-dshst-part~="center-col"] :is(p, li, blockquote, dd, dt, td, th, h1, h2, h3, h4, h5, h6) {
+  letter-spacing: var(--dshst-body-letter-spacing) !important;
+}
+body[data-dshst-ui][data-dshst-body-weight-on] [data-dshst-part~="center-col"] :is(p, li, blockquote, dd, dt, td, th, h1, h2, h3, h4, h5, h6) {
+  font-weight: var(--dshst-body-weight) !important;
+}
+body[data-dshst-ui][data-dshst-body-feats] [data-dshst-part~="center-col"] :is(p, li, blockquote, dd, dt, td, th, h1, h2, h3, h4, h5, h6) {
+  font-feature-settings: var(--dshst-font-features) !important;
+}
+
+/* Custom workspace folder glyph inside the native session tree. The native
+ * folder svg stays in React's tree but is hidden; our serialised glyph sits in
+ * the same slot so hover→chevron swap and active colour still work natively. */
+body[data-dshst-ui] [data-dshst-ws-icon] > svg {
+  display: none !important;
+}
+body[data-dshst-ui] .dshst-wsGlyphNode {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 16px;
+  height: 20px;
+  color: inherit;
+}
+body[data-dshst-ui] .dshst-wsGlyphNode svg {
+  display: block;
+}
+
+/* Settings: numeric sliders and feature chips. */
+body[data-dshst-ui] .dshst-setRow--slider .dshst-setRowText {
+  flex: 1 1 auto;
+}
+body[data-dshst-ui] .dshst-setRow--top {
+  align-items: flex-start;
+}
+body[data-dshst-ui] .dshst-setCtrl {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  flex: none;
+}
+body[data-dshst-ui] .dshst-sliderWrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+body[data-dshst-ui] .dshst-slider {
+  width: 168px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--dshst-accent);
+  cursor: pointer;
+}
+body[data-dshst-ui] .dshst-sliderVal {
+  min-width: 78px;
+  text-align: right;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--dsw-alias-label-secondary, #666666);
+}
+body[data-dshst-ui] .dshst-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  flex: none;
+  max-width: 290px;
+}
+body[data-dshst-ui] .dshst-chip {
+  box-sizing: border-box;
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 8px;
+  border: 1px solid var(--dsw-alias-border-l2, rgba(127, 127, 127, 0.22));
+  background: transparent;
+  color: var(--dsw-alias-label-secondary, #666666);
+  font-size: 12px;
+  line-height: 24px;
+  cursor: pointer;
+}
+body[data-dshst-ui] .dshst-chip:hover {
+  background: var(--dshst-hover);
+  color: var(--dsw-alias-label-primary, #222222);
+}
+body[data-dshst-ui] .dshst-chip.is-active {
+  color: var(--dshst-accent);
+  border-color: color-mix(in srgb, var(--dshst-accent) 55%, transparent);
+  background: color-mix(in srgb, var(--dshst-accent) 12%, transparent);
+}
+body[data-dshst-ui] .dshst-chip:focus-visible {
+  outline: 2px solid var(--dshst-accent);
+  outline-offset: 1px;
+}

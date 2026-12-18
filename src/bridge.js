@@ -27,6 +27,7 @@ const DSHST_LOCAL_PARTS = Object.freeze({
   footArea: 'foot-area',
   footerActions: 'footer-actions',
   settingsArea: 'settings-area',
+  centerCol: 'center-col',
 });
 
 /** Extract the local segment from `<hash>_<local>` or `_<hash>_<local>`. */
@@ -84,6 +85,16 @@ function dshstInstallParts() {
     for (const el of all) tag(el);
   };
 
+  // Conversation center column lives outside the sidebar slot. Tag it (and
+  // remounts) with its own token so typography rules never depend on a
+  // CSS-module hash; tag() removes our attribute when the class is gone.
+  const walkCenters = (root) => {
+    if (!root || root.nodeType !== 1) return;
+    if (root.matches && root.matches('[class*="centerCol"]')) tag(root);
+    if (!root.querySelectorAll) return;
+    for (const el of root.querySelectorAll('[class*="centerCol"]')) tag(el);
+  };
+
   const flush = () => {
     frame = 0;
     for (const node of queue) walk(node);
@@ -97,6 +108,7 @@ function dshstInstallParts() {
 
   const existing = document.querySelector(SLOT);
   if (existing !== null) walk(existing);
+  walkCenters(document.body);
 
   let observer = null;
   try {
@@ -105,10 +117,14 @@ function dshstInstallParts() {
         if (record.type === 'attributes') {
           const el = record.target;
           if (el && el.nodeType === 1 && el.closest && el.closest(SLOT) !== null) schedule(el);
+          else if (el && el.nodeType === 1) walkCenters(el);
           continue;
         }
         for (const node of record.addedNodes) {
-          if (node.nodeType === 1) schedule(node);
+          if (node.nodeType === 1) {
+            schedule(node);
+            walkCenters(node);
+          }
         }
       }
     });
