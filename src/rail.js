@@ -9,6 +9,18 @@
 var h = React.createElement;
 let dshstSlots = null;
 
+function dshstUI(key, params) { return dshstT('ui', key, params); }
+
+/** Localised picker label: curated Chinese names for zh, Lucide id otherwise. */
+function dshstIconLabel(key) {
+  const item = DSHST_LIBRARY[key];
+  if (!item) return key;
+  if (dshstLocaleBase() === 'zh') return item.name;
+  const match = /lucide:([a-z0-9-]+)/i.exec(item.keys || '');
+  const id = match ? match[1] : key;
+  return id.split('-').map((part, index) => (index === 0 ? part.charAt(0).toUpperCase() + part.slice(1) : part)).join(' ');
+}
+
 function dshstEntryLabel(entry) {
   const options = (entry && entry.options) || {};
   let label = options.label;
@@ -131,7 +143,7 @@ function dshstOpenSettings() {
     let timer = 0;
     const clickSettingsItem = () => {
       const items = Array.from(document.querySelectorAll('[role="menu"] [role="menuitem"], [role="menu"] [role="menuitemradio"], [role="menu"] button, [role="menu"] a'));
-      const item = items.find((el) => /设置|Settings|偏好|Preferences/i.test(el.textContent || ''));
+      const item = items.find((el) => /设置|偏好|設定|環境設定|Configuración|Preferencias|Paramètres|Préférences|Einstellungen|Präferenzen|Настройки|Параметры|Configurações|Preferências|Settings|Preferences/i.test(el.textContent || ''));
       if (!(item instanceof HTMLElement)) return false;
       observer.disconnect();
       if (timer !== 0) window.clearTimeout(timer);
@@ -149,19 +161,18 @@ function dshstOpenSettings() {
 
 /* --------------------------- footer fold toggle --------------------------- */
 // Injects a slim chevron bar as the first child of the native foot area, above
-// footerActions (billing/quota cards) and above settingsArea (avatar). Folded
+  // footerActions (footer action widgets, e.g. billing/quota cards) and above settingsArea (avatar). Folded
 // state hides only footerActions via body[data-dshst-foot-folded]; the avatar
 // stays. State lives in store.footFolded and mirrors legacy dst-foot-folded.
 function dshstInstallFootToggle() {
   let button = null;
   let stopWatch = null;
   let frame = 0;
-  const zh = dshstIsZh();
   const sync = () => {
     if (!button) return;
     const folded = dshstGetState().footFolded === true;
     button.setAttribute('aria-expanded', folded ? 'false' : 'true');
-    const label = folded ? (zh ? '展开计费卡' : 'Expand billing cards') : (zh ? '收起计费卡' : 'Collapse billing cards');
+    const label = dshstUI(folded ? 'footer.expand' : 'footer.collapse');
     button.setAttribute('aria-label', label);
     button.title = label;
   };
@@ -189,6 +200,12 @@ function dshstInstallFootToggle() {
   const schedule = () => { if (frame === 0) frame = window.requestAnimationFrame(ensure); };
   ensure();
   const unsubscribe = dshstSubscribeState(sync);
+  let unsubscribeLocale = null;
+  try {
+    const service = dshstLocaleLive();
+    if (service && typeof service.subscribe === 'function') unsubscribeLocale = service.subscribe(sync);
+  } catch (e) { unsubscribeLocale = null; }
+  dshstLocaleWaiters.add(sync);
   try {
     // Scoped to the sidebar slot: streaming conversation text never wakes it.
     // attributes: the bridge tags footArea after the sidebar DOM already exists.
@@ -198,6 +215,8 @@ function dshstInstallFootToggle() {
     if (typeof stopWatch === 'function') { try { stopWatch(); } catch (e) {} }
     if (frame !== 0) window.cancelAnimationFrame(frame);
     unsubscribe();
+    dshstLocaleWaiters.delete(sync);
+    if (typeof unsubscribeLocale === 'function') { try { unsubscribeLocale(); } catch (e) {} }
     if (button) {
       button.removeEventListener('click', onClick);
       if (button.parentElement) button.remove();
@@ -244,7 +263,12 @@ function dshstInstallWorkspaceIcons() {
   const applyAll = () => {
     frame = 0;
     let icons = {};
-    try { icons = dshstGetState().workspaceIcons || {}; } catch (e) { icons = {}; }
+    try {
+      const state = dshstGetState();
+      // While the master switch is off, strip any custom folder glyphs so the
+      // native session tree is shown untouched (preferences stay in the store).
+      if (state.enabled !== false) icons = state.workspaceIcons || {};
+    } catch (e) { icons = {}; }
     const rows = document.querySelectorAll('[data-row-key^="workspace:"]');
     for (const row of rows) {
       const rowKey = row.getAttribute('data-row-key') || '';
@@ -297,7 +321,6 @@ function IconPicker(props) {
   dshstUseLocaleRevision();
   const { entry, current, onPick, onClose, nativeLabel, note } = props;
   const [query, setQuery] = React.useState('');
-  const zh = dshstIsZh();
   React.useEffect(() => {
     const onKey = (event) => { if (event.key === 'Escape') onClose(); };
     document.addEventListener('keydown', onKey, true);
@@ -307,13 +330,13 @@ function IconPicker(props) {
   const keys = DSHST_LIBRARY_KEYS.filter((key) => {
     if (q === '') return true;
     const item = DSHST_LIBRARY[key];
-    return (key + ' ' + item.name + ' ' + item.keys).toLowerCase().includes(q);
+    return (key + ' ' + item.name + ' ' + dshstIconLabel(key) + ' ' + item.keys).toLowerCase().includes(q);
   });
   const nativeActive = current === undefined || current === null || current === 'native';
   let nativePreview;
   try { nativePreview = entry.component ? h(entry.component, { size: 20, active: false }) : dshstGlyph(entry.fallback || 'generic', 20); }
   catch (e) { nativePreview = dshstGlyph(entry.fallback || 'generic', 20); }
-  const title = zh ? '更改图标 · ' + (entry.label || entry.id) : 'Change icon · ' + (entry.label || entry.id);
+  const title = dshstUI('picker.title', { name: entry.label || entry.id });
   const onPickerKey = (event) => {
     const root = event.currentTarget;
     const search = root.querySelector('.dshst-pickerSearch');
@@ -336,35 +359,36 @@ function IconPicker(props) {
       h('div', { className: 'dshst-picker', role: 'dialog', 'aria-label': title, onKeyDown: onPickerKey },
         h('div', { className: 'dshst-pickerHead' },
           h('div', { className: 'dshst-pickerTitle' }, title),
-          h('button', { type: 'button', className: 'dshst-pickerClose', 'aria-label': zh ? '关闭' : 'Close', onClick: onClose }, '×'),
+          h('button', { type: 'button', className: 'dshst-pickerClose', 'aria-label': dshstUI('picker.close'), onClick: onClose }, '×'),
         ),
         h('input', {
           className: 'dshst-pickerSearch', type: 'search', autoFocus: true,
-          placeholder: zh ? '搜索图标（名称 / 关键词）' : 'Search icons (name / keyword)',
+          placeholder: dshstUI('picker.search'),
           value: query, onChange: (event) => setQuery(event.target.value),
         }),
-        h('div', { className: 'dshst-pickerNote' }, note || (zh ? '默认使用插件自带图标；只有你自己选择的条目才会替换。' : 'Defaults stay the plugin\'s own icon; only entries you pick are replaced.')),
+        h('div', { className: 'dshst-pickerNote' }, note || dshstUI('picker.note')),
         h('button', {
           type: 'button',
           className: 'dshst-pickerNative' + (nativeActive ? ' is-active' : ''),
           onClick: () => onPick('native'),
-        }, h('span', { className: 'dshst-pickerNativeGlyph' }, nativePreview), h('span', null, nativeLabel || (zh ? '原生图标（默认）' : 'Native icon (default)')),
+        }, h('span', { className: 'dshst-pickerNativeGlyph' }, nativePreview), h('span', null, nativeLabel || dshstUI('picker.native')),
           nativeActive ? h('span', { className: 'dshst-pickerCheck' }, '✓') : null),
-        h('div', { className: 'dshst-pickerGrid', role: 'listbox', 'aria-label': zh ? '图标库' : 'Icon library' },
+        h('div', { className: 'dshst-pickerGrid', role: 'listbox', 'aria-label': dshstUI('picker.library') },
           keys.map((key) => {
             const item = DSHST_LIBRARY[key];
             const active = current === key;
+            const label = dshstIconLabel(key);
             return h('button', {
               key, type: 'button', role: 'option', 'aria-selected': active ? 'true' : 'false',
               className: 'dshst-pickerCell' + (active ? ' is-active' : ''),
-              title: item.name + ' · ' + key,
+              title: label + ' · ' + key,
               onClick: () => onPick(key),
-            }, dshstGlyph(key, 20), h('span', { className: 'dshst-pickerCellName' }, item.name));
+            }, dshstGlyph(key, 20), h('span', { className: 'dshst-pickerCellName' }, label));
           }),
         ),
         h('div', { className: 'dshst-pickerFoot' },
-          h('button', { type: 'button', className: 'dshst-pickerFootBtn', onClick: () => onPick('native') }, zh ? '使用原生图标' : 'Use native icon'),
-          h('button', { type: 'button', className: 'dshst-pickerFootBtn', onClick: () => onPick('native') }, zh ? '恢复默认' : 'Restore default'),
+          h('button', { type: 'button', className: 'dshst-pickerFootBtn', onClick: () => onPick('native') }, dshstUI('picker.useNative')),
+          h('button', { type: 'button', className: 'dshst-pickerFootBtn', onClick: () => onPick('native') }, dshstUI('picker.restore')),
         ),
       ),
     ),
@@ -406,41 +430,53 @@ function SidebarRail(props) {
   React.useEffect(() => dshstSubscribeState(setStore), []);
   React.useEffect(() => dshstSubscribeWorkspacePicker(setWsPicker), []);
 
+  // Master switch (0.5.2). data-dshst-ui stays on so this plugin's own settings
+  // page keeps its styling while management is off; data-dshst-off suppresses
+  // every change to the native sidebar. The stored preferences stay intact.
+  React.useEffect(() => {
+    const b = document.body;
+    if (store.enabled === false) b.setAttribute('data-dshst-off', '');
+    else b.removeAttribute('data-dshst-off');
+    return () => { try { b.removeAttribute('data-dshst-off'); } catch (e) { /* ignore */ } };
+  }, [store.enabled]);
+
   // Publish the chosen rail width to the sidebar subtree so the expanded
   // workspace/session area reserves exactly this left gutter (cold-start safe:
   // the shipped region area starts at the sidebar's own inset, not at ours).
   React.useEffect(() => {
     const width = DSHST_RAIL_WIDTHS[store.railWidth] || DSHST_RAIL_WIDTHS.comfortable;
-    document.body.style.setProperty('--dshst-rail-w', width + 'px');
+    if (store.enabled !== false) document.body.style.setProperty('--dshst-rail-w', width + 'px');
+    else document.body.style.removeProperty('--dshst-rail-w');
     return () => { try { document.body.style.removeProperty('--dshst-rail-w'); } catch (e) { /* ignore */ } };
-  }, [store.railWidth]);
+  }, [store.railWidth, store.enabled]);
 
   // Session-tree zoom + body typography are published as body variables and
   // presence attributes; removing them returns the shipped look immediately.
   React.useEffect(() => {
     const b = document.body;
-    if (store.listScale !== 1) {
+    const on = store.enabled !== false;
+    if (on && store.listScale !== 1) {
       b.style.setProperty('--dshst-list-scale', String(store.listScale));
       b.style.setProperty('--dshst-list-scale-inv', String(1 / store.listScale));
       b.setAttribute('data-dshst-tree-scaled', '');
     }
-    if (store.contentLineHeight > 0) {
+    if (on && store.contentLineHeight > 0) {
       b.style.setProperty('--dshst-content-lh', String(store.contentLineHeight));
       b.setAttribute('data-dshst-body-lh', '');
     }
-    if (store.letterSpacing !== 0) {
+    if (on && store.letterSpacing !== 0) {
       b.style.setProperty('--dshst-body-letter-spacing', store.letterSpacing + 'em');
       b.setAttribute('data-dshst-body-track', '');
     }
-    if (store.fontWeight > 0) {
+    if (on && store.fontWeight > 0) {
       b.style.setProperty('--dshst-body-weight', String(store.fontWeight));
       b.setAttribute('data-dshst-body-weight-on', '');
     }
-    if (store.fontFeatures.length > 0) {
+    if (on && store.fontFeatures.length > 0) {
       b.style.setProperty('--dshst-font-features', store.fontFeatures.map((name) => '"' + name + '" 1').join(', '));
       b.setAttribute('data-dshst-body-feats', '');
     }
-    if (store.terminalLigatures === true) b.setAttribute('data-dshst-terminal-ligatures', '');
+    if (on && store.terminalLigatures === true) b.setAttribute('data-dshst-terminal-ligatures', '');
     return () => {
       b.removeAttribute('data-dshst-tree-scaled');
       b.removeAttribute('data-dshst-body-lh');
@@ -455,13 +491,13 @@ function SidebarRail(props) {
       b.style.removeProperty('--dshst-body-weight');
       b.style.removeProperty('--dshst-font-features');
     };
-  }, [store.listScale, store.contentLineHeight, store.letterSpacing, store.fontWeight, store.fontFeatures.join(','), store.terminalLigatures]);
+  }, [store.enabled, store.listScale, store.contentLineHeight, store.letterSpacing, store.fontWeight, store.fontFeatures.join(','), store.terminalLigatures]);
 
   // Session-tree row density: only rows (workspace + sessions), not search
   // result cards or footers; default 32px matches the shipped rows exactly.
   React.useEffect(() => {
     const b = document.body;
-    if (store.rowHeight !== 32) {
+    if (store.enabled !== false && store.rowHeight !== 32) {
       b.style.setProperty('--dshst-row-height', store.rowHeight + 'px');
       b.setAttribute('data-dshst-row-height', '');
     }
@@ -469,14 +505,39 @@ function SidebarRail(props) {
       b.removeAttribute('data-dshst-row-height');
       b.style.removeProperty('--dshst-row-height');
     };
-  }, [store.rowHeight]);
+  }, [store.rowHeight, store.enabled]);
 
-  // Footer billing-card fold state lives on body for the CSS gate.
+  // Footer scales: the generic footer actions area (sidebar.footer.action —
+  // where plugins such as billing cards render; includes our fold bar) and the
+  // account entry are zoomed independently. Only those two regions are touched;
+  // the session tree and the icon rail keep their own scales. With no plugin
+  // filling the footer actions slot the area is empty, so the footer scale is a
+  // harmless no-op apart from the fold bar.
   React.useEffect(() => {
-    if (store.footFolded) document.body.setAttribute('data-dshst-foot-folded', '');
+    const b = document.body;
+    const on = store.enabled !== false;
+    if (on && store.footerScale !== 1) {
+      b.style.setProperty('--dshst-footer-scale', String(store.footerScale));
+      b.setAttribute('data-dshst-footer-scaled', '');
+    }
+    if (on && store.accountScale !== 1) {
+      b.style.setProperty('--dshst-account-scale', String(store.accountScale));
+      b.setAttribute('data-dshst-account-scaled', '');
+    }
+    return () => {
+      b.removeAttribute('data-dshst-footer-scaled');
+      b.removeAttribute('data-dshst-account-scaled');
+      b.style.removeProperty('--dshst-footer-scale');
+      b.style.removeProperty('--dshst-account-scale');
+    };
+  }, [store.footerScale, store.accountScale, store.enabled]);
+
+  // Footer actions fold state lives on body for the CSS gate.
+  React.useEffect(() => {
+    if (store.enabled !== false && store.footFolded) document.body.setAttribute('data-dshst-foot-folded', '');
     else document.body.removeAttribute('data-dshst-foot-folded');
     return () => { try { document.body.removeAttribute('data-dshst-foot-folded'); } catch (e) { /* ignore */ } };
-  }, [store.footFolded]);
+  }, [store.footFolded, store.enabled]);
 
   // Track the rendered rail height so the drag lower bound (above the billing
   // footer) always keeps the whole rail on screen.
@@ -835,9 +896,8 @@ function SidebarRail(props) {
     tip.hide();
   };
 
-  const zh = dshstIsZh();
-  const homeLabel = zh ? '对话' : 'Chat';
-  const navLabel = zh ? '侧栏导航' : 'Sidebar navigation';
+  const homeLabel = dshstUI('home');
+  const navLabel = dshstUI('nav');
   const collapsed = collapsedState;
   // Collapsed inherits the expanded rail's style — one setting drives both:
   //   railStyle = 'default' (compact native) → native collapse scheme: on
@@ -885,14 +945,14 @@ function SidebarRail(props) {
   // x=8..48. Publish the state so CSS reserves that 48px column for the centre
   // column; otherwise the rail paints over the conversation title and tabs.
   React.useEffect(() => {
-    if (nativeCollapsed) document.body.setAttribute('data-dshst-native-collapsed', '');
+    if (store.enabled !== false && nativeCollapsed) document.body.setAttribute('data-dshst-native-collapsed', '');
     else document.body.removeAttribute('data-dshst-native-collapsed');
     return () => { try { document.body.removeAttribute('data-dshst-native-collapsed'); } catch (e) { /* ignore */ } };
-  }, [nativeCollapsed]);
+  }, [nativeCollapsed, store.enabled]);
   // Normalise an out-of-range stored offset (window resized / footer folded /
   // older unlimited drag) back into the allowed range without fighting a drag.
   React.useEffect(() => {
-    if (!qoderStyle || geom === null || moveOffset !== null) return;
+    if (store.enabled === false || !qoderStyle || geom === null || moveOffset !== null) return;
     if (typeof store.qoderOffset === 'number' && store.qoderOffset !== effectiveOffset) {
       dshstSetState((s) => { s.qoderOffset = effectiveOffset; return s; });
     }
@@ -905,11 +965,16 @@ function SidebarRail(props) {
     onBlur: () => tip.hide(),
   });
 
+  // Master switch off: render none of the plugin's overlay UI (rail, tips,
+  // menus, icon pickers, drag ghost, collapsed restore handle). All hooks
+  // above still run so the switch can bring the rail back without a remount.
+  if (store.enabled === false) return null;
+
   const children = [];
   if (qoderStyle) {
-    const gripLabel = zh ? '上下拖动调整图标列位置（方向键微调）' : 'Drag up/down to move the rail (arrow keys nudge)';
+    const gripLabel = dshstUI('grip');
     children.push(h('div', Object.assign({
-      key: 'grip', className: 'dshst-railGrip', role: 'button', tabIndex: 0, 'aria-label': gripLabel, title: gripLabel,
+      key: 'grip', className: 'dshst-railGrip', role: 'button', tabIndex: 0, 'aria-label': gripLabel,
       onPointerDown: onGripDown, onPointerMove: onGripMove,
       onPointerUp: (event) => onGripEnd(event, true), onPointerCancel: (event) => onGripEnd(event, false),
       onKeyDown: onGripKey,
@@ -946,14 +1011,14 @@ function SidebarRail(props) {
   }
 
   children.push(h('div', { key: 'sep2', className: 'dshst-railSep', 'aria-hidden': 'true' }));
-  const gearLabel = zh ? 'sidebar-tuner 设置' : 'sidebar-tuner settings';
+  const gearLabel = dshstUI('settings');
   children.push(h('button', Object.assign({
     key: 'gear', type: 'button', className: 'dshst-railBtn dshst-railSettings', 'aria-label': gearLabel,
     onClick: () => { tip.hide(); dshstOpenSettings(); },
   }, tipBind(gearLabel)), dshstGlyph('settings', iconPx)));
 
   if (qoderStyle && collapsed) {
-    const foldLabel = zh ? '收起图标列' : 'Fold icon rail';
+    const foldLabel = dshstUI('fold');
     children.push(h('div', { key: 'sepFold', className: 'dshst-railSep', 'aria-hidden': 'true' }));
     children.push(h('button', Object.assign({
       key: 'fold', type: 'button', className: 'dshst-railBtn dshst-railFold', 'aria-label': foldLabel,
@@ -990,32 +1055,31 @@ function SidebarRail(props) {
   let menuNode = null;
   if (menu !== null) {
     const rows = [];
-    rows.push(h('div', { key: 'title', className: 'dshst-menuTitle' }, zh ? '图标列管理' : 'Rail management'));
+    rows.push(h('div', { key: 'title', className: 'dshst-menuTitle' }, dshstUI('menu.title')));
     if (selectedEntryId !== null) {
       const entry = ordered.find((e) => e.id === selectedEntryId);
       if (entry) {
         rows.push(h('button', { key: 'change', type: 'button', role: 'menuitem', className: 'dshst-menuAction', onClick: () => { setMenu(null); setPicker({ id: entry.id, label: entry.label || entry.id }); } },
-          dshstGlyph('palette', 16), h('span', null, zh ? '更改图标…' : 'Change icon…')));
+        dshstGlyph('palette', 16), h('span', null, dshstUI('menu.change'))));
         rows.push(h('div', { key: 'sepA', className: 'dshst-menuSep' }));
       }
     }
     for (const entry of ordered) {
       const shown = !hiddenSet.has(entry.id);
-      const checkText = shown ? '\u2713' : '';
       const row = h('button', {
         key: entry.id, type: 'button', role: 'menuitemcheckbox', 'aria-checked': shown ? 'true' : 'false',
         className: 'dshst-menuRow' + (shown ? '' : ' is-hidden'),
-        title: zh ? (shown ? '点击隐藏' : '点击显示') : (shown ? 'Hide' : 'Show'),
+        title: dshstUI(shown ? 'menu.hide' : 'menu.show'),
         onClick: () => toggleHidden(entry.id),
       },
       h('span', { className: 'dshst-menuGlyph' }, dshstEntryGlyph(entry, false, store, 16)),
       h('span', { className: 'dshst-menuLabel' }, entry.label || entry.id),
-      h('span', { className: 'dshst-menuCheck' + (shown ? ' is-on' : ''), 'aria-hidden': 'true' }, checkText));
+      h('span', { className: 'dshst-menuCheck' + (shown ? ' is-on' : ''), 'aria-hidden': 'true' }, shown ? dshstGlyph('pin', 14) : null));
       rows.push(row);
     }
     rows.push(h('div', { key: 'sepB', className: 'dshst-menuSep' }));
     rows.push(h('button', { key: 'reset', type: 'button', role: 'menuitem', className: 'dshst-menuAction', onClick: () => { resetState(); setMenu(null); } },
-      dshstGlyph('refresh', 16), h('span', null, zh ? '恢复默认（顺序 / 显隐 / 图标 / Qoder 位置）' : 'Reset to defaults (order / visibility / icons / Qoder position)')));
+      dshstGlyph('refresh', 16), h('span', null, dshstUI('menu.reset'))));
     menuNode = ReactDOM.createPortal(
       h(React.Fragment, null,
         h('div', { className: 'dshst-scrim', onPointerDown: () => setMenu(null), onContextMenu: (event) => { event.preventDefault(); setMenu(null); } }),
@@ -1032,8 +1096,8 @@ function SidebarRail(props) {
     const wsEntry = { id: 'workspace:' + wsPicker.id, label: wsPicker.label, fallback: 'folder', component: null };
     pickerNode = h(IconPicker, {
       entry: wsEntry, current: store.workspaceIcons[wsPicker.id],
-      nativeLabel: zh ? '原生文件夹图标（默认）' : 'Native folder icon (default)',
-      note: zh ? '默认使用 DSH 原生文件夹图标；你选择的图标只替换该工作区在会话树里的文件夹图标，并即时保存。' : 'Defaults to the native DSH folder icon; your pick replaces only this workspace\'s folder icon in the session tree and is saved immediately.',
+      nativeLabel: dshstUI('workspace.native'),
+      note: dshstUI('workspace.note'),
       onPick: (key) => pickWorkspaceIcon(wsPicker.id, key), onClose: () => setWsPicker(null),
     });
   }
@@ -1045,7 +1109,7 @@ function SidebarRail(props) {
   }
 
   if (foldedFloating) {
-    const unfoldLabel = zh ? '展开图标列' : 'Show icon rail';
+    const unfoldLabel = dshstUI('unfold');
     const handleTop = Math.min(window.innerHeight - 48, Math.max(8, railTopPx));
     const handleLeft = Math.max(0, (geom ? geom.left : 8) - 8);
     const handle = ReactDOM.createPortal(h('button', {

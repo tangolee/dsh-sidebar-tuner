@@ -2,7 +2,7 @@
  * Plugin body (alpha.4). Concatenated last by build.mjs; runs inside the
  * module factory where `React`, `ReactDOM` and `CSS` are already in scope.
  * ------------------------------------------------------------------------- */
-const DSHST_VERSION = '0.5.1';
+const DSHST_VERSION = '0.5.2';
 
 function dshstLog() {
   try {
@@ -44,6 +44,10 @@ function dshstApply(ctx) {
     tag.textContent = CSS;
     document.head.appendChild(tag);
     document.body.setAttribute(DSHST_SKIN, '');
+    try {
+      if (dshstGetState().enabled === false) document.body.setAttribute('data-dshst-off', '');
+      else document.body.removeAttribute('data-dshst-off');
+    } catch (e) { /* the mounted rail effect re-syncs the switch */ }
     const stopParts = dshstInstallParts();
     const stopFootToggle = dshstInstallFootToggle();
     const stopWorkspaceIcons = dshstInstallWorkspaceIcons();
@@ -51,7 +55,7 @@ function dshstApply(ctx) {
     const conflictTimer = window.setTimeout(() => {
       if (!legacyHostActive()) return;
       dshstLog('legacy 0.4 host plugin detected after mount — disabling 0.5; uninstall the old plugin');
-      try { window.alert(dshstIsZh() ? '检测到旧版 dsh-sidebar-tuner 0.4 仍在运行。新版已自动停用，请卸载旧插件后重启 DSH。' : 'The legacy dsh-sidebar-tuner 0.4 plugin is still running. Version 0.5 has disabled itself; uninstall the old plugin and restart DSH.'); } catch (e) {}
+      try { window.alert(dshstT('ui', 'legacy.alert')); } catch (e) {}
       cleanup();
     }, 1500);
     const cleanup = () => {
@@ -62,9 +66,10 @@ function dshstApply(ctx) {
       try { stopWorkspaceIcons(); } catch (e) {}
       if (tag.parentNode) tag.parentNode.removeChild(tag);
       document.body.removeAttribute(DSHST_SKIN);
+      document.body.removeAttribute('data-dshst-off');
       document.body.removeAttribute('data-dshst-foot-folded');
-      for (const name of ['data-dshst-tree-scaled', 'data-dshst-native-collapsed', 'data-dshst-row-height', 'data-dshst-body-lh', 'data-dshst-body-track', 'data-dshst-body-weight-on', 'data-dshst-body-feats', 'data-dshst-terminal-ligatures']) document.body.removeAttribute(name);
-      for (const name of ['--dshst-rail-w', '--dshst-row-height', '--dshst-list-scale', '--dshst-list-scale-inv', '--dshst-content-lh', '--dshst-body-letter-spacing', '--dshst-body-weight', '--dshst-font-features']) document.body.style.removeProperty(name);
+      for (const name of ['data-dshst-tree-scaled', 'data-dshst-native-collapsed', 'data-dshst-row-height', 'data-dshst-footer-scaled', 'data-dshst-account-scaled', 'data-dshst-body-lh', 'data-dshst-body-track', 'data-dshst-body-weight-on', 'data-dshst-body-feats', 'data-dshst-terminal-ligatures']) document.body.removeAttribute(name);
+      for (const name of ['--dshst-rail-w', '--dshst-row-height', '--dshst-list-scale', '--dshst-list-scale-inv', '--dshst-footer-scale', '--dshst-account-scale', '--dshst-content-lh', '--dshst-body-letter-spacing', '--dshst-body-weight', '--dshst-font-features']) document.body.style.removeProperty(name);
       for (const el of document.querySelectorAll('[' + DSHST_PART + ']')) el.removeAttribute(DSHST_PART);
       dshstLog('unmounted', DSHST_VERSION);
     };
@@ -118,12 +123,18 @@ function dshstApply(ctx) {
         if (!menus || typeof menus.register !== 'function') return;
         scope.effect(() => menus.register({
           id: 'sidebar-tuner.workspaceIcon', target: 'workspace', order: 180,
-          resolve: (target) => [{
-            id: 'changeFolderIcon',
-            label: dshstIsZh() ? '更改文件夹图标…' : 'Change folder icon…',
-            icon: { key: 'sidebar-tuner.workspaceIcon' },
-            run: () => { dshstRequestWorkspacePicker(target); },
-          }],
+          resolve: (target) => {
+            try { if (dshstGetState().enabled === false) return []; } catch (e) { /* default on */ }
+            return [{
+              id: 'changeFolderIcon',
+              label: dshstT('ui', 'workspace.change'),
+              icon: { key: 'sidebar-tuner.workspaceIcon' },
+              run: () => {
+                try { if (dshstGetState().enabled === false) return; } catch (e) { /* default on */ }
+                dshstRequestWorkspacePicker(target);
+              },
+            }];
+          },
         }));
       });
     }

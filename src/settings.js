@@ -34,9 +34,11 @@ function SidebarTunerSettingsPage() {
     return s;
   });
   const resetAll = () => dshstSetState((s) => {
+    s.enabled = true;
     s.railWidth = 'comfortable'; s.iconSize = 'medium'; s.railStyle = 'default';
     s.qoderOffset = 0; s.footFolded = false; s.railFolded = false;
     s.listScale = 1; s.contentLineHeight = 0; s.letterSpacing = 0; s.fontWeight = 0; s.fontFeatures = []; s.terminalLigatures = false;
+    s.footerScale = 1; s.accountScale = 1;
     s.rowHeight = 32; s.railGap = null;
     s.workspaceIcons = {}; s.order = []; s.hidden = []; s.icons = {};
     return s;
@@ -71,6 +73,23 @@ function SidebarTunerSettingsPage() {
     h('div', { className: 'dshst-setHead' },
       h('div', { className: 'dshst-setTitle' }, S('title')),
       h('div', { className: 'dshst-setSub' }, S('subtitle', { version })),
+    ),
+    h('section', { className: 'dshst-setGroup dshst-setMaster' },
+      h('div', { className: 'dshst-setGroupTitle' }, S('group.master')),
+      h('div', { className: 'dshst-setRow' },
+        h('div', { className: 'dshst-setRowText' },
+          h('div', { className: 'dshst-setRowLabel' }, S('enabled.label')),
+          h('div', { className: 'dshst-setRowDesc' }, S('enabled.desc')),
+        ),
+        h('div', { className: 'dshst-switchWrap' },
+          h('span', { className: 'dshst-switchState' + (state.enabled !== false ? ' is-on' : '') }, S(state.enabled !== false ? 'enabled.on' : 'enabled.off')),
+          h('button', {
+            type: 'button', role: 'switch', 'aria-checked': state.enabled !== false ? 'true' : 'false', 'aria-label': S('enabled.label'),
+            className: 'dshst-switch' + (state.enabled !== false ? ' is-on' : ''),
+            onClick: () => dshstSetState((s) => { s.enabled = s.enabled === false; return s; }),
+          }, h('span', { className: 'dshst-switchThumb', 'aria-hidden': 'true' })),
+        ),
+      ),
     ),
     h('section', { className: 'dshst-setGroup' },
       h('div', { className: 'dshst-setGroupTitle' }, S('group.rail')),
@@ -184,6 +203,11 @@ function SidebarTunerSettingsPage() {
           }, label)),
         ),
       ),
+    ),
+    h('section', { className: 'dshst-setGroup' },
+      h('div', { className: 'dshst-setGroupTitle' }, S('group.footer')),
+      sliderRow('footerScale', 'footerScale.label', 'footerScale.desc', 0.7, 1.6, 0.01, (v) => dshstFmtPercent(v)),
+      sliderRow('accountScale', 'accountScale.label', 'accountScale.desc', 0.7, 1.6, 0.01, (v) => dshstFmtPercent(v)),
     ),
     h('section', { className: 'dshst-setGroup' },
       h('div', { className: 'dshst-setGroupTitle' }, S('group.reset')),

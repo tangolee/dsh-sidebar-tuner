@@ -1,10 +1,12 @@
 /* ---------------------------------------------------------------------------
  * Local preference store for the rail (alpha.3).
  * One namespaced localStorage record; invalid/unknown data falls back safely.
- *   { version:1, railWidth:'compact'|'comfortable'|'wide', iconSize:'small'|'medium'|'large',
+ *   { version:1, enabled:boolean (master switch; false = native DSH sidebar),
+ *     railWidth:'compact'|'comfortable'|'wide', iconSize:'small'|'medium'|'large',
  *     railStyle:'default'|'qoder', qoderOffset:number(px, 0 = default anchor),
  *     footFolded:boolean, railFolded:boolean (collapsed Qoder rail retracted),
- *     listScale:number(0.70..1.60), contentLineHeight:number(0=follow native),
+ *     listScale:number(0.70..1.60), footerScale:number(0.70..1.60), accountScale:number(0.70..1.60),
+ *     contentLineHeight:number(0=follow native),
  *     letterSpacing:number(em,-0.05..0.08), fontWeight:number(0=follow native),
  *     fontFeatures:[...], terminalLigatures:boolean, rowHeight:number(24..40), railGap:number|null(0..12, null=style default),
  *     workspaceIcons:{workspaceId:key},
@@ -24,12 +26,13 @@ const dshstStateListeners = new Set();
 let dshstLegacyMigrationStarted = false;
 
 function dshstDefaultState() {
-  return { version: DSHST_STATE_VERSION, railWidth: 'comfortable', iconSize: 'medium', railStyle: 'default', qoderOffset: 0, footFolded: false, railFolded: false, listScale: 1, contentLineHeight: 0, letterSpacing: 0, fontWeight: 0, fontFeatures: [], terminalLigatures: false, rowHeight: 32, railGap: null, workspaceIcons: {}, order: [], hidden: [], icons: {} };
+  return { version: DSHST_STATE_VERSION, enabled: true, railWidth: 'comfortable', iconSize: 'medium', railStyle: 'default', qoderOffset: 0, footFolded: false, railFolded: false, listScale: 1, contentLineHeight: 0, letterSpacing: 0, fontWeight: 0, fontFeatures: [], terminalLigatures: false, rowHeight: 32, railGap: null, footerScale: 1, accountScale: 1, workspaceIcons: {}, order: [], hidden: [], icons: {} };
 }
 
 function dshstSanitizeState(raw) {
   const base = dshstDefaultState();
   if (!raw || typeof raw !== 'object') return base;
+  if (typeof raw.enabled === 'boolean') base.enabled = raw.enabled;
   if (DSHST_RAIL_WIDTH_KEYS.includes(raw.railWidth)) base.railWidth = raw.railWidth;
   else if (raw.buttonSize === 36 || raw.buttonSize === 40) {
     // alpha.3 → alpha.4 migration: one "button size" becomes rail width.
@@ -50,6 +53,8 @@ function dshstSanitizeState(raw) {
   }
   if (typeof raw.railFolded === 'boolean') base.railFolded = raw.railFolded;
   if (typeof raw.listScale === 'number' && Number.isFinite(raw.listScale)) base.listScale = Math.round(Math.max(0.7, Math.min(1.6, raw.listScale)) * 100) / 100;
+  if (typeof raw.footerScale === 'number' && Number.isFinite(raw.footerScale)) base.footerScale = Math.round(Math.max(0.7, Math.min(1.6, raw.footerScale)) * 100) / 100;
+  if (typeof raw.accountScale === 'number' && Number.isFinite(raw.accountScale)) base.accountScale = Math.round(Math.max(0.7, Math.min(1.6, raw.accountScale)) * 100) / 100;
   if (typeof raw.contentLineHeight === 'number' && Number.isFinite(raw.contentLineHeight) && raw.contentLineHeight > 0) base.contentLineHeight = Math.round(Math.max(1.1, Math.min(2.4, raw.contentLineHeight)) * 100) / 100;
   if (typeof raw.letterSpacing === 'number' && Number.isFinite(raw.letterSpacing)) base.letterSpacing = Math.round(Math.max(-0.05, Math.min(0.08, raw.letterSpacing)) * 1000) / 1000;
   if (typeof raw.fontWeight === 'number' && Number.isFinite(raw.fontWeight) && raw.fontWeight > 0) base.fontWeight = Math.max(50, Math.min(900, Math.round(raw.fontWeight)));
@@ -127,6 +132,7 @@ function dshstSetState(mutator) {
   const prev = dshstGetState();
   const draft = {
     version: DSHST_STATE_VERSION,
+    enabled: prev.enabled !== false,
     railWidth: prev.railWidth,
     iconSize: prev.iconSize,
     railStyle: prev.railStyle,
@@ -134,6 +140,8 @@ function dshstSetState(mutator) {
     footFolded: prev.footFolded,
     railFolded: prev.railFolded,
     listScale: prev.listScale,
+    footerScale: prev.footerScale,
+    accountScale: prev.accountScale,
     contentLineHeight: prev.contentLineHeight,
     letterSpacing: prev.letterSpacing,
     fontWeight: prev.fontWeight,

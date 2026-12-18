@@ -1,5 +1,52 @@
 # Changelog
 
+## 0.5.2 — 2026-12-18
+
+### 完整 I18N：设置页之外的界面也随 DSH 语言切换
+
+- i18n 新增 `ui` 命名空间（8 种语言 × 25 个 key），覆盖图标列/图标库/右键菜单/工作区换图标/底部折叠条/旧版警告：欢迎提示 `home`、导航标签、握把提示、设置按钮、收起/展开、`picker.*`、`menu.*`、`workspace.*`、`footer.expand/collapse`、`legacy.alert`。
+- `rail.js` 全部 `zh ? … : …` 硬编码改为 `dshstUI(key, params)`；图标选择器标题使用 `{name}` 占位符（`picker.title`）而不是拼接；`plugin.js` 旧版警告与工作区右键项「更改文件夹图标…」也走 `ui.*`。
+- 底部折叠条的 `aria-label/title` 跟随宿主语言：组件挂载时取一次当前语言，同时订阅 locale 服务并登记到语言等待队列，语言切换即时刷新。
+- 握把原先同时有原生 `title` 和自定义 tooltip，悬停会出现两个提示；移除重复的 `title`，只保留统一主题化的 `.dshst-railTip`。
+- 图标库名称：简体中文继续显示精选中文名；其余语言用 Lucide 官方英文图标 id 生成可读名（如 `Map Pin`），搜索仍同时匹配 key、英文名、中文名、别名与关键词。
+- 打开设置时的旧构建账户菜单兜底匹配扩展到 8 种语言的「设置/偏好」词；`tests/i18n.test.mjs` 新增 `ui` 全语言覆盖/非空、占位符一致与动态切换断言（19/19 通过）。
+
+### README 素材高清重拍（实机，虚拟头像 Ada）
+
+- 全部截图在本机 DSH + 最终 0.5.2 构建上实拍，账户头像与昵称替换为合成的紫蓝渐变字母头像与化名 **Ada**；其余为真实界面。
+- 更新 `hero-1280x640.png`、`sidebar.png`（四态：原生插件关闭 / 紧凑原生 / 悬浮条 / 折叠态）、`settings.png`（840×2628 完整长页，含总开关、底部操作区/账号入口缩放）。
+- 新增独立素材：`native-off.png`、`compact-native.png`、`floating-bar.png`、`collapsed.png`、`rail-menu.png`、`workspace-icon-menu.png`、`icon-library.png`、`rail-drag.png`、`rail-reorder.png`。
+- 中英文 README 顶部重写：视觉画廊、素材说明、侧栏管理总开关、底部操作区与账号入口、I18N 范围、0.5.2 安装/升级/FAQ/边界同步更新。
+
+### 新功能：设置页「侧栏管理」总开关
+
+- 设置页最上方新增「侧栏管理」分组与一枚 `role="switch"` 滑动开关「启用侧栏管理」，右侧显示「已启用 / 已停用」；状态存为 `enabled`，默认 `true`，旧存储记录缺字段按启用处理，全部恢复默认会重新启用。
+- 关闭后回到 DSH 原生侧栏：React 不再渲染自绘图标列、提示、管理菜单、图标选择器、拖动幽灵与收起恢复把手；命令式注入的折叠条和自定义工作区字形立刻隐藏并移除属性；右键工作区菜单里的「更改文件夹图标…」不再出现。
+- 所有侧栏改造的 body 属性/变量停止发布并清理：会话树缩放与行高、正文与终端排版、底部操作区与账号入口缩放、底部折叠态、原生折叠占位。原生 `panelList`、`regionArea` 左缩进、`scrollFade` 与会话列表 `padding-bottom:16px` 的规则也都加了 `:not([data-dshst-off])` 门控，因此原生布局、渐隐和留白一并还原。
+- `data-dshst-ui` 在停用时仍保留，仅用于本插件自己的设置页样式；停用状态用独立属性 `data-dshst-off` 表示。因此设置页始终能打开并重新启用，已保存的样式、缩放、折叠状态、自定义图标与工作区图标不会被清掉，重新开启即恢复。
+- 卸载清理会移除 `data-dshst-off`；`tests/store.test.mjs` 新增总开关默认值/布尔清洗用例，`scripts/check.mjs` 增加开关 UI、停用门控与恢复路径断言。
+
+### 图标列右键菜单
+
+- 显隐标记从 `✓` 文本改成 Lucide `pin` 图钉图标（`dshstGlyph('pin', 14)`）：显示中的条目右侧是一枚强调蓝图钉，隐藏的条目留空；`.dshst-menuCheck` 改为固定 16×18 的居中网格。
+- 用户可见文案里的「Qoder」全部改成「悬浮条」/ 各语言的 floating bar 说法：菜单最后一项为「恢复默认（顺序 / 显隐 / 图标 / 悬浮条位置）」，英文为 “Reset to defaults (order / visibility / icons / floating bar position)”。
+- 设置页底部说明同步改写：八种语言不再出现 Qoder 字样，中文为「悬浮风格即圆角胶囊状的悬浮条。」；折叠条提示改为通用的「展开 / 收起底部操作区」。
+
+### 新功能：底部操作区与账号入口独立缩放
+
+- 新设置分组「底部操作区与账号」，两行滑杆，范围 0.70×–1.60×、步进 0.01、100% 为原生，拖动实时预览并自动保存；`dshstSanitizeState` 负责截断/两位小数取整，旧 `localStorage` 记录缺字段时回落为 1。
+- `footerScale`：只对 `[data-dshst-part~="footer-actions"]`（原生 `SidebarRoot` 的 `footerActions` → `sidebar.footer.action` 列表槽）和插件注入的 `.dshst-footToggle` 折叠条应用 `zoom`。
+- `accountScale`：只对 `[data-dshst-part~="settings-area"]`（原生 `settingsArea` → `sidebar.settings`，账号/设置入口）应用 `zoom`。
+- 两个缩放都不选中 `region-area`（会话树）或 `.dshst-rail`（图标列）。原生 `footerActions` / `settingsArea` 本身是 `width:100%`，CSS zoom 下视觉宽度仍等于侧栏列宽，只有高度按比例变化并参与正常文档流。
+- 命名不再绑定计费插件：`dsh-cost-meter` 只是往 `sidebar.footer.action` 里渲染计费卡；没装这类插件时该槽为空，调 `footerScale` 不会产生可见变化（只影响折叠条），也不会报错。存储字段为 `footerScale` / `accountScale`，CSS 变量为 `--dshst-footer-scale` / `--dshst-account-scale`。
+- 卸载清理列表、`resetAll`、静态检查与 `tests/store.test.mjs` 的默认值/截断/取整断言同步更新。
+
+### 收紧底部留白（上一轮确认的第 1 条）
+
+- bridge 新增两个部件标记：`scrollFade → scroll-fade`、`list → workspace-list`。
+- 隐藏原生 `.scrollFade`（底部 24px 渐变），并把会话树列表 `.list` 的 `padding-bottom:16px` 归零（它原本只为垫开这层渐变）。
+- 只改会话树列表自身的底部内边距；`footArea` 仍是 `flex:none` 的正常流，计费卡/其他底部操作插件多一行信息或调大 `footerScale` 时，只会让 `footArea` 变高、`scrollRegion`（`flex:1`）可用高度变小，不会裁掉或挤压计费卡本身，也不会盖住折叠条。极端情况下底部总高超过侧栏时由侧栏自身裁剪，需要调小缩放。
+
 ## 0.5.1 — 2026-12-18
 
 ### 修：重启 DSH 后图标列迟迟不出现、要交互一下才出来

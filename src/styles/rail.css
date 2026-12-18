@@ -101,7 +101,7 @@ body[data-dshst-ui] .dshst-railSep {
 /* Replace the shipped panel list in BOTH expanded and collapsed rails so the
  * same right-click menu / icon overrides / drag order work either way. The
  * narrow-window drawer keeps the host's own panel list and rail untouched. */
-body[data-dshst-ui]:not(:has([data-sidebar-drawer])) [data-dshst-part~="sidebar-root"] [data-dshst-part~="panel-list"] {
+body[data-dshst-ui]:not([data-dshst-off]):not(:has([data-sidebar-drawer])) [data-dshst-part~="sidebar-root"] [data-dshst-part~="panel-list"] {
   display: none !important;
 }
 
@@ -112,7 +112,7 @@ body[data-dshst-ui]:not(:has([data-sidebar-drawer])) [data-dshst-part~="sidebar-
  * rail width leaves a ~12px ink gap after the native row padding. Collapsed
  * state does not need it (native scheme hides regionArea; Qoder floats over
  * the collapsed strip). Drawer keeps the shipped native layout. */
-body[data-dshst-ui]:not(:has([data-sidebar-drawer])) [data-dshst-part~="sidebar-root"]:not([data-dshst-part~="sidebar-collapsed"]) [data-dshst-part~="region-area"] {
+body[data-dshst-ui]:not([data-dshst-off]):not(:has([data-sidebar-drawer])) [data-dshst-part~="sidebar-root"]:not([data-dshst-part~="sidebar-collapsed"]) [data-dshst-part~="region-area"] {
   margin-left: var(--dshst-rail-w, 40px);
 }
 
@@ -257,12 +257,13 @@ body[data-dshst-ui] .dshst-menuLabel {
 }
 body[data-dshst-ui] .dshst-menuCheck {
   flex: none;
+  display: grid;
+  place-items: center;
   width: 16px;
-  text-align: center;
-  font-size: 12px;
-  color: transparent;
+  height: 18px;
 }
 body[data-dshst-ui] .dshst-menuCheck.is-on { color: var(--dsw-alias-state-business-primary, #4176e6); }
+body[data-dshst-ui] .dshst-menuCheck svg { display: block; }
 body[data-dshst-ui] .dshst-menuSep {
   height: 1px;
   margin: 5px 6px;
@@ -420,10 +421,42 @@ body[data-dshst-ui] .dshst-setBtn {
 }
 body[data-dshst-ui] .dshst-setBtn:hover:not(:disabled) { background: var(--dshst-hover); }
 body[data-dshst-ui] .dshst-setBtn:disabled { opacity: 0.45; cursor: default; }
+body[data-dshst-ui] .dshst-switchWrap { display: inline-flex; align-items: center; gap: 8px; flex: none; }
+body[data-dshst-ui] .dshst-switchState { font-size: 12px; line-height: 18px; white-space: nowrap; color: var(--dsw-alias-label-tertiary, #8a8a8a); }
+body[data-dshst-ui] .dshst-switchState.is-on { color: var(--dsw-alias-label-primary, #222222); }
+body[data-dshst-ui] .dshst-switch {
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  width: 40px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(127, 127, 127, 0.32);
+  cursor: pointer;
+  transition: background-color 0.16s ease;
+}
+body[data-dshst-ui] .dshst-switch.is-on { background: var(--dshst-accent); }
+body[data-dshst-ui] .dshst-switchThumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  transition: transform 0.16s ease;
+}
+body[data-dshst-ui] .dshst-switch.is-on .dshst-switchThumb { transform: translateX(16px); }
+body[data-dshst-ui] .dshst-switch:focus-visible { outline: 2px solid var(--dshst-accent); outline-offset: 2px; }
 body[data-dshst-ui] .dshst-setFoot { font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-tertiary, #8a8a8a); }
 
 @media (prefers-reduced-motion: reduce) {
   body[data-dshst-ui] .dshst-railTip { animation: none; }
+  body[data-dshst-ui] .dshst-switch,
+  body[data-dshst-ui] .dshst-switchThumb { transition: none; }
 }
 
 /* ---------------------------------------------------------------------------
@@ -585,6 +618,40 @@ body[data-dshst-ui][data-dshst-foot-folded] [data-dshst-part~="footer-actions"] 
   display: none !important;
 }
 
+/* Footer scaling (0.5.2). Each zoom targets only its own region: the generic
+ * footer actions area (sidebar.footer.action — billing cards or any other
+ * footer action widgets, plus our fold bar) shares one scale; the account entry
+ * has its own. Neither selector touches the session tree (region-area) or the
+ * rail. With no widget in the slot the footer actions area is empty, so its
+ * scale only affects the fold bar.
+ * Both native containers are width:100%, so CSS zoom keeps their visual width
+ * equal to the sidebar column; only their height grows or shrinks, and that
+ * height takes part in the normal column flow (scrollRegion flex:1 shrinks or
+ * grows accordingly), so a taller footer never overlaps the list. */
+body[data-dshst-ui][data-dshst-footer-scaled] .dshst-footToggle,
+body[data-dshst-ui][data-dshst-footer-scaled] [data-dshst-part~="footer-actions"] {
+  zoom: var(--dshst-footer-scale, 1);
+}
+body[data-dshst-ui][data-dshst-account-scaled] [data-dshst-part~="settings-area"] {
+  zoom: var(--dshst-account-scale, 1);
+}
+
+/* Trim the native footer clearance (0.5.2). The workspace list reserves 16px
+ * bottom padding only to clear the shell's 24px bottom fade; with the fade
+ * hidden that padding is unnecessary, so the last row sits directly above the
+ * fold bar. This changes the list's own bottom padding only — footArea stays
+ * in normal flow, so an extra widget line (or footerScale > 1) simply makes
+ * the footer taller and the scroll viewport shorter instead of overlapping. */
+body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="scroll-fade"] { display: none !important; }
+body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="region-area"] [data-dshst-part~="workspace-list"] { padding-bottom: 0 !important; }
+
+/* Master switch off (0.5.2): data-dshst-ui is kept for this settings page's
+ * styling, but the imperatively injected nodes must not show at all. The rail
+ * and its portals are not rendered by React; the stored preferences (including
+ * footFolded, custom icons and scales) stay untouched for re-enabling. */
+body[data-dshst-ui][data-dshst-off] .dshst-footToggle,
+body[data-dshst-ui][data-dshst-off] .dshst-wsGlyphNode { display: none !important; }
+
 /* Collapsed Qoder rail folded away: only a slim glass restore tab attached to
  * the very left window edge remains, so the conversation timeline is clear. */
 body[data-dshst-ui] .dshst-railUnfold {
@@ -673,7 +740,7 @@ body[data-dshst-ui][data-dshst-terminal-ligatures] .xterm {
 /* Custom workspace folder glyph inside the native session tree. The native
  * folder svg stays in React's tree but is hidden; our serialised glyph sits in
  * the same slot so hover→chevron swap and active colour still work natively. */
-body[data-dshst-ui] [data-dshst-ws-icon] > svg {
+body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-ws-icon] > svg {
   display: none !important;
 }
 body[data-dshst-ui] .dshst-wsGlyphNode {

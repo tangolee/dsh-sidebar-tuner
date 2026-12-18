@@ -29,6 +29,7 @@ vm.runInContext(source + `
 `, sandbox);
 const api = sandbox.__api;
 const settings = api.messages.settings;
+const uiMessages = api.messages.ui;
 const LOCALES = ['en', 'zh', 'ja', 'es', 'fr', 'de', 'ru', 'pt'];
 
 test('settings catalog: all 8 DSH locales present and each covers every English key', () => {
@@ -47,6 +48,42 @@ test('settings catalog: placeholders in every translation match the English temp
       assert.deepEqual(placeholders(settings[locale][key]), placeholders(settings.en[key]), `${locale} ${key} placeholders`);
     }
   }
+});
+
+test('ui catalog: rail, menus, picker, workspace menu and legacy alert cover all 8 locales', () => {
+  assert.deepEqual(Object.keys(uiMessages).sort(), LOCALES.slice().sort());
+  const englishKeys = Object.keys(uiMessages.en).sort();
+  assert.deepEqual(englishKeys, [
+    'fold', 'footer.collapse', 'footer.expand', 'grip', 'home', 'legacy.alert',
+    'menu.change', 'menu.hide', 'menu.reset', 'menu.show', 'menu.title', 'nav',
+    'picker.close', 'picker.library', 'picker.native', 'picker.note', 'picker.restore',
+    'picker.search', 'picker.title', 'picker.useNative', 'settings', 'unfold',
+    'workspace.change', 'workspace.native', 'workspace.note',
+  ]);
+  for (const locale of LOCALES) {
+    const missing = englishKeys.filter((key) => typeof uiMessages[locale][key] !== 'string' || uiMessages[locale][key] === '');
+    assert.deepEqual(missing, [], `${locale} missing ui keys`);
+  }
+});
+
+test('ui catalog: placeholders match English and rail copy follows locale', () => {
+  const placeholders = (text) => Array.from(text.matchAll(/\{(\w+)\}/g), (m) => m[1]).sort();
+  for (const locale of LOCALES) {
+    for (const key of Object.keys(uiMessages.en)) {
+      assert.deepEqual(placeholders(uiMessages[locale][key]), placeholders(uiMessages.en[key]), `${locale} ${key} placeholders`);
+    }
+  }
+  sandbox.__setLocale('zh-CN');
+  assert.equal(api.t('ui', 'picker.title', { name: '对话' }), '更改图标 · 对话');
+  sandbox.__setLocale('de-DE');
+  assert.equal(api.t('ui', 'footer.expand'), 'Fußzeilenaktionen ausklappen');
+  assert.equal(api.t('ui', 'picker.title', { name: 'Chat' }), 'Symbol ändern · Chat');
+  sandbox.__setLocale('ja');
+  assert.equal(api.t('ui', 'menu.title'), 'アイコン列の管理');
+  sandbox.__setLocale('ru-RU');
+  assert.equal(api.t('ui', 'workspace.change'), 'Сменить значок папки…');
+  sandbox.__setLocale('pt-BR');
+  assert.equal(api.t('ui', 'fold'), 'Recolher a barra de ícones');
 });
 
 test('settings UI source has no hardcoded CJK copy; visible strings come through keys', () => {

@@ -2,41 +2,70 @@
 
 **[简体中文](README.md) · English**
 
-A client-side tuning plugin for the DSH desktop sidebar and body typography: a model-driven persistent icon rail, Compact native and Floating styles, a bundled icon library, workspace-folder icons, session-tree scale and density, body typography, terminal ligatures and a collapsible billing card — all live-previewed and saved automatically.
+A client-side tuning plugin for the DSH desktop sidebar and body typography: a model-driven persistent icon rail, Compact native and Floating-bar styles, a bundled icon library, workspace-folder icons, session-tree scale and density, body typography, terminal ligatures, independent scaling for the footer actions area and account entry, a footer fold bar and a master switch for sidebar management — everything live and saved automatically.
 
-![dsh-sidebar-tuner: icon rail, session tree and typography](https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/hero-1280x640.png)
+![dsh-sidebar-tuner: icon rail, session tree, footer actions area and typography](https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/hero-1280x640.png)
 
-**Current version: `0.5.1` (stable)**
+**Current version: `0.5.2` (stable)**
 
 ## Screenshots
 
-The same DSH sidebar in three states, left to right: **original without the plugin**, **Compact native**, and **Floating**.
+### Four sidebar states
 
-<img src="https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/sidebar.png" width="880" alt="Side-by-side comparison: original without plugin, Compact native, Floating" />
+The same DSH sidebar in four states, left to right: **Native (plugin off)**, **Compact native**, **Floating bar**, and **Collapsed** (sidebar hidden, floating capsule left in place with its own retract button).
 
-> The account avatar and nickname at the bottom are replaced with the neutral placeholder `demo-user`; everything else is the real running interface.
+<img src="https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/sidebar.png" width="960" alt="Four sidebar states: Native (plugin off), Compact native, Floating bar, Collapsed" />
 
-The settings screen lives inside DSH's **native Settings** modal; one view covers the icon rail, session tree, body typography, terminal ligatures and reset:
+> All README screenshots were captured from the real DSH app on this machine. The account avatar and nickname were removed and replaced with a virtual avatar **Ada** (a synthetic violet-blue gradient circle with the letter A and a fictional first name, not a real user). Everything else is the live interface; session names, workspaces and cost figures are demo content.
 
-![sidebar-tuner 0.5.1 full settings page: icon rail, session tree, body typography, terminal ligatures and reset](https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/settings.png)
+### Individual state captures
+
+| Native (plugin off) | Compact native | Floating bar | Collapsed |
+|---|---|---|---|
+| <img src="https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/native-off.png" width="190" alt="Native sidebar: master switch off, DSH native panel list and footer billing cards restored" /> | <img src="https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/compact-native.png" width="190" alt="Compact native: self-drawn icon rail docked left of the session tree" /> | <img src="https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/floating-bar.png" width="190" alt="Floating bar: rounded glass capsule rail floating left of the session tree" /> | <img src="https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/collapsed.png" width="190" alt="Collapsed: sidebar hidden, floating capsule stays at the left edge" /> |
+
+### Rail management, workspace icons and icon library
+
+| Rail right-click management | Workspace context menu | Icon library picker |
+|---|---|---|
+| <img src="https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/rail-menu.png" width="280" alt="Rail management menu: Change icon…, visibility rows marked with blue pushpins, reset (floating bar position)" /> | <img src="https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/workspace-icon-menu.png" width="310" alt="Native workspace context menu with palette-icon Change folder icon… entry" /> | <img src="https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/icon-library.png" width="360" alt="Icon library picker: search field, native icon option, icon grid, highlighted current icon and footer buttons" /> |
+
+### Overall drag and manual reordering
+
+| Drag the whole rail by its grip | Hold and drag an icon to reorder |
+|---|---|
+| <img src="https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/rail-drag.png" width="330" alt="Overall rail drag: hovering the top grip shows the drag up/down tooltip" /> | <img src="https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/rail-reorder.png" width="330" alt="Manual icon sorting: a floating ghost follows the pointer while other icons make room" /> |
+
+### Settings page
+
+The settings page is registered inside DSH's **native Settings** modal. Full long-form capture (click to open the original size on GitHub): it starts with the **Sidebar management** master switch, then Icon rail, Session tree, Body typography, Terminal ligatures, the two independent scales under **Footer actions & account**, and finally Reset / Customisation.
+
+<img src="https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/settings.png" width="640" alt="sidebar-tuner 0.5.2 full settings page: sidebar management master switch, icon rail, session tree, body typography, terminal ligatures, footer actions and account entry scaling, reset" />
 
 ## Languages and localization
 
-- **Follows DSH live**: the settings page binds the host `ctx.locale` service and subscribes to its snapshot. Changing DSH *Settings → General → Language* re-renders the page immediately; browser/OS language is not used while DSH provides a locale.
+- **Follows DSH live**: the settings page, icon rail, rail management menu, tooltips, icon library picker, footer fold bar and legacy warning all read the host `ctx.locale` or its current snapshot. Switching DSH *Settings → General → Language* re-renders them immediately; browser/OS language is not used while DSH provides a locale.
 - **All 8 built-in DSH languages**: 简体中文, English, 日本語, Español, Français, Deutsch, Русский, Português. Unknown locales fall back to English.
-- **Everything keyed**: every user-visible string on the settings page comes from the `settings.*` namespace (shared unit patterns from `common.*`); UI code contains no hardcoded copy.
-- **Placeholders, not concatenation**: variables such as the version interpolate through `{version}` placeholders so each language keeps its own word order.
-- **Localized formatting**: percentages, line-height multiples, em/px units and dates use `Intl.NumberFormat` / `Intl.DateTimeFormat`; a CLDR plural helper (`dshstPlural` via `Intl.PluralRules`) is ready for count strings.
-- **Flexible layout and logical properties**: setting rows wrap (`flex-wrap`), controls/sliders flex, value cells use `text-align:end`, buttons use `padding-inline`, and long German/Russian copy wraps instead of squeezing controls; `dir="auto"` is set for RTL readiness.
-- Rail context menus/tooltips currently ship Chinese/English copy and fall back to English elsewhere; the full eight-language coverage applies to the settings page.
+- **Everything keyed**: user-visible copy comes from the `settings.*`, `ui.*` and `common.*` namespaces; the settings page, rail, menus, tooltips, pickers and warnings contain no hardcoded interface copy. Icon library names use curated Chinese labels for zh and the official English Lucide icon names (proper nouns) elsewhere.
+- **Placeholders, not concatenation**: variables such as the version or the icon picker title interpolate through `{version}` / `{name}` placeholders so every language keeps its own word order; icon names and shortcut glyphs are not concatenated into sentences.
+- **Localized formatting**: percentages, px/em/multiple units and dates use `Intl.NumberFormat` / `Intl.DateTimeFormat`; a CLDR plural helper (`dshstPlural` via `Intl.PluralRules`) is ready for count strings.
+- **Flexible layout and logical properties**: setting rows wrap (`flex-wrap`), controls and sliders flex, value cells use `text-align:end`, buttons use `padding-inline`, and long German/Russian copy wraps instead of squeezing controls; `dir="auto"` prepares for RTL.
+- `tests/i18n.test.mjs` verifies complete non-empty key coverage for all eight locales in both `settings` and `ui`, matching placeholders and live locale switching.
 
 ## Features
 
+### Sidebar management master switch
+
+- At the top of the settings page, **Sidebar management → Enable sidebar management** is a sliding `role="switch"` toggle, enabled by default and stored in the local state record.
+- Turning it off restores the **native DSH sidebar** immediately: the custom rail, tooltips, management menu, icon picker, drag ghost and retract handle are removed; the footer fold bar and custom workspace-folder glyphs are hidden; the workspace context-menu entry “Change folder icon…” is no longer offered.
+- Every sidebar change is suspended and cleaned up too: session-tree scale and row height, body and terminal typography, footer actions/account scaling, footer fold state and native-collapse reservation are cleared; the native panel list, left indentation, bottom fade and list padding return.
+- All preferences, custom icons and scale values are kept; switching back on reapplies them. This settings page stays available while management is off, so it can always be turned back on.
+
 ### Icon rail
 
-- **Two styles**: `Compact native` (default, follows the host's compact look) and `Floating` (rounded glass capsule dock inspired by Qoder's sidebar dock; no live backdrop blur, for performance).
+- **Two styles**: `Compact native` (default, follows the host's compact look) and `Floating bar` (rounded glass capsule dock; no live backdrop blur, for performance).
 - **Independent sizes**: rail width `36 / 40 / 48px` (Compact / Comfortable / Wide) × icon size `14 / 16 / 20px` (Small / Medium / Large).
-- **Icon spacing**: `0–12px`; `Auto` follows the current style (Compact native `2px`, Floating `4px`); explicit drag values are saved.
+- **Icon spacing**: `0–12px`; `Auto` follows the current style (Compact native `2px`, Floating bar `4px`); explicit values are saved.
 - **Model-driven**: entries come from the `sidebar.panellist` slot; by default each entry's own native icon component is rendered. Order, visibility and icon choices are remembered by `id`, so temporarily absent panels keep their configuration.
 - **Active highlight**: the active panel (or conversation home) uses the DSH theme colour and tinted background in light/dark themes.
 - **Tooltips**: ~340ms delay, switched immediately when another tooltip is open, portaled to body and following scroll/zoom.
@@ -45,29 +74,34 @@ The settings screen lives inside DSH's **native Settings** modal; one view cover
 ### Collapse, retract and drag
 
 - **Compact-native collapse**: the rail docks at the top of the sidebar in compact form and reserves a **48px collapsed column** for the host's collapsed session area, so it no longer covers the main content.
-- **Floating collapse**: the capsule stays in place; only the session area folds. Expanded/collapsed share the same style and vertical offset.
-- **Vertical drag**: drag the top grip; the rail always stays above the billing card. `↑/↓` nudge by 8px. Out-of-range stored offsets are clamped and written back on load.
-- **Retract the floating rail**: while collapsed in Floating style, the button at the bottom hides the capsule and leaves a 14×44px glass restore handle at the left edge. Click it to restore; expanding the sidebar shows the full rail again. Persisted.
-- **Drag to reorder**: drag ≥4px to start; a ghost follows the pointer, auto-scrolls within 28px of the edges, commits on release and suppresses accidental clicks.
+- **Floating-bar collapse**: the capsule stays in place; only the session area folds. Expanded/collapsed share the same style and vertical offset. The floating capsule and its “Fold icon rail” button remain visible at the left edge.
+- **Vertical drag**: hold the `⋯` grip at the capsule top to drag up/down (arrow keys `↑/↓` nudge by 8px); the whole rail always stays above the footer actions area. Hovering the grip shows “Drag up/down to move the rail (arrow keys nudge)”.
+- **Retract the floating rail**: while collapsed in Floating-bar style, the “Fold icon rail” button at the bottom hides the capsule and leaves a 14×44px glass restore handle at the far-left window edge; click it to restore. Expanding the sidebar shows the full capsule again. The preference persists.
+- **Drag to reorder**: hold and drag ≥4px to start; the dragged icon becomes a floating ghost following the pointer while the other icons make room live, auto-scrolls within 28px of the edges, commits order on release and suppresses accidental clicks.
 
 ### Icon library and context menus
 
-- Bundled **Lucide 1.94.0**, 326 curated icons (ISC, no CDN/network, 24 grid, `stroke-width:2`, round cap/join).
-- **Rail context menu**: show/hide entries, change each icon, reset (order/visibility/icons/floating position). `↑/↓/Home/End` navigation, Esc/outside click closes, focus is restored.
-- **Workspace folder icons**: right-click a workspace row/folder icon in the session tree; a native menu item **“Change folder icon…”** with a palette icon opens the shared picker. Each workspace id can use its own Lucide icon or the native folder icon (default); survives collapse/expand/remount without touching the React subtree.
-- **Icon picker**: search by name/keyword, 326-icon grid, arrow/Home/End focus, Esc cancel, and Use native icon / Reset at the bottom; the active icon is highlighted with the theme colour.
+- Bundled **Lucide 1.94.0**, 326 curated icons (ISC, no CDN/network, 24 grid, `stroke-width:2`, round cap/join), shipped in the bundle.
+- **Rail context menu**: hover tooltips; right-click to “Change icon…”, show/hide entries and reset (order / visibility / icons / floating bar position). Visibility uses a **pin** marker (shown entries get an accent-blue pushpin, hidden rows stay blank). Supports `↑/↓/Home/End` navigation, Esc/outside-click dismissal and focus restoration.
+- **Workspace folder icons**: right-click a workspace row or its folder icon; the native menu gains **“Change folder icon…”** with a palette icon and opens the shared picker. Each workspaceId can get its own Lucide icon, or “Native folder icon (default)” restores it; choices survive collapse/expand/remount.
+- **Icon picker**: search by name/keyword/alias, 326-icon grid, arrow/Home/End focus, Esc cancel, and Use native icon / Restore default buttons at the bottom; the current icon is highlighted with the theme colour.
 - Defaults are always native icons; replacement happens only after an explicit choice.
 
-### Billing card and footer
+### Footer actions area and account entry
 
-- A thin chevron is injected at the top of the native footer billing area (`footerActions`): pointing down when expanded, hiding only billing/quota cards when clicked; pointing up after folding and keeping the avatar/settings entry. State persists and migrates the old `dst-foot-folded` key.
+- The native DSH `SidebarRoot` splits `footArea` into `footerActions` (the native `sidebar.footer.action` list slot, where third-party plugins such as `dsh-cost-meter` render billing/quota cards) and `settingsArea` (the `sidebar.settings` slot, the account/settings entry). This plugin calls the former the **footer actions area** in its UI. It is a generic slot, not billing-specific: with no such plugin installed the slot is simply empty.
+- The footer fold bar is injected as the first item of `footArea`: pointing down when expanded, it hides only `footerActions` when clicked; folded, it rotates 180° to point up and keeps the account entry. The state persists and stays compatible with legacy `dst-foot-folded`.
+- **Footer actions scale** `70%–160%` (1% steps, default 100%): affects only `footerActions` (and scales the fold bar with it). With no widget in the slot, the area is empty and adjusting the scale only changes the fold bar; nothing errors. Account entry, session tree, body copy and icon rail are unaffected.
+- **Account entry scale** `70%–160%`: affects only `settingsArea` at the very bottom of the sidebar (avatar, account and settings chips); footer actions, session tree and icon rail are unaffected.
+- These two scales and the three sizes (rail/tree/body) are independent. The footer stays in normal document flow: when a plugin adds another info row or the footer scale grows, `footArea` gets taller and the list viewport shorter — cards are never clipped and the fold bar is never covered. Only if the whole footer exceeds the sidebar height does the host clip it; reduce the scale in that extreme case.
 - Folding/unfolding updates the floating rail's allowed drag lower bound.
 
 ### Session tree scale and density
 
-- **Session tree scale** `70%–160%` (1% steps, default 100%): affects only the expanded non-drawer session tree; rail, body and billing card keep their size and right-side content stays aligned.
-- **Session row height** `24–40px` (1px steps, default 32px): only workspace/session row density; text/icon size, search cards and billing are unaffected.
-- Both and icon spacing preview live and save automatically.
+- **Session tree scale** `70%–160%` (1% steps, default 100%): affects only the expanded non-drawer session tree; the floating bar, body and footer actions keep their own size and right-side content stays aligned.
+- **Session row height** `24–40px` (1px steps, default 32px): only workspace/session row density; text/icon size, search cards and footer actions are unaffected.
+- The native 16px bottom padding and 24px fade on the workspace list are trimmed by the plugin, so the last row sits directly above the fold bar; the list still scrolls itself when content overflows.
+- All of these preview live and save automatically.
 
 ### Body typography and terminal
 
@@ -86,10 +120,10 @@ Body typography affects conversation text blocks only. **Code blocks, terminal f
 ### Settings and reset
 
 - Open via the gear button or DSH native Settings → **sidebar-tuner**.
-- Groups: **Icon rail · Session tree · Body typography · Reset / Customisation**.
+- Groups: **Sidebar management · Icon rail · Session tree · Body typography · Footer actions & account · Reset / Customisation**.
 - Every change applies immediately and saves automatically.
-- **Reset everything** restores rail style/width/icon size, tree scale/row height/icon spacing, body line height/letter spacing/weight/OpenType, terminal ligatures, icon and workspace-folder customisation, billing-card fold, floating position and retracted state.
-- **Reset customisation only** clears order, visibility, rail icons, workspace icons, floating offset and retracted state, leaving appearance/scale/typography alone.
+- **Reset everything** restores sidebar management to enabled, rail style/width/icon size/icon spacing, tree scale/row height, body and terminal typography, footer actions and account entry scales, icon and workspace-folder customisation, footer fold, floating position and retracted state.
+- **Reset customisation only** clears order, visibility, rail icons, workspace icons, floating offset and retracted state, leaving appearance, scales and typography alone.
 
 ## Installation and updates
 
@@ -97,18 +131,18 @@ In DSH Plugin Manager → Add plugin → **Package name or address**, you can en
 
 ### Option 1: Direct GitHub Release tarball link (available now, recommended)
 
-Paste the v0.5.1 release asset URL into Plugin Manager:
+Paste the v0.5.2 release asset URL into Plugin Manager:
 
 ```text
-https://github.com/tangolee/dsh-sidebar-tuner/releases/download/v0.5.1/dsh-sidebar-tuner-0.5.1.tgz
+https://github.com/tangolee/dsh-sidebar-tuner/releases/download/v0.5.2/dsh-sidebar-tuner-0.5.2.tgz
 ```
 
-- Set to stable `0.5.1` (does not follow `main`). GitHub addresses and direct `.tgz` links bypass npm registries, so this machine must reach GitHub directly or through a configured proxy.
-- Release page: <https://github.com/tangolee/dsh-sidebar-tuner/releases/tag/v0.5.1>; the asset can also be downloaded manually for archival.
+- Set to stable `0.5.2` (does not follow `main`). GitHub addresses and direct `.tgz` links bypass npm registries, so this machine must reach GitHub directly or through a configured proxy.
+- Release page: <https://github.com/tangolee/dsh-sidebar-tuner/releases/tag/v0.5.2>; the asset can also be downloaded manually for archival.
 
 ### Option 2: Local directory / offline install
 
-Download and extract `dsh-sidebar-tuner-0.5.1.tgz` (an npm tarball extracts to a `package` directory), then enter that directory's absolute path in Plugin Manager, for example:
+Download and extract `dsh-sidebar-tuner-0.5.2.tgz` (an npm tarball extracts to a `package` directory), then enter that directory's absolute path in Plugin Manager, for example:
 
 ```text
 D:\plugins\sidebar-tuner\package
@@ -126,15 +160,15 @@ Installs from the repository and follows the latest commit on the default branch
 
 ### Option 4: npm package name
 
-Now that `0.5.1` is published to npm, install the stable release by package name in Plugin Manager:
+Now that `0.5.2` is published to npm, install the stable release by package name in Plugin Manager:
 
 ```text
-dsh-sidebar-tuner@0.5.1
+dsh-sidebar-tuner@0.5.2
 ```
 
-When a newer stable version is published (e.g. `0.5.2`), the native manager reads available versions from the configured npm registry and offers an update on the detail page. If `0.5.1` is not yet visible in the manager, use Option 1 or 2 (GitHub Release or local directory).
+When a newer stable version is published (e.g. `0.5.3`), the native manager reads available versions from the configured npm registry and offers an update on the detail page. If `0.5.2` is not yet visible in the manager, use Option 1 or 2 (GitHub Release or local directory).
 
-> Prereleases (such as `0.5.0-alpha.10`) are hidden behind “Show prerelease versions” in the native version list; stable `0.5.1` needs no checkbox.
+> Prereleases (such as `0.5.0-alpha.10`) are hidden behind “Show prerelease versions” in the native version list; stable `0.5.2` needs no checkbox.
 
 ### Requirements
 
@@ -144,7 +178,7 @@ When a newer stable version is published (e.g. `0.5.2`), the native manager read
 ## Upgrading from 0.4.x
 
 1. Uninstall the enabled 0.4.x plugin and restart DSH.
-2. Install `0.5.1`. If the old folder still has `override.json`, first launch read-only maps `listScale`, `railWidth→Compact/Comfortable/Wide`, `foldedGap→icon spacing`, `terminalLigatures` and restored body-typography fields. The old icon rowHeight is not mapped to the new session-tree rowHeight; retired fields are dropped and existing 0.5 state is never overwritten.
+2. Install `0.5.2`. If the old folder still has `override.json`, first launch read-only maps `listScale`, `railWidth→Compact/Comfortable/Wide`, `foldedGap→icon spacing`, `terminalLigatures` and restored body-typography fields. The old icon rowHeight is not mapped to the new session-tree rowHeight; retired fields are dropped and existing 0.5 state is never overwritten.
 3. The five-page custom panel is gone: use DSH **native Settings → sidebar-tuner**. State stays in local storage; `override.json` and `live.css` are no longer written.
 4. Font family/size now belong to native DSH font settings; the old sidebar font family and terminal tracking are no longer offered.
 
@@ -153,15 +187,15 @@ When a newer stable version is published (e.g. `0.5.2`), the native manager read
 - State lives in local `localStorage['dsh-sidebar-tuner:state']` as one versioned object; the old `dst-foot-folded` key is mirrored for compatibility.
 - **Mutually exclusive with 0.4.x**: legacy host markers make 0.5 stay unmounted and prompt to uninstall the old plugin, avoiding double sidebars.
 - The plugin makes **no network requests**: icons are bundled SVG/data, no remote fonts, CDN, external images or telemetry. The only optional production host route is the legacy read-only migration config (only when `override.json` exists); dev revision exists only with the `.dev-hot` marker.
-- README screenshots replace only the bottom account avatar and nickname with a neutral placeholder; the rest is the real interface.
+- README screenshots redact only the bottom account avatar and nickname, replacing them with the virtual avatar **Ada** (a synthetic letter avatar and fictional name); the rest is the real interface.
 
 ## Known limits
 
-- **Whole-sidebar scale** is not implemented; only the session-tree `listScale` exists. Host column width/drag track are not rescaled.
+- A single whole-sidebar `scale` is not implemented; three independent scales exist today — session tree (`listScale`), footer actions (`footerScale`) and account entry (`accountScale`). Host column widths/drag track are not rescaled.
 - Independent “collapse only the workspace list / keep the rail” and rebinding `Ctrl+B` are not implemented; collapse is triggered by the host's native button.
 - The icon picker has no categories/recent/hover preview/explicit confirm yet; it has search, grid, keyboard navigation and two footer buttons.
 - Export/import and custom SVG upload are not offered.
-- Rail context menus/tooltips have Chinese/English copy; the settings page covers all eight languages.
+- Icon library names use curated Chinese labels for Simplified Chinese and the official English Lucide names (proper nouns) elsewhere; search still matches Chinese/English keywords and aliases.
 
 ## FAQ
 
@@ -171,8 +205,10 @@ When a newer stable version is published (e.g. `0.5.2`), the native manager read
 | Icon spacing seems to do nothing | Check the row is not showing Auto; Auto follows the style (2/4px). Dragging saves an explicit value immediately. |
 | Floating rail covers the timeline after collapse | Click the retract button at the rail bottom to shrink to the left-edge handle; click the handle to restore, or expand the sidebar. |
 | Right edge clipped after scaling | 0.5.0 contains the width-compensation and observer-scope fixes. Reload a fresh build and report if it persists. |
+| A scale or the master switch went back to default | State is stored in local `localStorage`. README captures temporarily reset values for neutral presentation and they were restored afterwards. If saving really fails, keep the state record for diagnosis. |
 | Who changed a workspace folder icon? | Right-click the folder → Change folder icon… → Native folder icon (default). Icons are stored locally per workspace id. |
-| How do I change the plugin language? | Follow DSH Settings → General → Language. The settings page switches live without restart. |
+| How do I change the plugin language? | Follow DSH Settings → General → Language. The settings page, icon rail, context menus, tooltips, icon library and legacy warning switch live without restart. |
+| What is the footer billing-card area called? What if no billing plugin is installed? | Natively it is `footerActions` (the `sidebar.footer.action` list slot); this plugin's UI calls it the footer actions area. Billing cards are merely what plugins such as `dsh-cost-meter` render in that slot. With none installed the slot is empty, the fold bar still works, and scaling neither errors nor affects other regions. |
 | My old copy did not update | Only copies installed from the plugin manager/registry update. Reinstall by package name to replace other installs. |
 | Terminal ligatures show no change | The terminal font must support ligatures. Only `calt`/`liga` are enabled; terminal font/size stay native. |
 
@@ -190,16 +226,16 @@ Dev hot reload: place a `.dev-hot` marker in the plugin folder, load the host on
 
 ```text
 src/
-  bridge.js       host DOM token bridge (scoped observers, center-col, legacy host detection)
-  i18n.js         DSH ctx.locale binding, 8-language settings catalog, Intl helpers, namespaced t()
+  bridge.js       host DOM token bridge (sidebar slots, footer parts, center-col, legacy host detection)
+  i18n.js         DSH ctx.locale binding, 8-language settings + ui catalogs, Intl helpers, namespaced t()
   icons.js        bundled Lucide 1.94.0 (326 icons) and SVG serialization
   store.js        localStorage state, clamping and legacy override mapping
-  rail.js         SidebarRail, icon picker, context menus/drag/collapse, footer, workspace icons
+  rail.js         SidebarRail, icon picker, context menus/drag/collapse, footer fold bar, workspace icons
   settings.js     native DSH settings page (all copy keyed)
   plugin.js       client entry: slots/contextMenus/locale registration and cleanup
   styles/rail.css all styles gated by body[data-dshst-ui], flex/logical properties
 tests/store.test.mjs  defaults, ranges, legacy mapping and ordering
-tests/i18n.test.mjs   locale coverage, placeholders, hardcoded-copy check, locale switching, Intl
+tests/i18n.test.mjs   settings/ui coverage in 8 locales, placeholders, hardcoded-copy check, locale switching, Intl
 scripts/check.mjs     production bundle assertions
 ```
 

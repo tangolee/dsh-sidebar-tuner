@@ -25,13 +25,24 @@ const api = sandbox.__api;
 test('defaults: new density/typography/migration-era fields and no custom map', () => {
   const s = api.dshstDefaultState();
   assert.equal(s.version, 1);
+  assert.equal(s.enabled, true);
   assert.equal(s.rowHeight, 32);
   assert.equal(s.railGap, null);
   assert.equal(s.terminalLigatures, false);
   assert.equal(s.listScale, 1);
+  assert.equal(s.footerScale, 1);
+  assert.equal(s.accountScale, 1);
   assert.equal(s.contentLineHeight, 0);
   assert.deepEqual(Array.from(s.fontFeatures), []);
   assert.deepEqual({ ...s.workspaceIcons }, {});
+});
+
+test('master switch: enabled defaults true, accepts explicit false, ignores non-boolean values', () => {
+  assert.equal(api.dshstDefaultState().enabled, true);
+  assert.equal(api.dshstSanitizeState({ enabled: false }).enabled, false);
+  assert.equal(api.dshstSanitizeState({ enabled: true }).enabled, true);
+  assert.equal(api.dshstSanitizeState({ enabled: 'off' }).enabled, true);
+  assert.equal(api.dshstSanitizeState({}).enabled, true);
 });
 
 test('sanitize: clamps numeric ranges, de-duplicates features, keeps valid icons only', () => {
@@ -39,6 +50,8 @@ test('sanitize: clamps numeric ranges, de-duplicates features, keeps valid icons
     rowHeight: 99,
     railGap: 77,
     listScale: 0.2,
+    footerScale: 0.2,
+    accountScale: 9,
     contentLineHeight: 9,
     letterSpacing: -9,
     fontWeight: 1234,
@@ -50,6 +63,8 @@ test('sanitize: clamps numeric ranges, de-duplicates features, keeps valid icons
   assert.equal(s.rowHeight, 40);
   assert.equal(s.railGap, 12);
   assert.equal(s.listScale, 0.7);
+  assert.equal(s.footerScale, 0.7);
+  assert.equal(s.accountScale, 1.6);
   assert.equal(s.contentLineHeight, 2.4);
   assert.equal(s.letterSpacing, -0.05);
   assert.equal(s.fontWeight, 900);
@@ -64,6 +79,8 @@ test('sanitize: low bounds and invalid values fall back safely', () => {
     rowHeight: 1,
     railGap: -4,
     listScale: 9,
+    footerScale: 1.234,
+    accountScale: 0.876,
     contentLineHeight: -2,
     letterSpacing: 9,
     fontWeight: -5,
@@ -72,6 +89,8 @@ test('sanitize: low bounds and invalid values fall back safely', () => {
   assert.equal(s.rowHeight, 24);
   assert.equal(s.railGap, 0);
   assert.equal(s.listScale, 1.6);
+  assert.equal(s.footerScale, 1.23);
+  assert.equal(s.accountScale, 0.88);
   assert.equal(s.contentLineHeight, 0);
   assert.equal(s.letterSpacing, 0.08);
   assert.equal(s.fontWeight, 0);
