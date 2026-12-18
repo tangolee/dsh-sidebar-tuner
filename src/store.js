@@ -1,23 +1,36 @@
 /* ---------------------------------------------------------------------------
  * Local preference store for the rail (alpha.3).
  * One namespaced localStorage record; invalid/unknown data falls back safely.
- *   { version:1, buttonSize:36|40, railStyle:'default'|'qoder', order:[id...], hidden:[id...], icons:{id:key} }
+ *   { version:1, railWidth:'compact'|'comfortable'|'wide', iconSize:'small'|'medium'|'large',
+ *     railStyle:'default'|'qoder', order:[id...], hidden:[id...], icons:{id:key} }
+ * Legacy alpha.3 records carrying `buttonSize` are migrated on read.
  * `icons[id] === 'native'` or absent → the entry's own native component.
  * ------------------------------------------------------------------------- */
 const DSHST_STATE_KEY = 'dsh-sidebar-tuner:state';
 const DSHST_STATE_VERSION = 1;
-const DSHST_BUTTON_SIZES = [36, 40];
+const DSHST_RAIL_WIDTHS = Object.freeze({ compact: 36, comfortable: 40, wide: 48 });
+const DSHST_ICON_SIZES = Object.freeze({ small: 14, medium: 16, large: 20 });
+const DSHST_RAIL_WIDTH_KEYS = Object.freeze(Object.keys(DSHST_RAIL_WIDTHS));
+const DSHST_ICON_SIZE_KEYS = Object.freeze(Object.keys(DSHST_ICON_SIZES));
 let dshstStateCache = null;
 const dshstStateListeners = new Set();
 
 function dshstDefaultState() {
-  return { version: DSHST_STATE_VERSION, buttonSize: 36, railStyle: 'default', order: [], hidden: [], icons: {} };
+  return { version: DSHST_STATE_VERSION, railWidth: 'comfortable', iconSize: 'medium', railStyle: 'default', order: [], hidden: [], icons: {} };
 }
 
 function dshstSanitizeState(raw) {
   const base = dshstDefaultState();
   if (!raw || typeof raw !== 'object') return base;
-  if (DSHST_BUTTON_SIZES.includes(raw.buttonSize)) base.buttonSize = raw.buttonSize;
+  if (DSHST_RAIL_WIDTH_KEYS.includes(raw.railWidth)) base.railWidth = raw.railWidth;
+  else if (raw.buttonSize === 36 || raw.buttonSize === 40) {
+    // alpha.3 → alpha.4 migration: one "button size" becomes rail width.
+    // Qoder dock used that number as px width directly (36/40 → compact/comfortable);
+    // the default rail was button+4 (36/40 → 40/44px → comfortable/wide).
+    if (raw.railStyle === 'qoder') base.railWidth = raw.buttonSize === 36 ? 'compact' : 'comfortable';
+    else base.railWidth = raw.buttonSize === 36 ? 'comfortable' : 'wide';
+  }
+  if (DSHST_ICON_SIZE_KEYS.includes(raw.iconSize)) base.iconSize = raw.iconSize;
   if (raw.railStyle === 'qoder') base.railStyle = 'qoder';
   if (Array.isArray(raw.order)) base.order = raw.order.filter((x) => typeof x === 'string');
   if (Array.isArray(raw.hidden)) base.hidden = raw.hidden.filter((x) => typeof x === 'string');
@@ -46,7 +59,8 @@ function dshstSetState(mutator) {
   const prev = dshstGetState();
   const draft = {
     version: DSHST_STATE_VERSION,
-    buttonSize: prev.buttonSize,
+    railWidth: prev.railWidth,
+    iconSize: prev.iconSize,
     railStyle: prev.railStyle,
     order: prev.order.slice(),
     hidden: prev.hidden.slice(),

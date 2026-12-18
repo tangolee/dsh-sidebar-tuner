@@ -51,6 +51,14 @@ check('alpha.3：图标默认渲染条目原组件（不替用户替换默认图
 check('alpha.3：原生设置页注册到 settings.section（非自绘弹层）', client.includes("ctx.slots.inject('settings.section'") && client.includes("name: 'settings.section'") && client.includes('SidebarTunerSettingsPage'));
 check('alpha.3：右键管理 / 逐个换图标 / 拖拽排序 / 本地持久化', client.includes('onContextMenu') && client.includes('IconPicker') && client.includes('setPointerCapture') && client.includes("'dsh-sidebar-tuner:state'"));
 check('alpha.4：Qoder 样式为可选档（默认不变），仅 railStyle=qoder 时启用', client.includes("railStyle === 'qoder' ? ' dshst-rail--qoder' : ''") && css.includes('.dshst-rail--qoder') && css.includes('backdrop-filter: blur(12px)') && client.includes("railStyle: 'default'"));
+check('Windows 标题栏折叠图标与菜单文字垂直对齐（仅图标字形下移 2px）', css.includes('[data-sidebar-toggle] > svg') && css.includes('translate: 0 2px;'));
+check('内置图标库为 Lucide 1.94.0（ISC，≥300 个可选图标）', (() => {
+  const src = fs.readFileSync(path.join(root, 'src', 'icons.js'), 'utf8');
+  const n = (src.match(/^  [A-Za-z]+: \{ name: "/gm) || []).length;
+  const licensed = fs.readFileSync(path.join(root, 'THIRD_PARTY_NOTICES.md'), 'utf8').includes('ISC License') && src.includes('Lucide 1.94.0');
+  return n >= 300 && licensed && n.toString();
+})());
+check('设置：图标列宽度三档（紧凑/舒适/宽松 = 36/40/48px）与图标大小三档（小/中/大 = 14/16/20px）独立', client.includes('compact: 36, comfortable: 40, wide: 48') && client.includes('small: 14, medium: 16, large: 20') && client.includes("railWidth: 'comfortable'") && client.includes("iconSize: 'medium'") && client.includes('raw.buttonSize === 36 || raw.buttonSize === 40'));
 check('不含旧版 CSS 注入遗留', !client.includes('data-dst-tip') && !client.includes('#dst-rail-entry'));
 check('样式内联为 CSS 常量', client.includes('const CSS = ') && client.includes('.dshst-rail'));
 check('正式 client.js 不含 dev 轮询（热重载不进生产）', !client.includes('sidebar-tuner-dev/revision') && !client.includes('function dshstStartDevReload'));

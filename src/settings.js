@@ -13,7 +13,8 @@ function SidebarTunerSettingsPage() {
   const [state, setState] = React.useState(() => dshstGetState());
   React.useEffect(() => dshstSubscribeState(setState), []);
   const zh = dshstIsZh();
-  const setSize = (n) => dshstSetState((s) => { s.buttonSize = n; return s; });
+  const setWidth = (name) => dshstSetState((s) => { if (DSHST_RAIL_WIDTH_KEYS.includes(name)) s.railWidth = name; return s; });
+  const setIconSize = (name) => dshstSetState((s) => { if (DSHST_ICON_SIZE_KEYS.includes(name)) s.iconSize = name; return s; });
   const setStyle = (name) => dshstSetState((s) => { s.railStyle = name === 'qoder' ? 'qoder' : 'default'; return s; });
   const resetRail = () => dshstSetState((s) => { s.order = []; s.hidden = []; s.icons = {}; return s; });
   const customized = state.order.length > 0 || state.hidden.length > 0 || Object.keys(state.icons).length > 0;
@@ -30,7 +31,7 @@ function SidebarTunerSettingsPage() {
         h('div', { className: 'dshst-setRowText' },
           h('div', { className: 'dshst-setRowLabel' }, t('样式', 'Style')),
           h('div', { className: 'dshst-setRowDesc' }, state.railStyle === 'qoder'
-            ? t('Qoder 风格：36/40px 圆角玻璃胶囊 dock 的宽度，内含 28px 圆形按钮；图标列整体浮在侧栏左侧。', 'Qoder style: a 36/40px rounded glass capsule dock holding 28px round buttons.')
+            ? t('Qoder 风格：圆角玻璃胶囊 dock，内含 28px 圆形按钮；胶囊宽度由下方「图标列宽度」决定，整体浮在侧栏左侧。', 'Qoder style: a rounded glass capsule dock with 28px round buttons; its width follows "Rail width" below.')
             : t('默认：紧凑原生风格，方形圆角按钮贴着原生滚动区排列。', 'Default: compact native-like rail with rounded-square buttons in the shipped column.')),
         ),
         h('div', { className: 'dshst-seg', role: 'radiogroup', 'aria-label': t('图标列样式', 'Rail style') },
@@ -43,17 +44,32 @@ function SidebarTunerSettingsPage() {
       ),
       h('div', { className: 'dshst-setRow' },
         h('div', { className: 'dshst-setRowText' },
-          h('div', { className: 'dshst-setRowLabel' }, t('按钮尺寸', 'Button size')),
+          h('div', { className: 'dshst-setRowLabel' }, t('图标列宽度', 'Rail width')),
           h('div', { className: 'dshst-setRowDesc' }, state.railStyle === 'qoder'
-            ? t('Qoder 样式中为胶囊 dock 的宽度（36 / 40px），内部按钮固定 28px 圆形。', 'In Qoder style this is the capsule dock width (36 / 40px); the round buttons inside stay 28px.')
-            : t('图标按钮边长；图标列宽度 = 按钮 + 4px，随之自动收紧。', 'Side of each icon button; the rail width = button + 4px.')),
+            ? t('胶囊 dock 的宽度：紧凑 36px · 舒适 40px · 宽松 48px；内部圆形按钮固定 28px 居中。', 'Capsule dock width: compact 36px · comfortable 40px · wide 48px; the 28px round buttons stay centred.')
+            : t('图标列总宽：紧凑 36px · 舒适 40px · 宽松 48px；按钮区随列宽收紧或放宽。', 'Total rail width: compact 36px · comfortable 40px · wide 48px; the button area grows with it.')),
         ),
-        h('div', { className: 'dshst-seg', role: 'radiogroup', 'aria-label': t('按钮尺寸', 'Button size') },
-          [36, 40].map((n) => h('button', {
-            key: n, type: 'button', role: 'radio', 'aria-checked': state.buttonSize === n ? 'true' : 'false',
-            className: 'dshst-segBtn' + (state.buttonSize === n ? ' is-active' : ''),
-            onClick: () => setSize(n),
-          }, n + ' px')),
+        h('div', { className: 'dshst-seg', role: 'radiogroup', 'aria-label': t('图标列宽度', 'Rail width') },
+          [['compact', t('紧凑', 'Compact')], ['comfortable', t('舒适', 'Comfortable')], ['wide', t('宽松', 'Wide')]].map(([name, label]) => h('button', {
+            key: name, type: 'button', role: 'radio', 'aria-checked': state.railWidth === name ? 'true' : 'false',
+            title: DSHST_RAIL_WIDTHS[name] + ' px',
+            className: 'dshst-segBtn' + (state.railWidth === name ? ' is-active' : ''),
+            onClick: () => setWidth(name),
+          }, label)),
+        ),
+      ),
+      h('div', { className: 'dshst-setRow' },
+        h('div', { className: 'dshst-setRowText' },
+          h('div', { className: 'dshst-setRowLabel' }, t('图标大小', 'Icon size')),
+          h('div', { className: 'dshst-setRowDesc' }, t('图标字形尺寸：小 14px · 中 16px · 大 20px；只改图标，不改图标列宽度。', 'Glyph size: small 14px · medium 16px · large 20px; changes icons only, not the rail width.')),
+        ),
+        h('div', { className: 'dshst-seg', role: 'radiogroup', 'aria-label': t('图标大小', 'Icon size') },
+          [['small', t('小', 'S')], ['medium', t('中', 'M')], ['large', t('大', 'L')]].map(([name, label]) => h('button', {
+            key: name, type: 'button', role: 'radio', 'aria-checked': state.iconSize === name ? 'true' : 'false',
+            title: DSHST_ICON_SIZES[name] + ' px',
+            className: 'dshst-segBtn' + (state.iconSize === name ? ' is-active' : ''),
+            onClick: () => setIconSize(name),
+          }, label)),
         ),
       ),
       h('div', { className: 'dshst-setRow' },

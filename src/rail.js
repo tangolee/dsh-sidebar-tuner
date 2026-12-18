@@ -391,6 +391,9 @@ function SidebarRail(props) {
   const zh = dshstIsZh();
   const homeLabel = zh ? '对话' : 'Chat';
   const navLabel = zh ? '侧栏导航' : 'Sidebar navigation';
+  const qoderStyle = store.railStyle === 'qoder';
+  const railWidthPx = DSHST_RAIL_WIDTHS[store.railWidth] || DSHST_RAIL_WIDTHS.comfortable;
+  const iconPx = DSHST_ICON_SIZES[store.iconSize] || DSHST_ICON_SIZES.medium;
   const tipBind = (label) => ({
     onPointerEnter: (event) => { if (event.pointerType === 'touch' || dragRef.current !== null) return; tip.show(event.currentTarget, label); },
     onPointerLeave: () => tip.hide(),
@@ -403,7 +406,7 @@ function SidebarRail(props) {
     h('button', Object.assign({
       key: 'home', type: 'button', className: 'dshst-railBtn dshst-home', 'aria-label': homeLabel, 'data-dshst-id': 'home',
       onClick: () => { tip.hide(); select(null); },
-    }, tipBind(homeLabel)), dshstGlyph('home', 16)),
+    }, tipBind(homeLabel)), dshstGlyph('home', iconPx)),
     h('div', { key: 'sep', className: 'dshst-railSep', 'aria-hidden': 'true' }),
   ];
 
@@ -424,7 +427,7 @@ function SidebarRail(props) {
       onPointerUp: (event) => endDrag(event, true),
       onPointerCancel: (event) => endDrag(event, false),
       onContextMenu: (event) => { event.preventDefault(); event.stopPropagation(); openMenuAt(event.clientX, event.clientY, entry.id); },
-    }, tipBind(label)), dshstEntryGlyph(entry, selected, store, 16)));
+    }, tipBind(label)), dshstEntryGlyph(entry, selected, store, iconPx)));
   }
 
   children.push(h('div', { key: 'sep2', className: 'dshst-railSep', 'aria-hidden': 'true' }));
@@ -432,7 +435,7 @@ function SidebarRail(props) {
   children.push(h('button', Object.assign({
     key: 'gear', type: 'button', className: 'dshst-railBtn dshst-railSettings', 'aria-label': gearLabel,
     onClick: () => { tip.hide(); dshstOpenSettings(); },
-  }, tipBind(gearLabel)), dshstGlyph('settings', 16)));
+  }, tipBind(gearLabel)), dshstGlyph('settings', iconPx)));
 
   const railNode = h('nav', {
     className: 'dshst-rail'
@@ -443,7 +446,12 @@ function SidebarRail(props) {
     'data-dshst-ready': geom ? '1' : undefined,
     style: Object.assign(
       geom ? { left: geom.left + 'px', top: geom.top + 'px', maxHeight: geom.maxHeight + 'px' } : {},
-      { '--dshst-btn': store.buttonSize + 'px', '--dshst-rail-w': (store.buttonSize + 4) + 'px' },
+      // Width and glyph size are independent knobs:
+      //   rail width: compact 36 / comfortable 40 / wide 48
+      //   icon size : small 14 / medium 16 / large 20
+      // Default style: button box fills the rail minus its 2px side paddings.
+      // Qoder style: --dshst-btn is the capsule width; inner buttons stay 28px (CSS).
+      { '--dshst-btn': (qoderStyle ? railWidthPx : railWidthPx - 4) + 'px', '--dshst-rail-w': railWidthPx + 'px', '--dshst-icon': iconPx + 'px' },
     ),
     onContextMenu: (event) => {
       event.preventDefault();
@@ -498,7 +506,7 @@ function SidebarRail(props) {
   let ghostNode = null;
   if (dragId !== null) {
     const entry = ordered.find((e) => e.id === dragId);
-    if (entry) ghostNode = ReactDOM.createPortal(h('div', { className: 'dshst-railGhost', ref: ghostRef, 'aria-hidden': 'true' }, dshstEntryGlyph(entry, false, store, 16)), document.body);
+    if (entry) ghostNode = ReactDOM.createPortal(h('div', { className: 'dshst-railGhost', ref: ghostRef, 'aria-hidden': 'true' }, dshstEntryGlyph(entry, false, store, iconPx)), document.body);
   }
 
   return h(React.Fragment, null, railNode, tip.node, menuNode, pickerNode, ghostNode);

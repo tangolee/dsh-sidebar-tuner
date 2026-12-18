@@ -39,7 +39,7 @@
 
 - FR-1.1 常驻：展开态也有独立图标列，不随工作区折叠消失；侧栏原生折叠态交给原生。
 - FR-1.2 来源：`ctx.slots.entriesOfSlot('sidebar.panellist')` + `subscribe`，热插拔实时显隐；按 `id` 去重。
-- FR-1.3 条目：用内置图标库渲染（FR-8）；顺序/显隐按 id 记忆，条目暂时消失不丢配置。
+- FR-1.3 条目：默认用条目自带原生图标组件渲染；用户可在右键菜单换成本地 Lucide 图标库图标（FR-8）；顺序/显隐按 id 记忆，条目暂时消失不丢配置。
 - FR-1.4 激活与切换：`usePanelInfo(info => info.activePanelId)`；点击 → `ctx.layout.selectPanel(id)`；无 `main` 键面板补发 `dsh-panel-activate`；窄窗 drawer 走 `layoutService.toggleSidebar()`。
 - FR-1.5 工作区/首页按钮：独立于面板模型，不占常驻选中态；桌面回对话。
 - FR-1.6 拖动排序：仅自家按钮 pointer 事件 + `setPointerCapture`；≥4px 才进入拖动；幽灵 `transform` 跟随；上下边缘自动滚动；松手提交顺序；拖完抑制 click。**P1**
@@ -53,9 +53,9 @@
 
 - FR-2.1 展开态：常驻图标列 + 会话列表并排；支持只折叠工作区列表、保留图标列（`Ctrl+B` 可改绑）。**P1**
 - FR-2.2 原生折叠状态机、窄窗 drawer、Windows 原生标题栏与折叠按钮全部不改。
-- FR-2.3 视觉（秀气）：按钮默认 36px（**36 / 40 可选**），圆角 8px，间距 2px（与原生行距一样紧凑）；图标 16px、线宽 1.5（原生图标沿用插件自己的绘制）；只用 DSH token；默认样式无投影/毛玻璃/粗描边；会话树默认行高 32。
+- FR-2.3 视觉（秀气）：**图标列宽度三档** 紧凑 36px / 舒适 40px（默认）/ 宽松 48px；**图标大小三档** 小 14px / 中 16px（默认）/ 大 20px；两者独立设置。默认样式按钮区 = 列宽 − 4px、圆角 8px、间距 2px；原生图标沿用插件自己的绘制，可选图标库用 Lucide 官方 24 网格 / 线宽 2；只用 DSH token；默认样式无投影/毛玻璃/粗描边；会话树默认行高 32。
 - FR-2.4 动效（灵动）：只允许 `transform`/`opacity`/颜色过渡，120–180ms 统一缓动；不做 width/height/grid 过渡；无循环动画、无常驻 rAF/定时器；`prefers-reduced-motion` 全部 0ms；首屏无闪烁无双 rail。
-- FR-2.5 图标列样式变体（alpha.4，✅ 已实现 Qoder 样式）：默认「紧凑原生」之外增加 **Qoder 样式**，在原生设置页「样式」中由用户选择，默认不变、不改原生折叠态。实现依据本机 Qoder CN `sidebarDock`（`Dw6vfA-_.js` + `onboardingImportDetectionService-YzcmV9ZH.css`）：dock 表面 `w-9`(36px)/`p-1`/`gap-1`/`squircle-full` + 75% 色混合 + `backdrop-filter: blur(12px)`；按钮 `size-7`(28px) `squircle-full`，常态 ink 65%、悬停/激活全色，过渡 `.15s`；激活指示为同色 14% 圆形底；分隔线 ink 15%；宽度由我们的 36/40 档映射（Qoder 原本 36–48 可拖宽并持久化在 `qoder.workbench.sidebarDockWidth`）。调研素材：`tmp/qoder-dock-rules.txt`、`tmp/qoder-slices.out.txt`。
+- FR-2.5 图标列样式变体（alpha.4，✅ 已实现 Qoder 样式）：默认「紧凑原生」之外增加 **Qoder 样式**，在原生设置页「样式」中由用户选择，默认不变、不改原生折叠态。实现依据本机 Qoder CN `sidebarDock`（`Dw6vfA-_.js` + `onboardingImportDetectionService-YzcmV9ZH.css`）：dock 表面 `w-9`(36px)/`p-1`/`gap-1`/`squircle-full` + 75% 色混合 + `backdrop-filter: blur(12px)`；按钮 `size-7`(28px) `squircle-full`，常态 ink 65%、悬停/激活全色，过渡 `.15s`；激活指示为同色 14% 圆形底；分隔线 ink 15%；胶囊宽度使用「图标列宽度」三档（36/40/48，对应 Qoder 原本 36–48 可拖宽并持久化在 `qoder.workbench.sidebarDockWidth`），内部圆形按钮固定 28px；图标大小三档同时作用于原生图标与图标库字形。调研素材：`tmp/qoder-dock-rules.txt`、`tmp/qoder-slices.out.txt`。
 
 ### FR-3 缩放（保留；4K 与大屏也需要放大）
 
@@ -89,7 +89,7 @@
 
 ### FR-8 图标库（统一第三方图标风格）
 
-- FR-8.1 P0：随 bundle 内置图标库（优先宿主 primitives 线性图标，缺口用 Lucide 同规格，登记许可；无 CDN/无网络请求）。统一 24 网格、`currentColor`、线宽 1.5、16px 渲染；精选 60–90 个、带中英文检索关键词。
+- FR-8.1 P0：随 bundle 内置开源现代化的 **Lucide** 图标库（`lucide-static@1.94.0`，ISC；无 CDN/无网络请求）。326 个精选图标：24 网格、`fill:none`、`currentColor`、官方线宽 2、round cap/join；每个带中文名与中英文检索关键词；生成脚本 `scripts/import-lucide.mjs`，许可登记在 `THIRD_PARTY_NOTICES.md`。渲染尺寸由设置里的「图标大小」三档（14/16/20px）决定。
 - FR-8.2 P0：默认映射按面板 id；**所有条目默认渲染原生图标（条目的原组件）**；只有用户自己逐个右键选择后才换成本地图标库的图标，绝不自动替换默认值。优先级：用户为该 id 所选图标 > 原生图标 > 兜底占位。
 - FR-8.3 P0：**默认全部使用原生图标，不替用户替换任何默认值**；右键单个条目 →「更改图标…」→ 搜索型选择器（portal、搜索/分类/最近、悬停预览、点击确定、Esc 取消）；底部「使用原生图标」「恢复默认」；全键盘可操作。
 - FR-8.4 P0：`localStorage['dsh-sidebar-tuner:icons'] = { [panelId]: iconKey | 'original' }`，带版本；面板消失不丢映射；重装沿用。

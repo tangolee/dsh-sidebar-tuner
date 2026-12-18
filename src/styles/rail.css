@@ -398,6 +398,16 @@ body[data-dshst-ui] .dshst-setFoot { font-size: 12px; line-height: 18px; color: 
   body[data-dshst-ui] .dshst-railTip { animation: none; }
 }
 
+/* Windows caption row: the native panel-toggle glyph (16px svg in the 28px
+ * button) paints 2px higher than the Electron menu labels next to it —
+ * measured dark-pixel bounds: icon y12..24 (center 18) vs 应用/编辑 y14..26
+ * (center 20). Nudge only the glyph down 2px so both centers sit on y20; the
+ * button box, hover fill and click target stay the host's own. Applies in the
+ * expanded and collapsed native rail alike, and only while this skin is on. */
+html[data-windows-titlebar] body[data-dshst-ui] [data-sidebar-toggle] > svg {
+  translate: 0 2px;
+}
+
 /* ---------------------------------------------------------------------------
  * alpha.4 — optional Qoder-style dock.
  * Geometry and colours measured from the local Qoder CN app (sidebar dock):
