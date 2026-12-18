@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.5.1-alpha.0 — 2026-12-18（本地测试版，未发布）
+
+### 启动提速：只等必需服务
+
+问题：每次重启 DSH，侧栏样式要过一会才出来。排查发现插件导出的是 `inject: ['slots','layout','contextMenus','locale']`；Cordis 要等这四项全部就绪才执行 `apply`。而 DSH 客户端第一批（`immediately: true`）只预取 `slots` 与 `locale`，提供 `layout` 的 `dsh-client-ui-layout` 与提供 `contextMenus` 的 `dsh-client-ui-context-menu` 都没有 `immediately`，属于后一批加载——插件脚本第一批就到了，却一直空等它们。实测 `client.js` 的编译 + factory 求值只有约 3 ms，不是瓶颈。
+
+- `inject` 缩减为 `['slots']`；`apply` 在 slots 就绪时立刻执行、注入样式并注册 `shell.overlay` / `settings.section`。
+- `layout`：点击时现取（`dshstGetLayout()` → `ctx.get('layout')`），不再在启动时缓存。
+- `locale`：先用 `ctx.get('locale')` 取一次，取不到则界面回退到 `navigator.language`；另开子注入 `ctx.inject(['locale'], …)`，服务到达时 `dshstBindLocaleService()` 绑定并唤醒已挂载的订阅组件（`dshstLocaleEpoch` + waiters），语言切换依旧实时。
+- `contextMenus`：改为子注入 `ctx.inject(['contextMenus'], …)`，服务一到就注册「更改文件夹图标…」菜单项，不再阻塞挂载。
+- 冒烟验证（无 layout / locale / contextMenus 的桩环境）：仅给 `slots` 即可 `apply` 成功，日志 `mounted 0.5.1-alpha.0 slots=true layout=false`；四个槽注册齐全；两个子注入登记为 `locale`、`contextMenus`；三服务随后到达时菜单项正常注册且 `resolve()` 返回中文/英文标签。
+- `scripts/check.mjs` 同步：版本断言改为 `0.5.1-alpha.N`，新增四条关于 inject 与可选服务的断言，旧的 inject 断言更新。
+- 本次为本地测试版，先本地提交；测试通过后再发正式版并推送。
 ## 0.5.0 — 2026-12-18
 
 ### 正式版

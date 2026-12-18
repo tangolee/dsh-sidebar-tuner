@@ -2,7 +2,7 @@
  * Plugin body (alpha.4). Concatenated last by build.mjs; runs inside the
  * module factory where `React`, `ReactDOM` and `CSS` are already in scope.
  * ------------------------------------------------------------------------- */
-const DSHST_VERSION = '0.5.0';
+const DSHST_VERSION = '0.5.1-alpha.0';
 
 function dshstLog() {
   try {
@@ -13,9 +13,15 @@ function dshstLog() {
 }
 
 function dshstApply(ctx) {
+  // Only `slots` is a required injection. `layout`, `locale` and `contextMenus`
+  // come from plugins that DSH loads in a later boot stage than the stage-one
+  // `slots` factory; listing them in `inject` held the whole plugin back until
+  // they were ready. They are resolved on demand (dshstGetLayout / lazy locale
+  // lookup / optional child injects) so the rail mounts as soon as slots is up.
   dshstSlots = ctx.slots || null;
-  dshstLayout = ctx.layout || null;
-  dshstLocaleService = ctx.locale || null;
+  dshstHostCtx = ctx;
+  const localeAtMount = dshstLiveService('locale');
+  if (localeAtMount) dshstBindLocaleService(localeAtMount);
   // Present only in dev builds (src/dev.js); production has no poller at all.
   const stopDev = typeof dshstStartDevReload === 'function' ? dshstStartDevReload() : () => {};
 
@@ -41,7 +47,7 @@ function dshstApply(ctx) {
     const stopParts = dshstInstallParts();
     const stopFootToggle = dshstInstallFootToggle();
     const stopWorkspaceIcons = dshstInstallWorkspaceIcons();
-    dshstLog('mounted', DSHST_VERSION, 'slots=' + Boolean(dshstSlots), 'layout=' + Boolean(dshstLayout));
+    dshstLog('mounted', DSHST_VERSION, 'slots=' + Boolean(dshstSlots), 'layout=' + Boolean(dshstGetLayout()));
     const conflictTimer = window.setTimeout(() => {
       if (!legacyHostActive()) return;
       dshstLog('legacy 0.4 host plugin detected after mount — disabling 0.5; uninstall the old plugin');
@@ -65,6 +71,22 @@ function dshstApply(ctx) {
     return cleanup;
   });
 
+  // Optional: the locale service arrives with its own provider plugin. Bind it
+  // from a child inject whenever it shows up so language switching stays live,
+  // without making the initial mount wait for it.
+  try {
+    if (typeof ctx.inject === 'function') {
+      ctx.inject(['locale'], (scope) => {
+        scope.effect(() => {
+          let service = null;
+          try { service = scope.get('locale') || null; } catch (e) { service = null; }
+          dshstBindLocaleService(service);
+          return () => { dshstBindLocaleService(null); };
+        });
+      });
+    }
+  } catch (e) { /* host without optional child inject: lazy lookup still works */ }
+
   ctx.slots.inject('shell.overlay', () =>
     ctx.slots.register({ name: 'shell.overlay', id: 'sidebar-tuner-rail', order: -90 }, SidebarRail));
 
@@ -86,19 +108,26 @@ function dshstApply(ctx) {
   // Native workspace context menu (right-click a workspace row / its folder
   // icon, or the row's ellipsis): add "change folder icon" before the
   // destructive entries. The picker itself lives in SidebarRail's overlay.
+  // contextMenus is an optional later-stage service: register from a child
+  // inject as soon as its provider is ready.
   try {
-    if (ctx.contextMenus && typeof ctx.contextMenus.register === 'function') {
-      ctx.effect(() => ctx.contextMenus.register({
-        id: 'sidebar-tuner.workspaceIcon', target: 'workspace', order: 180,
-        resolve: (target) => [{
-          id: 'changeFolderIcon',
-          label: dshstIsZh() ? '更改文件夹图标…' : 'Change folder icon…',
-          icon: { key: 'sidebar-tuner.workspaceIcon' },
-          run: () => { dshstRequestWorkspacePicker(target); },
-        }],
-      }));
+    if (typeof ctx.inject === 'function') {
+      ctx.inject(['contextMenus'], (scope) => {
+        let menus = null;
+        try { menus = scope.get('contextMenus') || null; } catch (e) { menus = null; }
+        if (!menus || typeof menus.register !== 'function') return;
+        scope.effect(() => menus.register({
+          id: 'sidebar-tuner.workspaceIcon', target: 'workspace', order: 180,
+          resolve: (target) => [{
+            id: 'changeFolderIcon',
+            label: dshstIsZh() ? '更改文件夹图标…' : 'Change folder icon…',
+            icon: { key: 'sidebar-tuner.workspaceIcon' },
+            run: () => { dshstRequestWorkspacePicker(target); },
+          }],
+        }));
+      });
     }
   } catch (e) { /* host without contextMenus: workspace menu item unavailable */ }
 }
 
-return { inject: ['slots', 'layout', 'contextMenus', 'locale'], apply: dshstApply };
+return { inject: ['slots'], apply: dshstApply };

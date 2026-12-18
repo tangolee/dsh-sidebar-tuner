@@ -5,11 +5,31 @@
  * Settings screen copy lives only here, keyed by `settings.*`.
  * ------------------------------------------------------------------------- */
 let dshstLocaleService = null;
+let dshstLocaleEpoch = 0;
+const dshstLocaleWaiters = new Set();
+
+/** Resolve the optional locale service on first use; null until it is provided. */
+function dshstLocaleLive() {
+  if (dshstLocaleService !== null) return dshstLocaleService;
+  const live = typeof dshstLiveService === 'function' ? dshstLiveService('locale') : null;
+  if (live) dshstLocaleService = live;
+  return dshstLocaleService;
+}
+
+/** Bind (or clear) the locale service. A late arrival re-renders subscribers. */
+function dshstBindLocaleService(service) {
+  dshstLocaleService = service || null;
+  dshstLocaleEpoch += 1;
+  for (const ping of Array.from(dshstLocaleWaiters)) {
+    try { ping(); } catch (e) { /* one subscriber must not block the rest */ }
+  }
+}
 
 function dshstLocaleId() {
   try {
-    if (dshstLocaleService && typeof dshstLocaleService.getSnapshot === 'function') {
-      const snap = dshstLocaleService.getSnapshot();
+    const service = dshstLocaleLive();
+    if (service && typeof service.getSnapshot === 'function') {
+      const snap = service.getSnapshot();
       if (snap && snap.active) return String(snap.active);
     }
   } catch (e) { /* fall through */ }
@@ -33,16 +53,25 @@ function dshstIsZh() {
 /** Subscribe a component to DSH locale changes; returns the reactive locale. */
 function dshstUseLocaleRevision() {
   const [, force] = React.useState(0);
+  // The locale service is optional here: dshstBindLocaleService bumps this
+  // epoch and pings the waiters when the provider arrives, which re-runs the
+  // subscribe effect below.
+  const epoch = dshstLocaleEpoch;
   React.useEffect(() => {
+    const ping = () => force((n) => (n + 1) % 1000000);
+    dshstLocaleWaiters.add(ping);
+    return () => { dshstLocaleWaiters.delete(ping); };
+  }, []);
+  React.useEffect(() => {
+    const service = dshstLocaleLive();
+    if (!service || typeof service.subscribe !== 'function') return undefined;
     let alive = true;
     let off = null;
     try {
-      if (dshstLocaleService && typeof dshstLocaleService.subscribe === 'function') {
-        off = dshstLocaleService.subscribe(() => { if (alive) force((n) => (n + 1) % 1000000); });
-      }
+      off = service.subscribe(() => { if (alive) force((n) => (n + 1) % 1000000); });
     } catch (e) { off = null; }
     return () => { alive = false; try { if (typeof off === 'function') off(); } catch (e) { /* ignore */ } };
-  }, []);
+  }, [epoch]);
   return dshstLocaleId();
 }
 

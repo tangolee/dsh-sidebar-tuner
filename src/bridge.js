@@ -14,6 +14,22 @@ const DSHST_PART = 'data-dshst-part';
 const DSHST_SKIN = 'data-dshst-ui';
 const DSHST_LOCAL_RE = /^[A-Za-z][A-Za-z0-9]*$/;
 
+/* Optional host services (layout / locale / contextMenus) are read on demand
+ * instead of being listed in the plugin's `inject`. Their providers ship in a
+ * later boot stage than `slots`; waiting for them delayed the whole mount. */
+let dshstHostCtx = null;
+function dshstLiveService(name) {
+  try {
+    const ctx = dshstHostCtx;
+    if (ctx && typeof ctx.get === 'function') return ctx.get(name) || null;
+  } catch (e) { /* optional service: not provided (yet) */ }
+  return null;
+}
+/** `ctx.layout` resolved at call time; null until the provider is active. */
+function dshstGetLayout() {
+  return dshstLiveService('layout');
+}
+
 /** Local CSS-module name -> our part token. Only stable, observed names. */
 const DSHST_LOCAL_PARTS = Object.freeze({
   root: 'sidebar-root',

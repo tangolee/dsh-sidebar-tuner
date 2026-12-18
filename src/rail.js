@@ -8,7 +8,6 @@
  * ------------------------------------------------------------------------- */
 var h = React.createElement;
 let dshstSlots = null;
-let dshstLayout = null;
 
 function dshstEntryLabel(entry) {
   const options = (entry && entry.options) || {};
@@ -680,11 +679,12 @@ function SidebarRail(props) {
   const select = React.useCallback((id) => {
     tip.hide();
     try {
+      const layout = dshstGetLayout();
       if (id === null) {
         const drawer = document.querySelector('[data-sidebar-drawer]');
-        if (drawer !== null && dshstLayout && typeof dshstLayout.toggleSidebar === 'function') { dshstLayout.toggleSidebar(); return; }
+        if (drawer !== null && layout && typeof layout.toggleSidebar === 'function') { layout.toggleSidebar(); return; }
       }
-      if (dshstLayout && typeof dshstLayout.selectPanel === 'function') dshstLayout.selectPanel(id);
+      if (layout && typeof layout.selectPanel === 'function') layout.selectPanel(id);
       if (id === null) document.dispatchEvent(new CustomEvent('dsh-panel-activate', { detail: null }));
     } catch (e) { /* navigation failures must never break the rail */ }
   }, []);
