@@ -6,7 +6,8 @@
  *     footFolded:boolean, railFolded:boolean (collapsed Qoder rail retracted),
  *     listScale:number(0.70..1.60), contentLineHeight:number(0=follow native),
  *     letterSpacing:number(em,-0.05..0.08), fontWeight:number(0=follow native),
- *     fontFeatures:[...], workspaceIcons:{workspaceId:key},
+ *     fontFeatures:[...], terminalLigatures:boolean, rowHeight:number(24..40), railGap:number|null(0..12, null=style default),
+ *     workspaceIcons:{workspaceId:key},
  *     order:[id...], hidden:[id...], icons:{id:key} }
  * Legacy alpha.3 records carrying `buttonSize` are migrated on read.
  * `icons[id] === 'native'` or absent → the entry's own native component.
@@ -20,9 +21,10 @@ const DSHST_ICON_SIZE_KEYS = Object.freeze(Object.keys(DSHST_ICON_SIZES));
 const DSHST_FONT_FEATURES = Object.freeze(['calt', 'case', 'tnum', 'ss01', 'cv11']);
 let dshstStateCache = null;
 const dshstStateListeners = new Set();
+let dshstLegacyMigrationStarted = false;
 
 function dshstDefaultState() {
-  return { version: DSHST_STATE_VERSION, railWidth: 'comfortable', iconSize: 'medium', railStyle: 'default', qoderOffset: 0, footFolded: false, railFolded: false, listScale: 1, contentLineHeight: 0, letterSpacing: 0, fontWeight: 0, fontFeatures: [], workspaceIcons: {}, order: [], hidden: [], icons: {} };
+  return { version: DSHST_STATE_VERSION, railWidth: 'comfortable', iconSize: 'medium', railStyle: 'default', qoderOffset: 0, footFolded: false, railFolded: false, listScale: 1, contentLineHeight: 0, letterSpacing: 0, fontWeight: 0, fontFeatures: [], terminalLigatures: false, rowHeight: 32, railGap: null, workspaceIcons: {}, order: [], hidden: [], icons: {} };
 }
 
 function dshstSanitizeState(raw) {
@@ -52,6 +54,9 @@ function dshstSanitizeState(raw) {
   if (typeof raw.letterSpacing === 'number' && Number.isFinite(raw.letterSpacing)) base.letterSpacing = Math.round(Math.max(-0.05, Math.min(0.08, raw.letterSpacing)) * 1000) / 1000;
   if (typeof raw.fontWeight === 'number' && Number.isFinite(raw.fontWeight) && raw.fontWeight > 0) base.fontWeight = Math.max(50, Math.min(900, Math.round(raw.fontWeight)));
   if (Array.isArray(raw.fontFeatures)) base.fontFeatures = DSHST_FONT_FEATURES.filter((name) => raw.fontFeatures.includes(name));
+  if (typeof raw.terminalLigatures === 'boolean') base.terminalLigatures = raw.terminalLigatures;
+  if (typeof raw.rowHeight === 'number' && Number.isFinite(raw.rowHeight)) base.rowHeight = Math.round(Math.max(24, Math.min(40, raw.rowHeight)));
+  if (typeof raw.railGap === 'number' && Number.isFinite(raw.railGap)) base.railGap = Math.round(Math.max(0, Math.min(12, raw.railGap)));
   if (Array.isArray(raw.order)) base.order = raw.order.filter((x) => typeof x === 'string');
   if (Array.isArray(raw.hidden)) base.hidden = raw.hidden.filter((x) => typeof x === 'string');
   if (raw.icons && typeof raw.icons === 'object') {
@@ -72,13 +77,50 @@ function dshstSanitizeState(raw) {
 
 function dshstGetState() {
   if (dshstStateCache !== null) return dshstStateCache;
+  let hadStoredState = true;
   try {
     const raw = window.localStorage.getItem(DSHST_STATE_KEY);
+    hadStoredState = raw !== null;
     dshstStateCache = dshstSanitizeState(raw ? JSON.parse(raw) : null);
   } catch (e) {
+    hadStoredState = false;
     dshstStateCache = dshstDefaultState();
   }
+  if (!hadStoredState) dshstStartLegacyMigration();
   return dshstStateCache;
+}
+
+/** Map the handful of legacy 0.4.x override.json fields that still have a
+ *  meaning in 0.5. Old icon rowHeight (24–36) is intentionally not mapped to
+ * the new session-tree rowHeight; other retired fields are dropped. */
+function dshstMapLegacyOverride(raw) {
+  if (!raw || typeof raw !== 'object') return null;
+  const out = {};
+  if (typeof raw.listScale === 'number' && Number.isFinite(raw.listScale)) out.listScale = Math.round(Math.max(0.7, Math.min(1.6, raw.listScale)) * 100) / 100;
+  if (typeof raw.railWidth === 'number' && Number.isFinite(raw.railWidth)) out.railWidth = raw.railWidth <= 38 ? 'compact' : raw.railWidth <= 44 ? 'comfortable' : 'wide';
+  if (typeof raw.contentLineHeight === 'number' && Number.isFinite(raw.contentLineHeight) && raw.contentLineHeight > 0) out.contentLineHeight = Math.round(Math.max(1.1, Math.min(2.4, raw.contentLineHeight)) * 100) / 100;
+  if (typeof raw.letterSpacing === 'number' && Number.isFinite(raw.letterSpacing)) out.letterSpacing = Math.round(Math.max(-0.05, Math.min(0.08, raw.letterSpacing)) * 1000) / 1000;
+  if (typeof raw.fontWeight === 'number' && Number.isFinite(raw.fontWeight) && raw.fontWeight > 0) out.fontWeight = Math.max(50, Math.min(900, Math.round(raw.fontWeight)));
+  if (Array.isArray(raw.fontFeatures)) out.fontFeatures = DSHST_FONT_FEATURES.filter((name) => raw.fontFeatures.includes(name));
+  if (typeof raw.terminalLigatures === 'boolean') out.terminalLigatures = raw.terminalLigatures;
+  if (typeof raw.foldedGap === 'number' && Number.isFinite(raw.foldedGap)) out.railGap = Math.round(Math.max(0, Math.min(12, raw.foldedGap)));
+  return Object.keys(out).length > 0 ? out : null;
+}
+
+function dshstStartLegacyMigration() {
+  if (dshstLegacyMigrationStarted) return;
+  dshstLegacyMigrationStarted = true;
+  try {
+    if (typeof fetch !== 'function') return;
+    fetch('/sidebar-tuner-legacy/config', { cache: 'no-store' })
+      .then((response) => (response && response.ok ? response.json() : null))
+      .then((payload) => {
+        const mapped = payload && dshstMapLegacyOverride(payload.legacy);
+        if (mapped === null) return;
+        dshstSetState((s) => { Object.assign(s, mapped); return s; });
+      })
+      .catch(() => { /* no legacy file/route: fresh defaults */ });
+  } catch (e) { /* migration is best effort */ }
 }
 
 function dshstSetState(mutator) {
@@ -96,6 +138,9 @@ function dshstSetState(mutator) {
     letterSpacing: prev.letterSpacing,
     fontWeight: prev.fontWeight,
     fontFeatures: prev.fontFeatures.slice(),
+    terminalLigatures: prev.terminalLigatures,
+    rowHeight: prev.rowHeight,
+    railGap: prev.railGap,
     workspaceIcons: Object.assign({}, prev.workspaceIcons),
     order: prev.order.slice(),
     hidden: prev.hidden.slice(),

@@ -25,7 +25,7 @@ body[data-dshst-ui] .dshst-rail[data-dshst-ready] {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: var(--dshst-gap);
+  gap: var(--dshst-user-gap, var(--dshst-gap));
   width: var(--dshst-rail-w);
   padding: 2px;
   overflow-x: hidden;
@@ -630,6 +630,13 @@ body[data-dshst-ui][data-dshst-tree-scaled]:not(:has([data-sidebar-drawer])) [da
   width: calc(100% - var(--dshst-rail-w, 40px) * var(--dshst-list-scale-inv, 1));
 }
 
+/* Session-tree row density (FR-4): only workspace and session rows; search
+ * result cards keep their own multi-line height. Default 32 stays native. */
+body[data-dshst-ui][data-dshst-row-height] [data-dshst-part~="region-area"] [data-row-key^="workspace:"],
+body[data-dshst-ui][data-dshst-row-height] [data-dshst-part~="region-area"] [data-row-key^="session:"] {
+  height: var(--dshst-row-height, 32px) !important;
+}
+
 /* Body typography: conversation text blocks only; code blocks and terminal
  * keep their own native fonts/sizes/line-heights. */
 body[data-dshst-ui][data-dshst-body-lh] [data-dshst-part~="center-col"] :is(p, li, blockquote, dd, dt, td, th) {
@@ -643,6 +650,9 @@ body[data-dshst-ui][data-dshst-body-weight-on] [data-dshst-part~="center-col"] :
 }
 body[data-dshst-ui][data-dshst-body-feats] [data-dshst-part~="center-col"] :is(p, li, blockquote, dd, dt, td, th, h1, h2, h3, h4, h5, h6) {
   font-feature-settings: var(--dshst-font-features) !important;
+}
+body[data-dshst-ui][data-dshst-terminal-ligatures] .xterm {
+  font-feature-settings: "calt" 1, "liga" 1 !important;
 }
 
 /* Custom workspace folder glyph inside the native session tree. The native
@@ -728,6 +738,59 @@ body[data-dshst-ui] .dshst-chip.is-active {
   background: color-mix(in srgb, var(--dshst-accent) 12%, transparent);
 }
 body[data-dshst-ui] .dshst-chip:focus-visible {
+  outline: 2px solid var(--dshst-accent);
+  outline-offset: 1px;
+}
+body[data-dshst-ui] .dshst-miniBtn {
+  box-sizing: border-box;
+  height: 24px;
+  padding: 0 8px;
+  border-radius: 7px;
+  border: 1px solid var(--dsw-alias-border-l2, rgba(127, 127, 127, 0.22));
+  background: transparent;
+  color: var(--dsw-alias-label-secondary, #666666);
+  font-size: 12px;
+  line-height: 22px;
+  cursor: pointer;
+}
+body[data-dshst-ui] .dshst-miniBtn:hover:not(:disabled) {
+  background: var(--dshst-hover);
+  color: var(--dsw-alias-label-primary, #222222);
+}
+body[data-dshst-ui] .dshst-miniBtn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+body[data-dshst-ui] .dshst-miniBtn:focus-visible {
+  outline: 2px solid var(--dshst-accent);
+  outline-offset: 1px;
+}
+body[data-dshst-ui] .dshst-pickerFoot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex: none;
+  padding-top: 8px;
+  border-top: 1px solid var(--dsw-alias-border-l3, rgba(127, 127, 127, 0.14));
+}
+body[data-dshst-ui] .dshst-pickerFootBtn {
+  box-sizing: border-box;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 8px;
+  border: 1px solid var(--dsw-alias-border-l2, rgba(127, 127, 127, 0.22));
+  background: transparent;
+  color: var(--dsw-alias-label-secondary, #666666);
+  font-size: 12px;
+  line-height: 26px;
+  cursor: pointer;
+}
+body[data-dshst-ui] .dshst-pickerFootBtn:hover {
+  background: var(--dshst-hover);
+  color: var(--dsw-alias-label-primary, #222222);
+}
+body[data-dshst-ui] .dshst-pickerFootBtn:focus-visible {
   outline: 2px solid var(--dshst-accent);
   outline-offset: 1px;
 }

@@ -110,36 +110,97 @@ function dshstInstallParts() {
   if (existing !== null) walk(existing);
   walkCenters(document.body);
 
-  let observer = null;
-  try {
-    observer = new MutationObserver((records) => {
+  let centerObserver = null;
+  let observedCenter = null;
+  const attachCenters = () => {
+    const center = document.querySelector('[class*="centerCol"]');
+    if (!center) return;
+    walkCenters(center);
+    if (center === observedCenter && centerObserver !== null) return;
+    if (centerObserver !== null) centerObserver.disconnect();
+    observedCenter = center;
+    centerObserver = new MutationObserver((records) => {
       for (const record of records) {
-        if (record.type === 'attributes') {
-          const el = record.target;
-          if (el && el.nodeType === 1 && el.closest && el.closest(SLOT) !== null) schedule(el);
-          else if (el && el.nodeType === 1) walkCenters(el);
-          continue;
-        }
-        for (const node of record.addedNodes) {
-          if (node.nodeType === 1) {
-            schedule(node);
-            walkCenters(node);
-          }
-        }
+        if (record.type === 'attributes') walkCenters(record.target);
+        else for (const node of record.addedNodes) if (node.nodeType === 1) walkCenters(node);
       }
     });
-    observer.observe(document.body, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: ['class'],
-    });
-  } catch (e) { /* tagging is best effort */ }
+    try {
+      if (center.parentElement) centerObserver.observe(center.parentElement, { childList: true });
+      centerObserver.observe(center, { attributes: true, attributeFilter: ['class'] });
+    } catch (e) { /* best effort */ }
+  };
+  attachCenters();
+
+  // Scope part tagging to the sidebar slot and centre-column shell only:
+  // streaming conversation text mutates neither of those observers.
+  const stopSidebarWatch = dshstWatchSidebar((records) => {
+    for (const record of records) {
+      if (record.type === 'attributes') {
+        const el = record.target;
+        if (el && el.nodeType === 1) schedule(el);
+        continue;
+      }
+      for (const node of record.addedNodes) if (node.nodeType === 1) schedule(node);
+    }
+    attachCenters();
+  }, { attributes: true, attributeFilter: ['class'] });
 
   return () => {
-    if (observer !== null) observer.disconnect();
+    try { stopSidebarWatch(); } catch (e) {}
+    if (centerObserver !== null) centerObserver.disconnect();
     if (frame !== 0) window.cancelAnimationFrame(frame);
     queue.clear();
     for (const el of document.querySelectorAll('[' + DSHST_PART + ']')) el.removeAttribute(DSHST_PART);
+  };
+}
+
+/** The stable sidebar slot element; all plugin observers scope to it. */
+function dshstSidebarSlot() {
+  return document.querySelector('[data-slot="sidebar"]');
+}
+
+/**
+ * Watch only the sidebar slot (#1 performance rule: conversation streaming
+ * lives outside it, so its text mutations never wake plugin JS). If the slot
+ * is not mounted yet, retry briefly and stop as soon as it appears; callbacks
+ * are the owner's responsibility to coalesce via rAF.
+ */
+function dshstWatchSidebar(callback, options) {
+  let observer = null;
+  let observed = null;
+  let retry = 0;
+  let stopped = false;
+  let baseOptions = { childList: true, subtree: true };
+  if (options) baseOptions = Object.assign({}, baseOptions, options);
+  const attach = () => {
+    if (stopped) return;
+    const slot = dshstSidebarSlot();
+    if (!slot) {
+      if (retry === 0) {
+        retry = window.setInterval(() => {
+          if (stopped) { window.clearInterval(retry); retry = 0; return; }
+          if (dshstSidebarSlot()) { window.clearInterval(retry); retry = 0; attach(); }
+        }, 500);
+      }
+      return;
+    }
+    if (slot === observed && observer !== null) return;
+    if (observer !== null) observer.disconnect();
+    observed = slot;
+    observer = new MutationObserver((records) => {
+      if (stopped) return;
+      if (observed !== null && !observed.isConnected) { attach(); return; }
+      callback(records);
+    });
+    try { observer.observe(slot, baseOptions); } catch (e) { /* best effort */ }
+  };
+  attach();
+  return () => {
+    stopped = true;
+    if (retry !== 0) { try { window.clearInterval(retry); } catch (e) {} retry = 0; }
+    if (observer !== null) observer.disconnect();
+    observer = null;
+    observed = null;
   };
 }

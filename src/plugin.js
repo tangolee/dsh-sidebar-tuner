@@ -2,7 +2,7 @@
  * Plugin body (alpha.4). Concatenated last by build.mjs; runs inside the
  * module factory where `React`, `ReactDOM` and `CSS` are already in scope.
  * ------------------------------------------------------------------------- */
-const DSHST_VERSION = '0.5.0-alpha.9';
+const DSHST_VERSION = '0.5.0-alpha.10';
 
 function dshstLog() {
   try {
@@ -18,6 +18,19 @@ function dshstApply(ctx) {
   // Present only in dev builds (src/dev.js); production has no poller at all.
   const stopDev = typeof dshstStartDevReload === 'function' ? dshstStartDevReload() : () => {};
 
+  const legacyHostActive = () => {
+    try {
+      const root = document.documentElement;
+      return root.hasAttribute('data-dst-active') || root.hasAttribute('data-dst-rail') || root.hasAttribute('data-dst-ui')
+        || document.getElementById('dst-rail-entry') !== null
+        || document.querySelector('link[href*="/sidebar-tuner/tuner.css"]') !== null;
+    } catch (e) { return false; }
+  };
+  if (legacyHostActive()) {
+    dshstLog('legacy 0.4 host plugin detected — sidebar-tuner 0.5 stays disabled; uninstall the old plugin to use 0.5');
+    return;
+  }
+
   ctx.effect(() => {
     const tag = document.createElement('style');
     tag.dataset.plugin = 'dsh-sidebar-tuner';
@@ -28,7 +41,14 @@ function dshstApply(ctx) {
     const stopFootToggle = dshstInstallFootToggle();
     const stopWorkspaceIcons = dshstInstallWorkspaceIcons();
     dshstLog('mounted', DSHST_VERSION, 'slots=' + Boolean(dshstSlots), 'layout=' + Boolean(dshstLayout));
-    return () => {
+    const conflictTimer = window.setTimeout(() => {
+      if (!legacyHostActive()) return;
+      dshstLog('legacy 0.4 host plugin detected after mount — disabling 0.5; uninstall the old plugin');
+      try { window.alert(dshstIsZh() ? '检测到旧版 dsh-sidebar-tuner 0.4 仍在运行。新版已自动停用，请卸载旧插件后重启 DSH。' : 'The legacy dsh-sidebar-tuner 0.4 plugin is still running. Version 0.5 has disabled itself; uninstall the old plugin and restart DSH.'); } catch (e) {}
+      cleanup();
+    }, 1500);
+    const cleanup = () => {
+      window.clearTimeout(conflictTimer);
       try { stopDev(); } catch (e) {}
       try { stopParts(); } catch (e) {}
       try { stopFootToggle(); } catch (e) {}
@@ -36,11 +56,12 @@ function dshstApply(ctx) {
       if (tag.parentNode) tag.parentNode.removeChild(tag);
       document.body.removeAttribute(DSHST_SKIN);
       document.body.removeAttribute('data-dshst-foot-folded');
-      for (const name of ['data-dshst-tree-scaled', 'data-dshst-body-lh', 'data-dshst-body-track', 'data-dshst-body-weight-on', 'data-dshst-body-feats']) document.body.removeAttribute(name);
-      for (const name of ['--dshst-rail-w', '--dshst-list-scale', '--dshst-list-scale-inv', '--dshst-content-lh', '--dshst-body-letter-spacing', '--dshst-body-weight', '--dshst-font-features']) document.body.style.removeProperty(name);
+      for (const name of ['data-dshst-tree-scaled', 'data-dshst-row-height', 'data-dshst-body-lh', 'data-dshst-body-track', 'data-dshst-body-weight-on', 'data-dshst-body-feats', 'data-dshst-terminal-ligatures']) document.body.removeAttribute(name);
+      for (const name of ['--dshst-rail-w', '--dshst-row-height', '--dshst-list-scale', '--dshst-list-scale-inv', '--dshst-content-lh', '--dshst-body-letter-spacing', '--dshst-body-weight', '--dshst-font-features']) document.body.style.removeProperty(name);
       for (const el of document.querySelectorAll('[' + DSHST_PART + ']')) el.removeAttribute(DSHST_PART);
       dshstLog('unmounted', DSHST_VERSION);
     };
+    return cleanup;
   });
 
   ctx.slots.inject('shell.overlay', () =>

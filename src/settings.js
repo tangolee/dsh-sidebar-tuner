@@ -41,7 +41,8 @@ function SidebarTunerSettingsPage() {
   const resetAll = () => dshstSetState((s) => {
     s.railWidth = 'comfortable'; s.iconSize = 'medium'; s.railStyle = 'default';
     s.qoderOffset = 0; s.footFolded = false; s.railFolded = false;
-    s.listScale = 1; s.contentLineHeight = 0; s.letterSpacing = 0; s.fontWeight = 0; s.fontFeatures = [];
+    s.listScale = 1; s.contentLineHeight = 0; s.letterSpacing = 0; s.fontWeight = 0; s.fontFeatures = []; s.terminalLigatures = false;
+    s.rowHeight = 32; s.railGap = null;
     s.workspaceIcons = {}; s.order = []; s.hidden = []; s.icons = {};
     return s;
   });
@@ -70,7 +71,7 @@ function SidebarTunerSettingsPage() {
   return h('div', { className: 'dshst-set' },
     h('div', { className: 'dshst-setHead' },
       h('div', { className: 'dshst-setTitle' }, 'sidebar-tuner'),
-      h('div', { className: 'dshst-setSub' }, t('侧栏图标列 · 0.5.0-alpha.9', 'Sidebar icon rail · 0.5.0-alpha.9')),
+      h('div', { className: 'dshst-setSub' }, t('侧栏图标列 · 0.5.0-alpha.10', 'Sidebar icon rail · 0.5.0-alpha.10')),
     ),
     h('section', { className: 'dshst-setGroup' },
       h('div', { className: 'dshst-setGroupTitle' }, t('图标列', 'Icon rail')),
@@ -125,6 +126,25 @@ function SidebarTunerSettingsPage() {
       sliderRow('listScale', t('会话树缩放', 'Session tree scale'),
         t('只缩放展开态左侧工作区/会话树（0.70×–1.60×，100% 为原生）；悬浮图标列、正文与底部计费卡不受影响。拖动实时生效并自动保存。', 'Scales only the expanded workspace/session tree (0.70×–1.60×, 100% native). The floating rail, body text and billing footer are unaffected. Live preview, saved automatically.'),
         0.7, 1.6, 0.01, (v) => Math.round(v * 100) + '%'),
+      sliderRow('rowHeight', t('会话树行高', 'Session row height'),
+        t('工作区与会话行的行高（24–40px，默认 32px 为原生）；只改行密度，不改文字/图标大小，搜索卡片与底部计费卡不受影响。实时生效并自动保存。', 'Height of workspace and session rows (24–40px; default 32px is native). Changes row density only — not text/icon size, search cards or billing footer. Live preview, saved automatically.'),
+        24, 40, 1, (v) => Math.round(v) + 'px'),
+      h('div', { className: 'dshst-setRow dshst-setRow--slider', key: 'railGap' },
+        h('div', { className: 'dshst-setRowText' },
+          h('div', { className: 'dshst-setRowLabel' }, t('图标间距', 'Icon spacing')),
+          h('div', { className: 'dshst-setRowDesc' }, t('图标列内相邻按钮/分隔线之间的间距（0–12px）。「默认」跟随当前样式：紧凑原生 2px、悬浮风格 4px；拖动后保存自定义值。', 'Gap between buttons/dividers in the rail (0–12px). "Default" follows the current style: compact native 2px, floating style 4px; dragging saves an explicit value.')),
+        ),
+        h('div', { className: 'dshst-sliderWrap' },
+          h('input', {
+            type: 'range', className: 'dshst-slider', min: 0, max: 12, step: 1,
+            value: state.railGap === null ? (state.railStyle === 'qoder' ? 4 : 2) : state.railGap,
+            'aria-label': t('图标间距', 'Icon spacing'),
+            onChange: (event) => setNum('railGap', 0, 12, event.target.value),
+          }),
+          h('span', { className: 'dshst-sliderVal' }, state.railGap === null ? t('默认', 'Auto') : state.railGap + 'px'),
+          h('button', { type: 'button', className: 'dshst-miniBtn', disabled: state.railGap === null, onClick: () => dshstSetState((s) => { s.railGap = null; return s; }) }, t('默认', 'Auto')),
+        ),
+      ),
     ),
     h('section', { className: 'dshst-setGroup' },
       h('div', { className: 'dshst-setGroupTitle' }, t('正文排版', 'Body typography')),
@@ -163,6 +183,19 @@ function SidebarTunerSettingsPage() {
               className: 'dshst-chip' + (on ? ' is-active' : ''), onClick: () => toggleFeature(name),
             }, name);
           }),
+        ),
+      ),
+      h('div', { className: 'dshst-setRow' },
+        h('div', { className: 'dshst-setRowText' },
+          h('div', { className: 'dshst-setRowLabel' }, t('终端连字', 'Terminal ligatures')),
+          h('div', { className: 'dshst-setRowDesc' }, t('把终端里的 ->、=> 等连成箭头（calt + liga）。字体不支持时无变化；终端字体、字号仍归 DSH 原生设置。', 'Ligatures such as -> and => in the terminal (calt + liga). No effect when the font lacks them; terminal font family and size remain native DSH settings.')),
+        ),
+        h('div', { className: 'dshst-seg', role: 'radiogroup', 'aria-label': t('终端连字', 'Terminal ligatures') },
+          [[false, t('关闭', 'Off')], [true, t('开启', 'On')]].map(([value, label]) => h('button', {
+            key: label, type: 'button', role: 'radio', 'aria-checked': (state.terminalLigatures === true) === value ? 'true' : 'false',
+            className: 'dshst-segBtn' + ((state.terminalLigatures === true) === value ? ' is-active' : ''),
+            onClick: () => dshstSetState((s) => { s.terminalLigatures = value; return s; }),
+          }, label)),
         ),
       ),
     ),

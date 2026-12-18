@@ -159,7 +159,7 @@ function dshstOpenSettings() {
 // stays. State lives in store.footFolded and mirrors legacy dst-foot-folded.
 function dshstInstallFootToggle() {
   let button = null;
-  let observer = null;
+  let stopWatch = null;
   let frame = 0;
   const zh = dshstIsZh();
   const sync = () => {
@@ -195,14 +195,12 @@ function dshstInstallFootToggle() {
   ensure();
   const unsubscribe = dshstSubscribeState(sync);
   try {
-    observer = new MutationObserver(schedule);
-    // childList: footer subtree remounted by React; attributes: the bridge
-    // tags the shipped footArea with data-dshst-part on cold start (after the
-    // sidebar DOM already exists), so the first insertion must react to that.
-    observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['data-dshst-part'] });
-  } catch (e) { observer = null; }
+    // Scoped to the sidebar slot: streaming conversation text never wakes it.
+    // attributes: the bridge tags footArea after the sidebar DOM already exists.
+    stopWatch = dshstWatchSidebar(schedule, { attributes: true, attributeFilter: ['data-dshst-part'] });
+  } catch (e) { stopWatch = null; }
   return () => {
-    if (observer) observer.disconnect();
+    if (typeof stopWatch === 'function') { try { stopWatch(); } catch (e) {} }
     if (frame !== 0) window.cancelAnimationFrame(frame);
     unsubscribe();
     if (button) {
@@ -244,7 +242,7 @@ function dshstSubscribeWorkspacePicker(listener) {
 // via CSS, append one serialised library svg. A body childList observer
 // re-applies after React remounts/toggles rows; store changes drive updates.
 function dshstInstallWorkspaceIcons() {
-  let observer = null;
+  let stopWatch = null;
   let frame = 0;
   let unsubscribe = null;
   const folderClass = /(?:^|[\s_-])folder(?:$|[\s_-])/;
@@ -285,12 +283,9 @@ function dshstInstallWorkspaceIcons() {
   const schedule = () => { if (frame === 0) frame = window.requestAnimationFrame(applyAll); };
   applyAll();
   try { unsubscribe = dshstSubscribeState(schedule); } catch (e) { unsubscribe = null; }
-  try {
-    observer = new MutationObserver(schedule);
-    observer.observe(document.body, { childList: true, subtree: true });
-  } catch (e) { observer = null; }
+  try { stopWatch = dshstWatchSidebar(schedule); } catch (e) { stopWatch = null; }
   return () => {
-    if (observer) observer.disconnect();
+    if (typeof stopWatch === 'function') { try { stopWatch(); } catch (e) {} }
     if (frame !== 0) window.cancelAnimationFrame(frame);
     if (typeof unsubscribe === 'function') { try { unsubscribe(); } catch (e) {} }
     const nodes = document.querySelectorAll('[data-dshst-ws-icon]');
@@ -323,10 +318,26 @@ function IconPicker(props) {
   try { nativePreview = entry.component ? h(entry.component, { size: 20, active: false }) : dshstGlyph(entry.fallback || 'generic', 20); }
   catch (e) { nativePreview = dshstGlyph(entry.fallback || 'generic', 20); }
   const title = zh ? '更改图标 · ' + (entry.label || entry.id) : 'Change icon · ' + (entry.label || entry.id);
+  const onPickerKey = (event) => {
+    const root = event.currentTarget;
+    const search = root.querySelector('.dshst-pickerSearch');
+    const inSearch = document.activeElement === search;
+    if (inSearch && (event.key === 'ArrowLeft' || event.key === 'ArrowRight' || event.key === 'Home' || event.key === 'End')) return;
+    const items = Array.from(root.querySelectorAll('.dshst-pickerNative, .dshst-pickerCell'));
+    if (items.length === 0) return;
+    const at = items.indexOf(document.activeElement);
+    let next = -1;
+    if (event.key === 'ArrowDown' || event.key === 'ArrowRight') next = at < 0 ? 0 : (at + 1) % items.length;
+    else if (event.key === 'ArrowUp') next = at <= 0 ? items.length - 1 : at - 1;
+    else if (event.key === 'ArrowLeft') next = at <= 0 ? items.length - 1 : at - 1;
+    else if (event.key === 'Home' && !inSearch) next = 0;
+    else if (event.key === 'End' && !inSearch) next = items.length - 1;
+    if (next >= 0) { event.preventDefault(); try { items[next].focus(); } catch (e) {} }
+  };
   return ReactDOM.createPortal(
     h(React.Fragment, null,
       h('div', { className: 'dshst-scrim', onPointerDown: onClose }),
-      h('div', { className: 'dshst-picker', role: 'dialog', 'aria-label': title },
+      h('div', { className: 'dshst-picker', role: 'dialog', 'aria-label': title, onKeyDown: onPickerKey },
         h('div', { className: 'dshst-pickerHead' },
           h('div', { className: 'dshst-pickerTitle' }, title),
           h('button', { type: 'button', className: 'dshst-pickerClose', 'aria-label': zh ? '关闭' : 'Close', onClick: onClose }, '×'),
@@ -355,6 +366,10 @@ function IconPicker(props) {
             }, dshstGlyph(key, 20), h('span', { className: 'dshst-pickerCellName' }, item.name));
           }),
         ),
+        h('div', { className: 'dshst-pickerFoot' },
+          h('button', { type: 'button', className: 'dshst-pickerFootBtn', onClick: () => onPick('native') }, zh ? '使用原生图标' : 'Use native icon'),
+          h('button', { type: 'button', className: 'dshst-pickerFootBtn', onClick: () => onPick('native') }, zh ? '恢复默认' : 'Restore default'),
+        ),
       ),
     ),
     document.body,
@@ -381,7 +396,10 @@ function SidebarRail(props) {
   const tip = useRailTip();
   const dragRef = React.useRef(null);
   const ghostRef = React.useRef(null);
+  const menuRef = React.useRef(null);
+  const menuReturnFocusRef = React.useRef(null);
   const suppressClickRef = React.useRef(false);
+  const autoScrollRef = React.useRef(0);
   const itemRefs = React.useRef(new Map());
   const navRef = React.useRef(null);
   const moveRef = React.useRef(null);
@@ -425,12 +443,14 @@ function SidebarRail(props) {
       b.style.setProperty('--dshst-font-features', store.fontFeatures.map((name) => '"' + name + '" 1').join(', '));
       b.setAttribute('data-dshst-body-feats', '');
     }
+    if (store.terminalLigatures === true) b.setAttribute('data-dshst-terminal-ligatures', '');
     return () => {
       b.removeAttribute('data-dshst-tree-scaled');
       b.removeAttribute('data-dshst-body-lh');
       b.removeAttribute('data-dshst-body-track');
       b.removeAttribute('data-dshst-body-weight-on');
       b.removeAttribute('data-dshst-body-feats');
+      b.removeAttribute('data-dshst-terminal-ligatures');
       b.style.removeProperty('--dshst-list-scale');
       b.style.removeProperty('--dshst-list-scale-inv');
       b.style.removeProperty('--dshst-content-lh');
@@ -438,7 +458,21 @@ function SidebarRail(props) {
       b.style.removeProperty('--dshst-body-weight');
       b.style.removeProperty('--dshst-font-features');
     };
-  }, [store.listScale, store.contentLineHeight, store.letterSpacing, store.fontWeight, store.fontFeatures.join(',')]);
+  }, [store.listScale, store.contentLineHeight, store.letterSpacing, store.fontWeight, store.fontFeatures.join(','), store.terminalLigatures]);
+
+  // Session-tree row density: only rows (workspace + sessions), not search
+  // result cards or footers; default 32px matches the shipped rows exactly.
+  React.useEffect(() => {
+    const b = document.body;
+    if (store.rowHeight !== 32) {
+      b.style.setProperty('--dshst-row-height', store.rowHeight + 'px');
+      b.setAttribute('data-dshst-row-height', '');
+    }
+    return () => {
+      b.removeAttribute('data-dshst-row-height');
+      b.style.removeProperty('--dshst-row-height');
+    };
+  }, [store.rowHeight]);
 
   // Footer billing-card fold state lives on body for the CSS gate.
   React.useEffect(() => {
@@ -479,7 +513,7 @@ function SidebarRail(props) {
   // Align with the host's own scroll region (below brand + new-session rows).
   React.useEffect(() => {
     let ro = null;
-    let mo = null;
+    let stopWatch = null;
     let observed = null;
     let frame = 0;
     const measure = () => {
@@ -528,27 +562,57 @@ function SidebarRail(props) {
       }
     } catch (e) { /* best effort */ }
     // The host may remount the sidebar subtree or swap expanded/collapsed
-    // classes without resizing the same node; watch tokens so geometry and the
-    // collapsed flag always follow, coalesced to one measure per frame.
+    // classes without resizing the same node; watch only the sidebar slot so
+    // streaming conversation DOM never schedules geometry work.
     try {
-      mo = new MutationObserver(schedule);
-      mo.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'data-dshst-part', 'data-dshst-foot-folded'] });
-    } catch (e) { /* best effort */ }
+      stopWatch = dshstWatchSidebar(schedule, { attributes: true, attributeFilter: ['class', 'data-dshst-part'] });
+    } catch (e) { stopWatch = null; }
     window.addEventListener('resize', schedule);
     return () => {
       window.removeEventListener('resize', schedule);
       if (ro) ro.disconnect();
-      if (mo) mo.disconnect();
+      if (typeof stopWatch === 'function') { try { stopWatch(); } catch (e) {} }
       if (frame !== 0) window.cancelAnimationFrame(frame);
     };
-  }, []);
+  }, [store.footFolded]);
 
   React.useEffect(() => {
     if (menu === null && picker === null) return undefined;
-  const onKey = (event) => { if (event.key === 'Escape') { setMenu(null); setPicker(null); setWsPicker(null); } };
+    const onKey = (event) => { if (event.key === 'Escape') { setMenu(null); setPicker(null); setWsPicker(null); } };
     document.addEventListener('keydown', onKey, true);
     return () => document.removeEventListener('keydown', onKey, true);
   }, [menu, picker]);
+
+  // Right-click menu focus: move focus in on open, restore it on close, and
+  // support Arrow/Home/End navigation (Esc/Tab close through existing paths).
+  React.useEffect(() => {
+    if (menu === null) {
+      const prev = menuReturnFocusRef.current;
+      menuReturnFocusRef.current = null;
+      if (prev && prev.isConnected && typeof prev.focus === 'function') { try { prev.focus(); } catch (e) {} }
+      return undefined;
+    }
+    menuReturnFocusRef.current = document.activeElement;
+    const frame = window.requestAnimationFrame(() => {
+      const root = menuRef.current;
+      if (!root) return;
+      const first = root.querySelector('button:not(:disabled)');
+      if (first) { try { first.focus(); } catch (e) {} }
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [menu]);
+
+  const onMenuKey = (event) => {
+    const root = event.currentTarget;
+    const items = Array.from(root.querySelectorAll('button:not(:disabled)'));
+    if (items.length === 0) return;
+    const at = items.indexOf(document.activeElement);
+    if (event.key === 'ArrowDown') { event.preventDefault(); items[(at + 1 + items.length) % items.length].focus(); }
+    else if (event.key === 'ArrowUp') { event.preventDefault(); items[(at - 1 + items.length) % items.length].focus(); }
+    else if (event.key === 'Home') { event.preventDefault(); items[0].focus(); }
+    else if (event.key === 'End') { event.preventDefault(); items[items.length - 1].focus(); }
+    else if (event.key === 'Tab') { setMenu(null); }
+  };
 
   const ordered = dshstOrderEntries(entries, store.order);
   const hiddenSet = new Set(store.hidden);
@@ -560,6 +624,60 @@ function SidebarRail(props) {
   const orderedRef = React.useRef(ordered); orderedRef.current = ordered;
   const visibleRef = React.useRef(visible); visibleRef.current = visible;
   const previewRef = React.useRef(previewOrder); previewRef.current = previewOrder;
+
+  /* --------------- rail item drag: preview + edge auto-scroll ------------ */
+  const stopAutoScroll = () => {
+    if (autoScrollRef.current !== 0) {
+      try { window.cancelAnimationFrame(autoScrollRef.current); } catch (e) {}
+      autoScrollRef.current = 0;
+    }
+  };
+  const reorderAtY = (clientY) => {
+    const d = dragRef.current;
+    if (!d || !d.dragging) return;
+    const ids = previewRef.current || visibleRef.current.map((entry) => entry.id);
+    let target = ids.length - 1;
+    for (let i = 0; i < ids.length; i++) {
+      const el = itemRefs.current.get(ids[i]);
+      if (!el) continue;
+      const r = el.getBoundingClientRect();
+      if (clientY < r.top + r.height / 2) { target = i; break; }
+    }
+    const from = ids.indexOf(d.id);
+    if (from !== -1 && target !== from) {
+      const next = ids.slice();
+      next.splice(from, 1);
+      next.splice(target, 0, d.id);
+      setPreviewOrder(next);
+    }
+  };
+  const autoScrollTick = () => {
+    autoScrollRef.current = 0;
+    const d = dragRef.current;
+    const nav = navRef.current;
+    if (!d || !d.dragging || !nav) return;
+    const r = nav.getBoundingClientRect();
+    const EDGE = 28;
+    let delta = 0;
+    if (d.xy.y < r.top + EDGE) delta = -Math.ceil(((r.top + EDGE - d.xy.y) / EDGE) * 8);
+    else if (d.xy.y > r.bottom - EDGE) delta = Math.ceil(((d.xy.y - (r.bottom - EDGE)) / EDGE) * 8);
+    if (delta === 0) return;
+    const before = nav.scrollTop;
+    const max = Math.max(0, nav.scrollHeight - nav.clientHeight);
+    nav.scrollTop = Math.max(0, Math.min(max, before + delta));
+    if (nav.scrollTop === before) return;
+    reorderAtY(d.xy.y);
+    autoScrollRef.current = window.requestAnimationFrame(autoScrollTick);
+  };
+  const ensureAutoScroll = (clientY) => {
+    const nav = navRef.current;
+    if (!nav) return;
+    const r = nav.getBoundingClientRect();
+    const near = clientY < r.top + 28 || clientY > r.bottom - 28;
+    if (!near) { stopAutoScroll(); return; }
+    if (autoScrollRef.current === 0) autoScrollRef.current = window.requestAnimationFrame(autoScrollTick);
+  };
+  React.useEffect(() => () => stopAutoScroll(), []);
 
   const select = React.useCallback((id) => {
     tip.hide();
@@ -628,26 +746,14 @@ function SidebarRail(props) {
       setDragId(d.id);
     }
     if (ghostRef.current) ghostRef.current.style.transform = 'translate3d(' + Math.round(event.clientX - 18) + 'px,' + Math.round(event.clientY - 18) + 'px,0)';
-    const ids = previewRef.current || visibleRef.current.map((entry) => entry.id);
-    let target = ids.length - 1;
-    for (let i = 0; i < ids.length; i++) {
-      const el = itemRefs.current.get(ids[i]);
-      if (!el) continue;
-      const r = el.getBoundingClientRect();
-      if (event.clientY < r.top + r.height / 2) { target = i; break; }
-    }
-    const from = ids.indexOf(d.id);
-    if (from !== -1 && target !== from) {
-      const next = ids.slice();
-      next.splice(from, 1);
-      next.splice(target, 0, d.id);
-      setPreviewOrder(next);
-    }
+    reorderAtY(event.clientY);
+    ensureAutoScroll(event.clientY);
   };
   const endDrag = (event, commit) => {
     const d = dragRef.current;
     if (!d || (event && event.pointerId !== undefined && event.pointerId !== d.pointerId)) return;
     dragRef.current = null;
+    stopAutoScroll();
     try { d.node.releasePointerCapture && d.node.releasePointerCapture(d.pointerId); } catch (e) { /* ok */ }
     if (!d.dragging) { setDragId(null); return; }
     const finalVisible = previewRef.current || visibleRef.current.map((entry) => entry.id);
@@ -864,7 +970,7 @@ function SidebarRail(props) {
       //   icon size : small 14 / medium 16 / large 20
       // Default style: button box fills the rail minus its 2px side paddings.
       // Qoder style: --dshst-btn is the capsule width; inner buttons stay 28px (CSS).
-      { '--dshst-btn': (qoderStyle ? railWidthPx : railWidthPx - 4) + 'px', '--dshst-rail-w': railWidthPx + 'px', '--dshst-icon': iconPx + 'px' },
+      { '--dshst-btn': (qoderStyle ? railWidthPx : railWidthPx - 4) + 'px', '--dshst-rail-w': railWidthPx + 'px', '--dshst-icon': iconPx + 'px', '--dshst-user-gap': store.railGap === null ? undefined : store.railGap + 'px' },
     ),
     onContextMenu: (event) => {
       event.preventDefault();
@@ -906,7 +1012,7 @@ function SidebarRail(props) {
     menuNode = ReactDOM.createPortal(
       h(React.Fragment, null,
         h('div', { className: 'dshst-scrim', onPointerDown: () => setMenu(null), onContextMenu: (event) => { event.preventDefault(); setMenu(null); } }),
-        h('div', { className: 'dshst-menu', role: 'menu', style: { left: menu.x + 'px', top: menu.y + 'px' }, onContextMenu: (event) => event.preventDefault() }, rows),
+        h('div', { className: 'dshst-menu', ref: menuRef, role: 'menu', tabIndex: -1, style: { left: menu.x + 'px', top: menu.y + 'px' }, onContextMenu: (event) => event.preventDefault(), onKeyDown: onMenuKey }, rows),
       ), document.body);
   }
 

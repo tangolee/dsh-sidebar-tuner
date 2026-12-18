@@ -42,8 +42,8 @@
 - FR-1.3 条目：默认用条目自带原生图标组件渲染；用户可在右键菜单换成本地 Lucide 图标库图标（FR-8）；顺序/显隐按 id 记忆，条目暂时消失不丢配置。
 - FR-1.4 激活与切换：`usePanelInfo(info => info.activePanelId)`；点击 → `ctx.layout.selectPanel(id)`；无 `main` 键面板补发 `dsh-panel-activate`；窄窗 drawer 走 `layoutService.toggleSidebar()`。
 - FR-1.5 工作区/首页按钮：独立于面板模型，不占常驻选中态；桌面回对话。
-- FR-1.6 拖动排序：仅自家按钮 pointer 事件 + `setPointerCapture`；≥4px 才进入拖动；幽灵 `transform` 跟随；上下边缘自动滚动；松手提交顺序；拖完抑制 click。**P1**
-- FR-1.7 右键管理菜单：显示/隐藏复选 + 重置默认；Esc/点外关闭；键盘可操作。**P1**
+- FR-1.6 ✅ alpha.10 拖动排序：仅自家按钮 pointer 事件 + `setPointerCapture`；≥4px 才进入拖动；幽灵 `transform` 跟随；**上下边缘 28px 内自动滚动（rAF 自停，拖动结束/取消/卸载即停）**；松手提交顺序；拖完抑制 click。**P1**
+- FR-1.7 ✅ alpha.10 右键管理菜单：显示/隐藏复选 + 重置默认；Esc/点外关闭；**打开聚焦首项、关闭恢复原焦点，↑/↓/Home/End 在按钮间循环，Tab 关闭**。**P1**
 - FR-1.8 悬停名称：**原生 Tooltip 观感**（`3px 7px`、`--dsw-radius-sm`、`--dsw-alias-tooltip-bg/-label`、13px/20px、150ms 淡入、`pointer-events:none`），portal 到 body，延迟 ~300–340ms，已有气泡时直接切换，滚动/resize 跟随。**P1**
 - FR-1.9 设置入口：图标列底部本插件齿轮，点击打开 DSH **原生设置页里的「sidebar-tuner」专页**（与 islands-ui 相同的设置页方式，不是自绘弹层/浮窗）。
 - FR-1.10 无障碍：`aria-label`、`aria-current`、`aria-expanded`、`focus-visible` 焦点环。
@@ -70,8 +70,8 @@
 
 ### FR-4 排版与密度
 
-- P0：`rowHeight`（默认 32，24–40）、图标间距；实时生效、持久化。
-- P1：`terminalLigatures` 终端连字开关（终端其余一切归原生）——仍未做。
+- ✅ alpha.10 P0：`rowHeight`（会话树工作区/会话行高，默认 32，24–40，步长 1）与 `railGap`（图标列按钮/分隔线间距 0–12px；`null`=跟随样式：紧凑原生 2px / 悬浮风格 4px，自动保存自定义值）；设置页滑块实时生效、持久化，全部恢复默认复位。
+- ✅ alpha.10 P1：`terminalLigatures` 终端连字开关（`calt`+`liga`，只作用于 `.xterm`，其余归原生）；设置页「正文排版」下关闭/开启分档。
 - ✅ alpha.9 恢复「正文排版」：`contentLineHeight`（0=跟随原生；自定义 1.10–2.40，步长 0.05）、`letterSpacing`（-0.05–0.08em，步长 0.005）、`fontWeight`（0=跟随原生；50–900，步长 50）、`fontFeatures`（calt/case/tnum/ss01/cv11 多选）。只作用于对话正文文字块（`[data-dshst-part~="center-col"]` 的 p/li/blockquote/dd/dt/td/th 等；代码块、终端、标题字体与字号归原生）。bridge 新增稳定 token `center-col`，不依赖 CSS-module 哈希。
 - 仍未恢复/不做：侧栏字体族与字号（原生已覆盖）、整侧栏行高倍数/行距/字重等排版、终端字距与连字、`fontExclude` 区域保护。
 
@@ -89,14 +89,14 @@
 
 ### FR-7 迁移（P0）
 
-- 新版同包名 `dsh-sidebar-tuner` 升 `0.5.0`；首次启动读旧 `override.json` 映射：`listScale/panelScale→scale`（取 listScale，0.95）、`rowHeight→32`、`railWidth 40→按钮 40 档`、`foldedGap`、`terminalLigatures`；其余旧字段丢弃。
-- 检测旧宿主插件仍在加载 → 停用自身并提示卸载，绝不双写侧栏。
+- ✅ alpha.10 迁移：宿主 `index.js` 仅在插件目录存在旧 `override.json` 时注册只读 `GET /sidebar-tuner-legacy/config`（仅吐出可映射字段，不写文件）；客户端首次无 `dsh-sidebar-tuner:state` 时异步读取并映射：`listScale`（0.70–1.60，含旧 0.95）、`railWidth`（≤38→compact / ≤44→comfortable / 其余→wide）、`foldedGap→railGap`（clamp 0–12）、`terminalLigatures`、以及现已恢复的 `contentLineHeight / letterSpacing / fontWeight / fontFeatures`；旧图标 `rowHeight` 不映射到新会话树行高（保持 32），`panelScale / rowGap / 终端字距 / fontExclude / 字体等` 丢弃。已有 alpha 状态不覆盖。
+- ✅ alpha.10 互斥：`dshstApply` 入口及挂载 1.5s 后检测旧宿主标记（`html[data-dst-active|data-dst-rail|data-dst-ui]`、`#dst-rail-entry`、`/sidebar-tuner/tuner.css`）→ 不挂载或立即清理自身并 `alert`/console 提示卸载旧版；绝不双写侧栏。旧 0.4.x 若在 1.5s 后更晚挂载仍无法完全拦截，属边界风险。
 
 ### FR-8 图标库（统一第三方图标风格）
 
 - FR-8.1 P0：随 bundle 内置开源现代化的 **Lucide** 图标库（`lucide-static@1.94.0`，ISC；无 CDN/无网络请求）。326 个精选图标：24 网格、`fill:none`、`currentColor`、官方线宽 2、round cap/join；每个带中文名与中英文检索关键词；生成脚本 `scripts/import-lucide.mjs`，许可登记在 `THIRD_PARTY_NOTICES.md`。渲染尺寸由设置里的「图标大小」三档（14/16/20px）决定。
 - FR-8.2 P0：默认映射按面板 id；**所有条目默认渲染原生图标（条目的原组件）**；只有用户自己逐个右键选择后才换成本地图标库的图标，绝不自动替换默认值。优先级：用户为该 id 所选图标 > 原生图标 > 兜底占位。
-- FR-8.3 P0：**默认全部使用原生图标，不替用户替换任何默认值**；右键单个条目 →「更改图标…」→ 搜索型选择器（portal、搜索/分类/最近、悬停预览、点击确定、Esc 取消）；底部「使用原生图标」「恢复默认」；全键盘可操作。
+- FR-8.3 P0：**默认全部使用原生图标，不替用户替换任何默认值**；右键单个条目 →「更改图标…」→ 搜索型选择器（portal、搜索、点击即选、Esc 取消）；alpha.10 已补底部「使用原生图标」「恢复默认」双按钮与方向键/Home/End 聚焦移动。仍缺：分类、最近使用、悬停预览、显式确认，全键盘（Tab 可遍历）基本可用但非完整 combobox 语义。
 - FR-8.4 P0：`localStorage['dsh-sidebar-tuner:icons'] = { [panelId]: iconKey | 'original' }`，带版本；面板消失不丢映射；重装沿用。
 - FR-8.5 P0：静态组件打包；选择器关闭零渲染；换一个图标只重渲染一个按钮。
 - FR-8.6 P2：自定义 SVG 上传（净化：禁脚本/外链/事件属性）。
@@ -118,12 +118,12 @@
 
 - NFR-1 正式 DSH 客户端插件：`package.json dsh.client` + `window.__ModuleLoader__.load`，`require('react')`/`react-dom`/primitives；宿主 `index.js` 为空壳；无 index-inject/内联脚本/自定义路由。
 - NFR-2 Host bridge 令牌化（见原则 2）；CSS 不出现哈希类名。
-- NFR-3 原生热路径零侵入：拖拽/resize/滚动期间插件零 JS；不监听 window pointermove（自家手势除外、pointer capture 限定）；循环里不读布局。
-- NFR-4 观察器/计时器最小化、rAF 合并、幂等；无 1s/1.5s 轮询；空闲无 rAF/定时器。
-- NFR-5 实测预算（同会话同窗口开关 A/B）：原生侧栏拖拽帧分布 p50/p95 差 ≤5%、长帧不增加；空闲 renderer CPU 增量 ≤1%、无 long task；常驻 DOM 增量 ≤~50；自有交互 60fps 手感。
+- NFR-3 原生热路径零侵入：拖拽/resize/滚动期间插件零 JS；不监听 window pointermove（自家手势除外、pointer capture 限定）；循环里不读布局。**alpha.10：`dshstWatchSidebar` 把 bridge/计费条/工作区图标/rail 几何观察器限定到 `[data-slot="sidebar"]`（中心列只观察其父壳 childList 与自身 class）；流式正文不再唤醒插件 observer；`dshstOpenSettings` 仅在用户点齿轮期间短暂观察对话框；原生拖拽热路径的 JS 实测仍待补。**
+- NFR-4 观察器/计时器最小化、rAF 合并、幂等；无 1s/1.5s 轮询；空闲无 rAF/定时器。**alpha.10：侧栏尚未挂载时才用 500ms 重试，找到即 clearInterval；拖动自动滚动 rAF 在拖动结束/取消/卸载停止；空闲无循环；仍保留少量事件作用域 observer（侧栏、中心列壳）而非全页。**
+- NFR-5 实测预算（同会话同窗口开关 A/B）：原生侧栏拖拽帧分布 p50/p95 差 ≤5%、长帧不增加；空闲 renderer CPU 增量 ≤1%、无 long task；常驻 DOM 增量 ≤~50；自有交互 60fps 手感。**仍未完成正式测量**（仅 alpha.5 折叠动画 rAF 数据）。
 - NFR-6 生命周期：`ctx.effect` 登记全部监听/观察器；关闭/卸载 1 帧内恢复原生外观，无残留。
 - NFR-7 兼容：主测 DSH 0.3.0-rc.3；关键服务缺失 → 自动停用并可手动"仍然启用"，不半残。
-- NFR-8 可测：源码模块化 + 单文件产物；静态校验 + 单测 + 真窗口验收。
+- NFR-8 可测：源码模块化 + 单文件产物；静态校验 + 单测 + 真窗口验收。alpha.10 新增 `tests/store.test.mjs`（`npm test`，6 项：默认值/上下界/非法值/迁移映射/顺序稳定），其余仍以 `scripts/check.mjs` 静态断言为主。
 - NFR-9 中英文。
 
 ## 4. 上线后不做的（Out of scope）
@@ -150,5 +150,6 @@
 | 0.5.0-alpha.7 | ✅ 悬浮条拖动上下限（默认锚点 ↔ 计费卡上方 8px）；计费卡区域折叠按钮（footArea 顶部箭头，展开↓/折叠↑ 180°，只隐藏 footer-actions 保留头像，状态持久化并兼容旧 dst-foot-folded） |
 | 0.5.0-alpha.8 | ✅ 选中的图标以主题色高亮（活动面板/对话首页、原生与 Qoder 两样式、图标选择器选中项） |
 | 0.5.0-alpha.9 | ✅ 恢复会话树缩放（listScale 0.70–1.60）与正文排版（行高/字距/字重/OpenType）；会话树工作区文件夹图标右键菜单「更改文件夹图标…」+ 共享图标选择器 + 自绘替换注入；设置页新增「全部恢复默认」并保留「仅恢复自定义默认」 |
-| 0.5.0-alpha.10+ | 整侧栏缩放与原生宽度交还、终端连字、rowHeight、工作区独立折叠、旧配置迁移/互斥提示、动效与无障碍打磨 |
+| 0.5.0-alpha.10 | ✅ rowHeight + railGap（图标间距）；NFR-3/4 观察器限定侧栏/中心列；旧 override.json 只读迁移 + 旧宿主冲突检测；terminalLigatures；拖动排序边缘自动滚动；右键菜单与图标选择器键盘增强/底部双按钮；store 单测 6 项 |
+| 0.5.0-alpha.11+ | 整侧栏 scale 与原生宽度交还（仍待决策/实现）、工作区独立折叠 + Ctrl+B、图标选择器分类/最近/悬停预览/显式确认、NFR-5 完整性能测量、NFR-7 服务缺失降级入口、导入导出等 P2 |
 | 0.5.0 | 定稿发版 |
