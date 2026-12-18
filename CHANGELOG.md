@@ -1,37 +1,43 @@
 # Changelog
 
-## 0.5.1-alpha.1 — 2026-12-18（本地测试版，未发布）
+## 0.5.1 — 2026-12-18
 
-### 修：重启后图标列迟迟不出现；要动一下（交互）才出来
+### 修：重启 DSH 后图标列迟迟不出现、要交互一下才出来
 
 根因在宿主部件标记（bridge）的启动时序，不在 `inject`：
 
-- `dshstInstallParts()` 只在 apply 当时查一次 `[data-slot="sidebar"]` 并遍历打标；查不到就交给 `dshstWatchSidebar` 每 500 ms 重试。
+- `dshstInstallParts()` 只在 `apply` 当时查一次 `[data-slot="sidebar"]` 并遍历打标；查不到就交给 `dshstWatchSidebar` 每 500 ms 重试。
 - 重试到槽后只做 `observer.observe(slot)` —— MutationObserver 只报告之后的变更，不报告槽里**已经存在**的子树。于是已经渲染好的 `_scrollRegion` 等节点一直没有被打上 `data-dshst-part`。
-- `SidebarRail` 要测量到 `[data-dshst-part~="scroll-region"]` 才有 `geom`；而 `.dshst-rail` 只在带 `data-dshst-ready` 时才显示（否则 `display:none`）。于是图标列一直藏着。
-- 之后只有某个落在「scrollRegion 的祖先」上的 class/属性变化（通常来自一次点击、开合或切换等交互）才会让 `walk` 覆盖到 scrollRegion → 图标列“忽然加载好了”。
-- 0.5.1-alpha.0 把 `inject` 缩到 `['slots']` 后 apply 更早，更容易碰上「槽尚未挂载」，所以现象反而更容易出现。
+- `SidebarRail` 要测量到 `[data-dshst-part~="scroll-region"]` 才有 `geom`；而 `.dshst-rail` 只在带 `data-dshst-ready` 时才显示（否则 `display:none`），于是图标列一直藏着。
+- 之后只有某个落在「scrollRegion 的祖先」上的 class/属性变化（通常来自一次点击、开合或切换等交互）才会让 `walk` 覆盖到 scrollRegion，图标列才“忽然加载好”。
+- `inject` 缩到 `['slots']` 后 `apply` 更早，更容易碰上「槽尚未挂载」，现象因此更容易出现。
 
 修法：
 
 - `dshstWatchSidebar` 在 attach（槽首次找到或重挂）后同步回调 `callback([], slot)`，让 owner 做首轮遍历；
 - bridge 的回调接住 `attachedSlot`：立刻 `walk(attachedSlot)` + `attachCenters()`，不等后续 DOM 变化；
 - 重试间隔 500 ms → 200 ms（只在槽未挂载时短暂轮询，找到即停）；
-- rail 的 watcher 首次回调会 `schedule()` 一次测量，滚动区被标记后下一帧即可拿到 `geom` 并打开 `data-dshst-ready`。
-- `scripts/check.mjs` 新增对应回归断言；新增 `tests/bridge.test.mjs` 三条用例：槽晚到 / 槽已在（attach 时同步回调 owner、后续变更走 records、重试定时器找到即停），以及「槽晚到后已有子树（root / scrollRegion / panelList）立即被打上 data-dshst-part，无需再等一次 DOM 变化」；`npm test` 16/16 通过。`n- 测试手段：本机 profile 已从 `link:` 切换为 npm 安装的 `0.5.0`（后续正式版发版后同样走 npm）；`link:` 仅保留给功能开发期的热重载测试。
-## 0.5.1-alpha.0 — 2026-12-18（本地测试版，未发布）
+- rail 的 watcher 首次回调会 `schedule()` 一次测量，滚动区被标记后下一帧即可拿到 `geom` 并打开 `data-dshst-ready`；
+- 新增 `tests/bridge.test.mjs` 三条用例（槽晚到 / 槽已在 / 槽晚到后已存在子树立即打标），`scripts/check.mjs` 加对应断言，`npm test` 16/16 通过。
 
-### 启动提速：只等必需服务
+实测（DSH 0.3.0-rc.3 桌面版，带埋点的同源构建）：
 
-问题：每次重启 DSH，侧栏样式要过一会才出来。排查发现插件导出的是 `inject: ['slots','layout','contextMenus','locale']`；Cordis 要等这四项全部就绪才执行 `apply`。而 DSH 客户端第一批（`immediately: true`）只预取 `slots` 与 `locale`，提供 `layout` 的 `dsh-client-ui-layout` 与提供 `contextMenus` 的 `dsh-client-ui-context-menu` 都没有 `immediately`，属于后一批加载——插件脚本第一批就到了，却一直空等它们。实测 `client.js` 的编译 + factory 求值只有约 3 ms，不是瓶颈。
+- 热刷新：`apply-start` 在 t≈0.47 s，`sidebar=false scoped=0`（确认槽尚未挂载）；`rail-render-first` t≈2.24 s；修复路径让 `rail-geom-ready` 在 t≈2.38 s 到达，早于第二次 `apply`（≈2.41 s）与首次焦点事件（≈2.83 s）。A/B 注释掉 attach 首轮回调后，首轮拿不到几何，只能等第二次 `apply` 后（t≈2.34 s）才 ready。
+- 冷启动：用户连续两次完全退出并启动 DSH，均直接点开就加载，无需任何交互（unlag 日志记录到两次启动与界面重建）。
 
-- `inject` 缩减为 `['slots']`；`apply` 在 slots 就绪时立刻执行、注入样式并注册 `shell.overlay` / `settings.section`。
-- `layout`：点击时现取（`dshstGetLayout()` → `ctx.get('layout')`），不再在启动时缓存。
-- `locale`：先用 `ctx.get('locale')` 取一次，取不到则界面回退到 `navigator.language`；另开子注入 `ctx.inject(['locale'], …)`，服务到达时 `dshstBindLocaleService()` 绑定并唤醒已挂载的订阅组件（`dshstLocaleEpoch` + waiters），语言切换依旧实时。
+### 启动提速：`inject` 只等必需服务 `slots`
+
+- 原 `inject: ['slots','layout','contextMenus','locale']` 要四项全就绪才执行 `apply`；提供 `layout` 的 `dsh-client-ui-layout` 与提供 `contextMenus` 的 `dsh-client-ui-context-menu` 没有 `immediately`，属于后一批加载，插件脚本第一批到达却一直空等它们。
+- `inject` 缩为 `['slots']`；`apply` 在 slots 就绪时立即执行、注入样式并注册 `shell.overlay` / `settings.section`。
+- `layout`：点击时经 `ctx.get('layout')` 现取（`dshstGetLayout()`），不再在启动时缓存。
+- `locale`：先用 `ctx.get('locale')` 取一次，取不到则界面回退到 `navigator.language`；另开子注入 `ctx.inject(['locale'], …)`，服务到达时 `dshstBindLocaleService()` 绑定并唤醒已挂载的订阅组件（`dshstLocaleEpoch` + waiters），语言切换保持实时。
 - `contextMenus`：改为子注入 `ctx.inject(['contextMenus'], …)`，服务一到就注册「更改文件夹图标…」菜单项，不再阻塞挂载。
-- 冒烟验证（无 layout / locale / contextMenus 的桩环境）：仅给 `slots` 即可 `apply` 成功，日志 `mounted 0.5.1-alpha.0 slots=true layout=false`；四个槽注册齐全；两个子注入登记为 `locale`、`contextMenus`；三服务随后到达时菜单项正常注册且 `resolve()` 返回中文/英文标签。
-- `scripts/check.mjs` 同步：版本断言改为 `0.5.1-alpha.N`，新增四条关于 inject 与可选服务的断言，旧的 inject 断言更新。
-- 本次为本地测试版，先本地提交；测试通过后再发正式版并推送。
+- 实测 `client.js` 编译 + factory 求值约 3 ms（275 KB 未压缩）；热刷新中 `apply-start` 时 `layout` / `locale` 仍为 `false`，确认不再等待它们。
+- 冒烟验证（无 layout / locale / contextMenus 的桩环境）：仅给 `slots` 即可 `apply` 成功，四个槽注册齐全，两个子注入登记为 `locale`、`contextMenus`，服务到达后菜单项正常注册。
+
+### 安装方式
+
+正式版由 npm 安装（`dsh-sidebar-tuner@0.5.1`）；开发或测试新功能期间临时用 `link:`，每次发版后切回 npm 安装。
 ## 0.5.0 — 2026-12-18
 
 ### 正式版
