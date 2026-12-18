@@ -60,7 +60,7 @@
 
 ### FR-3 缩放（保留；4K 与大屏也需要放大）
 
-- FR-3.1 ✅ alpha.9 恢复旧「会话列缩放」：`listScale` **0.70–1.60**，步长 0.01，默认 1.00；只作用于展开态非 drawer 的 `region-area`（工作区/会话树），不改悬浮 rail / 正文 / 底部计费卡。实现：body 变量 `--dshst-list-scale` + `data-dshst-tree-scaled`；CSS `zoom` 配合 `--dshst-list-scale-inv = 1/scale` 补偿宽度与 rail 留位（视觉仍占满原可用轨道）。旧 FR-3.1 的整侧栏 `scale`（含拖拽宽度交还）仍未做，归 alpha.10+。
+- FR-3.1 ✅ alpha.9 恢复旧「会话列缩放」：`listScale` **0.70–1.60**，步长 0.01，默认 1.00；只作用于展开态非 drawer 的 `region-area`（工作区/会话树），不改悬浮 rail / 正文 / 底部计费卡。实现：body 变量 `--dshst-list-scale` + `data-dshst-tree-scaled`；CSS `zoom` 配合 `--dshst-list-scale-inv = 1/scale`：`margin-left: railW×inv`、`width: calc(100% − railW×inv)`。CSS zoom 下百分比按 G/s 解析，故视觉宽恒为 `G − railW`、右缘精确对齐 scrollRegion（95% 实测 rect `[44, 150, 265, …]` right=309 无裁剪；旧式 `(100% − railW)×inv` 会把 s 多除一次导致 s<1 溢出右侧、s>1 留空，已废弃并由静态检查禁止）。旧 FR-3.1 的整侧栏 `scale`（含拖拽宽度交还）仍未做，归 alpha.10+。
 - FR-3.2 图标、按钮占位、行高、内边距、列宽同步收放，视觉上真的省/占地方。
 - FR-3.3 **性能红线**：禁止在拖拽热路径改宿主 `grid-template-columns`/`handle.style.left`；禁止拦截/合成 pointer 事件；优先把换算后的宽度交还原生宽度状态，让宿主成为轨道唯一写入者；没有接口时只允许非拖拽期一次性、rAF 合并写入，拖拽开始立即停手、松手按原生值重算。
 - FR-3.4 任意 scale 下原生拖拽 1:1 跟手、松手落值正确、双击复位、<1024 自动折叠、264–420 clamp 全由原生计算。

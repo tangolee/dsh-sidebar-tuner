@@ -618,13 +618,16 @@ body[data-dshst-ui] .dshst-railUnfold:focus-visible {
  * the settings sliders/chips for them. All gated by body[data-dshst-ui].
  * ------------------------------------------------------------------------- */
 
-/* Session tree zoom (expanded, non-drawer). --dshst-list-scale-inv = 1/scale
- * keeps the visual footprint equal to the available track: zoom multiplies
- * both the box width and the rail gutter margin back to their native pixels. */
+/* Session tree zoom (expanded, non-drawer). Under CSS zoom a percentage width
+ * resolves against the grid area divided by the zoom factor, so:
+ *   margin-left pre-zoom = railW / s  → visual gutter = railW
+ *   width pre-zoom       = (track / s) − (railW / s) → visual width = track − railW
+ * i.e. width: calc(100% − railW·inv) (NOT (100% − railW)·inv, which divides by
+ * s twice and overflows the right edge whenever s < 1 / leaves a gap at s > 1). */
 body[data-dshst-ui][data-dshst-tree-scaled]:not(:has([data-sidebar-drawer])) [data-dshst-part~="sidebar-root"]:not([data-dshst-part~="sidebar-collapsed"]) [data-dshst-part~="region-area"] {
   zoom: var(--dshst-list-scale, 1);
   margin-left: calc(var(--dshst-rail-w, 40px) * var(--dshst-list-scale-inv, 1));
-  width: calc((100% - var(--dshst-rail-w, 40px)) * var(--dshst-list-scale-inv, 1));
+  width: calc(100% - var(--dshst-rail-w, 40px) * var(--dshst-list-scale-inv, 1));
 }
 
 /* Body typography: conversation text blocks only; code blocks and terminal
