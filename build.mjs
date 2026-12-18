@@ -16,8 +16,11 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const OUT = path.join(root, 'client.js');
-const PARTS = ['bridge.js', 'icons.js', 'rail.js', 'plugin.js'].map((f) => path.join(root, 'src', f));
+const DEV = process.argv.includes('--dev') || process.argv.includes('--watch');
+const PARTS = (DEV ? ['bridge.js', 'icons.js', 'rail.js', 'dev.js', 'plugin.js'] : ['bridge.js', 'icons.js', 'rail.js', 'plugin.js'])
+  .map((f) => path.join(root, 'src', f));
 const CSS_FILE = path.join(root, 'src', 'styles', 'rail.css');
+const REV_FILE = path.join(root, '.dev-rev');
 const VERSION = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version;
 
 const B64 = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
@@ -100,11 +103,17 @@ function build() {
   fs.writeFileSync(tmp, js, 'utf8');
   fs.renameSync(tmp, OUT);
   fs.writeFileSync(OUT + '.map', JSON.stringify(map), 'utf8');
-  return { bytes: Buffer.byteLength(js), ms: Date.now() - started };
+  if (DEV) {
+    // Bump the revision only after the new bundle is in place; the dev poller
+    // reloads the page when it sees this string change.
+    fs.writeFileSync(REV_FILE + '.tmp', Date.now().toString(36) + '-' + Math.floor(Math.random() * 1e6).toString(36), 'utf8');
+    fs.renameSync(REV_FILE + '.tmp', REV_FILE);
+  }
+  return { bytes: Buffer.byteLength(js), ms: Date.now() - started, dev: DEV };
 }
 
 function announce(result, why) {
-  console.log('[' + new Date().toLocaleTimeString() + '] client.js ' + result.bytes + ' bytes in ' + result.ms + 'ms' + (why ? ' (' + why + ')' : ''));
+  console.log('[' + new Date().toLocaleTimeString() + '] client.js ' + result.bytes + ' bytes in ' + result.ms + 'ms ' + (result.dev ? 'dev' : 'prod') + (why ? ' (' + why + ')' : ''));
 }
 
 try {

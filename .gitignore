@@ -13,6 +13,9 @@ node_modules/
 *.log
 *.tmp
 tmp/
+.dev-hot
+.dev-rev
+.dev-rev.tmp
 .DS_Store
 Thumbs.db
 

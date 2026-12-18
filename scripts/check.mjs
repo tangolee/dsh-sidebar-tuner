@@ -22,9 +22,9 @@ check('版本号处于 0.5.0-alpha 序列', /^0\.5\.0-alpha\.\d+$/.test(pkg.vers
 check('package.json 声明 client 入口', pkg.dsh && pkg.dsh.client && pkg.dsh.client.platform === 'web');
 check('exports 暴露 ./client', pkg.exports && pkg.exports['./client'] === './client.js');
 check('exports 暴露 .', pkg.exports && pkg.exports['.'] === './index.js');
-check('宿主 index.js 是空壳', (() => {
+check('宿主 index.js 生产态空转，仅 .dev-hot 时开只读 revision 路由', (() => {
   const host = fs.readFileSync(path.join(root, 'index.js'), 'utf8');
-  return /export function apply\(\) \{\}/.test(host) && !host.includes('webserver/index-inject');
+  return host.includes("if (!fs.existsSync(DEV_FLAG)) return;") && host.includes('/sidebar-tuner-dev/revision') && !host.includes('webserver/index-inject');
 })(), '无 index-inject');
 check('cordis.patch.yml 只有一行 insert', (() => {
   const patch = fs.readFileSync(path.join(root, 'cordis.patch.yml'), 'utf8');
@@ -49,6 +49,7 @@ check('不含 index-inject / 自定义路由', !client.includes('webserver/index
 check('不含 ZOOM/DRAG 合成指针脚本', !client.includes('__dstDragScale') && !client.includes('grid-template-columns'));
 check('不含旧版 CSS 注入遗留', !client.includes('data-dst-tip') && !client.includes('#dst-rail-entry'));
 check('样式内联为 CSS 常量', client.includes('const CSS = ') && client.includes('.dshst-rail'));
+check('正式 client.js 不含 dev 轮询（热重载不进生产）', !client.includes('sidebar-tuner-dev/revision') && !client.includes('function dshstStartDevReload'));
 check('CSS 关闭即恢复：规则受 body[data-dshst-ui] 门控', css.includes('body[data-dshst-ui] .dshst-rail') && css.includes('.dshst-rail {\n  display: none;'));
 check('只有 hover/active 过渡，不动 width/height', !/transition:[^;]*(width|height|grid)/.test(css.replace(/\s+/g, ' ')));
 

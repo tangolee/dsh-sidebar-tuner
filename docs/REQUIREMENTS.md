@@ -94,14 +94,18 @@
 - FR-8.5 P0：静态组件打包；选择器关闭零渲染；换一个图标只重渲染一个按钮。
 - FR-8.6 P2：自定义 SVG 上传（净化：禁脚本/外链/事件属性）。
 
-### FR-9 开发期热重载（P0）
+### FR-9 开发期热重载（P0；**不依赖 dsh-unlag 等第三方插件**）
 
-- FR-9.1 纯客户端插件；用已安装的 **dsh-unlag** 刷新按钮（或整页刷新）重建界面即换新 `client.js`；不重启 DSH 进程、不中断运行中会话/任务。
-- FR-9.2 `npm run dev` watch `src/**` → 原子重建单文件 `client.js` + sourcemap；目标 ≤2s；构建失败保留上一份可用产物、终端报错。
-- FR-9.3 Spike 第 0 项：实测 unlag 刷新能换掉新 `client.js`；若不能则验证整页刷新能拿到新 bundle，两者都必须不重启进程。
-- FR-9.4 热重载保留 `localStorage` 配置；提供开发期重置钩子。
-- FR-9.5 dev 不进生产：产物无 HMR 轮询/调试路由/浮层；调试钩子按构建常量裁剪。
-- FR-9.6 开发期 console 输出加载/版本/挂载/卸载日志，确认“这一刷换上了新版”。
+- FR-9.1 热重载能力由 sidebar-tuner 自己提供，用户/开发者不需要安装 unlag 或任何其它刷新插件；不重启 DSH 进程、不中断运行中会话/任务。
+- FR-9.2 `npm run dev` watch `src/**` → 原子重建单文件 `client.js`（带 sourcemap）+ 递增 `.dev-rev` revision 标记；目标 ≤2s；构建失败保留上一份可用产物、终端报错、不触发刷新。
+- FR-9.3 机制（自有 dev 通道，只存在于 dev 构建/开发期）：
+  - 宿主 `index.js` 仅当插件目录存在 `.dev-hot` 标志文件时，注册只读接口 `GET /sidebar-tuner-dev/revision`（匿名、只回 revision 字符串，不暴露文件内容）；正式包无 `.dev-hot` → 不注册任何路由。
+  - dev 版 `client.js` 在 `ctx.effect` 里每 ~600ms 轻量轮询 revision；首次记基线，检测到变化即 `location.reload()` 拿到新 bundle（等价于整页刷新，不依赖宿主重启）。卸载时清定时器。
+  - 轮询只在 dev 构建里存在：`npm run build` 的正式产物不含 dev 轮询代码、不含 dev 路由引用。
+- FR-9.4 热重载保留 `localStorage` 配置（顺序/显隐/图标映射/缩放/密度）；开发期提供重置钩子清配置。
+- FR-9.5 dev 不进生产：正式 `client.js` 无 HMR 轮询/调试路由/浮层；宿主对正式包是空壳。
+- FR-9.6 开发期 console 输出加载/版本/挂载/卸载日志；检测到 revision 变化时打印 `dev reload …`，方便确认“这一刷换上了新版”。
+- FR-9.7 验证：本机 Spike 已确认客户端插件形态可被界面重建换新（unlag 仅作为当初的测速踏板，非依赖）；alpha.2 起用自有 dev 通道实测“改一行 CSS → 自动重载 → 新样式生效”。
 
 ## 3. 非功能需求
 
