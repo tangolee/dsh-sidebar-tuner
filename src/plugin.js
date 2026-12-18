@@ -56,7 +56,7 @@ function dshstApply(ctx) {
       if (tag.parentNode) tag.parentNode.removeChild(tag);
       document.body.removeAttribute(DSHST_SKIN);
       document.body.removeAttribute('data-dshst-foot-folded');
-      for (const name of ['data-dshst-tree-scaled', 'data-dshst-row-height', 'data-dshst-body-lh', 'data-dshst-body-track', 'data-dshst-body-weight-on', 'data-dshst-body-feats', 'data-dshst-terminal-ligatures']) document.body.removeAttribute(name);
+      for (const name of ['data-dshst-tree-scaled', 'data-dshst-native-collapsed', 'data-dshst-row-height', 'data-dshst-body-lh', 'data-dshst-body-track', 'data-dshst-body-weight-on', 'data-dshst-body-feats', 'data-dshst-terminal-ligatures']) document.body.removeAttribute(name);
       for (const name of ['--dshst-rail-w', '--dshst-row-height', '--dshst-list-scale', '--dshst-list-scale-inv', '--dshst-content-lh', '--dshst-body-letter-spacing', '--dshst-body-weight', '--dshst-font-features']) document.body.style.removeProperty(name);
       for (const el of document.querySelectorAll('[' + DSHST_PART + ']')) el.removeAttribute(DSHST_PART);
       dshstLog('unmounted', DSHST_VERSION);

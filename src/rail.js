@@ -882,6 +882,15 @@ function SidebarRail(props) {
   displayOffsetRef.current = effectiveOffset;
   const railTopPx = geom === null ? 0 : nativeCollapsed ? (collapsedBox ? collapsedBox.top : geom.top) : anchorTop + (qoderStyle ? effectiveOffset : 0);
   const railMaxHeightPx = geom === null ? undefined : nativeCollapsed && collapsedBox ? collapsedBox.maxHeight : geom.maxHeight;
+  // Native compact collapsed: the host hides its sidebar column completely
+  // (main content starts at x=0), while our docked rail still occupies
+  // x=8..48. Publish the state so CSS reserves that 48px column for the centre
+  // column; otherwise the rail paints over the conversation title and tabs.
+  React.useEffect(() => {
+    if (nativeCollapsed) document.body.setAttribute('data-dshst-native-collapsed', '');
+    else document.body.removeAttribute('data-dshst-native-collapsed');
+    return () => { try { document.body.removeAttribute('data-dshst-native-collapsed'); } catch (e) { /* ignore */ } };
+  }, [nativeCollapsed]);
   // Normalise an out-of-range stored offset (window resized / footer folded /
   // older unlimited drag) back into the allowed range without fighting a drag.
   React.useEffect(() => {

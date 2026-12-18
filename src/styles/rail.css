@@ -637,6 +637,14 @@ body[data-dshst-ui][data-dshst-row-height] [data-dshst-part~="region-area"] [dat
   height: var(--dshst-row-height, 32px) !important;
 }
 
+/* Native compact collapsed keeps our docked 40px rail at x=8..48, but the
+ * host shrinks its own sidebar column to zero so centreCol would start at x=0
+ * and the rail would paint over its title/tabs. Reserve the 48px rail column
+ * on the centre column; drawer mode keeps the shipped native layout. */
+body[data-dshst-ui][data-dshst-native-collapsed]:not(:has([data-sidebar-drawer])) [data-dshst-part~="center-col"] {
+  margin-left: 48px;
+}
+
 /* Body typography: conversation text blocks only; code blocks and terminal
  * keep their own native fonts/sizes/line-heights. */
 body[data-dshst-ui][data-dshst-body-lh] [data-dshst-part~="center-col"] :is(p, li, blockquote, dd, dt, td, th) {
