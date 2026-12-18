@@ -78,11 +78,11 @@ function SidebarTunerSettingsPage() {
         h('div', { className: 'dshst-setRowText' },
           h('div', { className: 'dshst-setRowLabel' }, t('样式', 'Style')),
           h('div', { className: 'dshst-setRowDesc' }, state.railStyle === 'qoder'
-            ? t('Qoder 风格（悬浮方案）：圆角玻璃胶囊 dock，内含 28px 圆形按钮；胶囊宽度由下方「图标列宽度」决定。拖顶部握把可上下移动并记住位置（方向键可微调）。折叠时图标列停在原位不动，只收起会话区、内容区向左扩展；右键菜单与换图标照常可用。', 'Qoder style (floating scheme): rounded glass capsule dock with 28px round buttons; width follows the rail width setting. Drag the top grip to move it vertically (arrow keys nudge); the rail stays put on collapse while the conversation area expands left.')
+            ? t('悬浮风格：圆角玻璃胶囊 dock，内含 28px 圆形按钮；胶囊宽度由下方「图标列宽度」决定。拖顶部握把可上下移动并记住位置（方向键可微调）。折叠时图标列停在原位不动，只收起会话区、内容区向左扩展；右键菜单与换图标照常可用。', 'Floating style: rounded glass capsule dock with 28px round buttons; width follows the rail width setting. Drag the top grip to move it vertically (arrow keys nudge); the rail stays put on collapse while the conversation area expands left.')
             : t('默认：紧凑原生风格；折叠时沿用原生折叠方案（图标列回到侧栏顶部原生折叠位置，原生紧凑外观）。两种状态都由自绘 rail 接管，右键菜单与换图标照常可用。', 'Default: compact native look; collapsing follows the native scheme (rail docks at the native top position in compact look). Both states are drawn by this plugin so right-click and icon picking keep working.')),
         ),
         h('div', { className: 'dshst-seg', role: 'radiogroup', 'aria-label': t('图标列样式', 'Rail style') },
-          [['default', t('紧凑原生', 'Compact')], ['qoder', 'Qoder']].map(([name, label]) => h('button', {
+          [['default', t('紧凑原生', 'Compact')], ['qoder', t('悬浮风格', 'Floating')]].map(([name, label]) => h('button', {
             key: name, type: 'button', role: 'radio', 'aria-checked': (state.railStyle === 'qoder' ? 'qoder' : 'default') === name ? 'true' : 'false',
             className: 'dshst-segBtn' + ((state.railStyle === 'qoder' ? 'qoder' : 'default') === name ? ' is-active' : ''),
             onClick: () => setStyle(name),
@@ -183,6 +183,6 @@ function SidebarTunerSettingsPage() {
         h('button', { type: 'button', className: 'dshst-setBtn', disabled: !customized, onClick: resetCustom }, t('仅恢复自定义默认', 'Reset customisation only')),
       ),
     ),
-    h('div', { className: 'dshst-setFoot' }, t('缩放只作用于展开态会话树；正文排版只作用于对话正文文字块，不改代码块/终端字体与字号。Qoder 样式参考本机 Qoder CN 的 sidebar dock。', 'Scaling affects the expanded session tree only; body typography affects conversation text blocks only and never overrides code-block or terminal fonts/sizes. Qoder style is modelled on the local Qoder CN sidebar dock.')),
+    h('div', { className: 'dshst-setFoot' }, t('缩放只作用于展开态会话树；正文排版只作用于对话正文文字块，不改代码块/终端字体与字号。悬浮风格参考 Qoder 样式。', 'Scaling affects the expanded session tree only; body typography affects conversation text blocks only and never overrides code-block or terminal fonts/sizes. The floating style is based on Qoder\'s design.')),
   );
 }
