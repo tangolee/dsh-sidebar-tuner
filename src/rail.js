@@ -39,7 +39,7 @@ function dshstReadEntries() {
       if (typeof id !== 'string' || id === '' || seen.has(id)) continue;
       seen.add(id);
       const label = dshstEntryLabel(entry);
-      out.push({ id, label, glyph: dshstGlyphName(id, label) });
+      out.push({ id, label, component: entry.component || null, glyph: dshstGlyphName(id, label) });
     }
     return out;
   } catch (e) {
@@ -66,7 +66,7 @@ function SidebarRail(props) {
       if (!host) return;
       const r = host.getBoundingClientRect();
       if (r.width < 40 || r.height < 40) return;
-      const next = { left: Math.round(r.left + 4), top: Math.round(r.top), maxHeight: Math.round(r.height) };
+      const next = { left: Math.round(r.left), top: Math.round(r.top), maxHeight: Math.round(r.height) };
       setGeom((prev) => (prev && prev.left === next.left && prev.top === next.top && prev.maxHeight === next.maxHeight ? prev : next));
     };
     const schedule = () => { if (frame === 0) frame = window.requestAnimationFrame(measure); };
@@ -137,6 +137,16 @@ function SidebarRail(props) {
 
   for (const entry of entries) {
     const selected = active !== null && active === entry.id;
+    // Default is the plugin's OWN icon (the same component the native panel
+    // row renders); never replace it on the user's behalf. The built-in glyph
+    // is only a fallback when an entry carries no component.
+    let glyph;
+    if (entry.component) {
+      try { glyph = React.createElement(entry.component, { size: 16, active: selected }); }
+      catch (e) { glyph = dshstGlyph(entry.glyph, 16); }
+    } else {
+      glyph = dshstGlyph(entry.glyph, 16);
+    }
     children.push(React.createElement(
       'button',
       {
@@ -148,7 +158,7 @@ function SidebarRail(props) {
         'data-dshst-id': entry.id,
         onClick: () => select(entry.id),
       },
-      dshstGlyph(entry.glyph, 16),
+      glyph,
     ));
   }
 

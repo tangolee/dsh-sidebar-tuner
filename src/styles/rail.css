@@ -5,8 +5,8 @@
  * ------------------------------------------------------------------------- */
 body[data-dshst-ui] {
   --dshst-btn: 36px;
-  --dshst-rail-w: calc(var(--dshst-btn) + 12px);
-  --dshst-gap: 4px;
+  --dshst-rail-w: calc(var(--dshst-btn) + 4px);
+  --dshst-gap: 2px;
   --dshst-hover: rgba(127, 127, 127, 0.1);
   --dshst-active: rgba(127, 127, 127, 0.16);
 }
@@ -25,7 +25,7 @@ body[data-dshst-ui] .dshst-rail[data-dshst-ready] {
   align-items: center;
   gap: var(--dshst-gap);
   width: var(--dshst-rail-w);
-  padding: 4px 6px;
+  padding: 2px;
   overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -98,9 +98,9 @@ body[data-dshst-ui] [data-dshst-part~="sidebar-root"]:not([data-dshst-part~="sid
   display: none !important;
 }
 
-body[data-dshst-ui] [data-dshst-part~="sidebar-root"]:not([data-dshst-part~="sidebar-collapsed"]) [data-dshst-part~="region-area"] {
-  margin-left: calc(var(--dshst-rail-w) + 2px);
-}
+/* The shipped region area already starts to the right of this column (its
+ * rows align with the native label indent), so no extra indent is added —
+ * the tight native gap between rail and workspace list is kept as is. */
 
 body[data-dshst-ui]:has([data-dshst-part~="sidebar-collapsed"]) .dshst-rail,
 body[data-dshst-ui]:has([data-sidebar-drawer]) .dshst-rail {

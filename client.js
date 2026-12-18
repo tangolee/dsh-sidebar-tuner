@@ -4,7 +4,7 @@ window.__ModuleLoader__.load({
   factory(require) {
     const React = require('react');
     const ReactDOM = require('react-dom');
-    const CSS = "/* ---------------------------------------------------------------------------\n * sidebar-tuner 0.5.0 — rail (alpha.1)\n * Tokens only; no hashed class names; everything gated by body[data-dshst-ui]\n * so removing the attribute restores the shipped look in one frame.\n * ------------------------------------------------------------------------- */\nbody[data-dshst-ui] {\n  --dshst-btn: 36px;\n  --dshst-rail-w: calc(var(--dshst-btn) + 12px);\n  --dshst-gap: 4px;\n  --dshst-hover: rgba(127, 127, 127, 0.1);\n  --dshst-active: rgba(127, 127, 127, 0.16);\n}\n\n/* The rail only exists once the plugin is applied. */\n.dshst-rail {\n  display: none;\n}\n\nbody[data-dshst-ui] .dshst-rail[data-dshst-ready] {\n  position: fixed;\n  z-index: 25;\n  box-sizing: border-box;\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: var(--dshst-gap);\n  width: var(--dshst-rail-w);\n  padding: 4px 6px;\n  overflow-x: hidden;\n  overflow-y: auto;\n  overscroll-behavior: contain;\n  scrollbar-width: none;\n  pointer-events: auto;\n  user-select: none;\n}\n\nbody[data-dshst-ui] .dshst-rail::-webkit-scrollbar {\n  width: 0;\n  height: 0;\n}\n\nbody[data-dshst-ui] .dshst-railBtn {\n  box-sizing: border-box;\n  display: grid;\n  place-items: center;\n  flex: none;\n  width: var(--dshst-btn);\n  height: var(--dshst-btn);\n  padding: 0;\n  margin: 0;\n  border: 0;\n  border-radius: 8px;\n  background: transparent;\n  color: var(--dsw-alias-label-secondary, #7a7a7a);\n  cursor: pointer;\n  touch-action: none;\n  transition:\n    background-color 0.12s var(--ds-ease-in-out, ease),\n    color 0.12s var(--ds-ease-in-out, ease),\n    opacity 0.12s var(--ds-ease-in-out, ease);\n}\n\nbody[data-dshst-ui] .dshst-railBtn:hover {\n  background: var(--dshst-hover);\n  color: var(--dsw-alias-label-primary, #222);\n}\n\nbody[data-dshst-ui] .dshst-railBtn:active {\n  background: var(--dshst-active);\n}\n\nbody[data-dshst-ui] .dshst-railBtn.is-active {\n  background: var(--dshst-active);\n  color: var(--dsw-alias-label-primary, #222);\n}\n\nbody[data-dshst-ui] .dshst-railBtn:focus-visible {\n  outline: 2px solid var(--dsw-alias-state-business-primary, #4176e6);\n  outline-offset: -2px;\n}\n\nbody[data-dshst-ui] .dshst-railBtn svg {\n  display: block;\n}\n\nbody[data-dshst-ui] .dshst-railSep {\n  flex: none;\n  width: 20px;\n  height: 1px;\n  margin: 2px 0;\n  background: var(--dsw-alias-border-l3, rgba(127, 127, 127, 0.2));\n}\n\n/* Replace only the shipped panel list while the sidebar is expanded. The\n * brand row (with the Windows caption toggle) stays untouched, and the\n * workspace list is indented so the self-drawn rail owns its own column. */\nbody[data-dshst-ui] [data-dshst-part~=\"sidebar-root\"]:not([data-dshst-part~=\"sidebar-collapsed\"]) [data-dshst-part~=\"panel-list\"] {\n  display: none !important;\n}\n\nbody[data-dshst-ui] [data-dshst-part~=\"sidebar-root\"]:not([data-dshst-part~=\"sidebar-collapsed\"]) [data-dshst-part~=\"region-area\"] {\n  margin-left: calc(var(--dshst-rail-w) + 2px);\n}\n\nbody[data-dshst-ui]:has([data-dshst-part~=\"sidebar-collapsed\"]) .dshst-rail,\nbody[data-dshst-ui]:has([data-sidebar-drawer]) .dshst-rail {\n  display: none;\n}\n\n@media (prefers-reduced-motion: reduce) {\n  body[data-dshst-ui] .dshst-railBtn {\n    transition: none;\n  }\n}\n";
+    const CSS = "/* ---------------------------------------------------------------------------\n * sidebar-tuner 0.5.0 — rail (alpha.1)\n * Tokens only; no hashed class names; everything gated by body[data-dshst-ui]\n * so removing the attribute restores the shipped look in one frame.\n * ------------------------------------------------------------------------- */\nbody[data-dshst-ui] {\n  --dshst-btn: 36px;\n  --dshst-rail-w: calc(var(--dshst-btn) + 4px);\n  --dshst-gap: 2px;\n  --dshst-hover: rgba(127, 127, 127, 0.1);\n  --dshst-active: rgba(127, 127, 127, 0.16);\n}\n\n/* The rail only exists once the plugin is applied. */\n.dshst-rail {\n  display: none;\n}\n\nbody[data-dshst-ui] .dshst-rail[data-dshst-ready] {\n  position: fixed;\n  z-index: 25;\n  box-sizing: border-box;\n  display: flex;\n  flex-direction: column;\n  align-items: center;\n  gap: var(--dshst-gap);\n  width: var(--dshst-rail-w);\n  padding: 2px;\n  overflow-x: hidden;\n  overflow-y: auto;\n  overscroll-behavior: contain;\n  scrollbar-width: none;\n  pointer-events: auto;\n  user-select: none;\n}\n\nbody[data-dshst-ui] .dshst-rail::-webkit-scrollbar {\n  width: 0;\n  height: 0;\n}\n\nbody[data-dshst-ui] .dshst-railBtn {\n  box-sizing: border-box;\n  display: grid;\n  place-items: center;\n  flex: none;\n  width: var(--dshst-btn);\n  height: var(--dshst-btn);\n  padding: 0;\n  margin: 0;\n  border: 0;\n  border-radius: 8px;\n  background: transparent;\n  color: var(--dsw-alias-label-secondary, #7a7a7a);\n  cursor: pointer;\n  touch-action: none;\n  transition:\n    background-color 0.12s var(--ds-ease-in-out, ease),\n    color 0.12s var(--ds-ease-in-out, ease),\n    opacity 0.12s var(--ds-ease-in-out, ease);\n}\n\nbody[data-dshst-ui] .dshst-railBtn:hover {\n  background: var(--dshst-hover);\n  color: var(--dsw-alias-label-primary, #222);\n}\n\nbody[data-dshst-ui] .dshst-railBtn:active {\n  background: var(--dshst-active);\n}\n\nbody[data-dshst-ui] .dshst-railBtn.is-active {\n  background: var(--dshst-active);\n  color: var(--dsw-alias-label-primary, #222);\n}\n\nbody[data-dshst-ui] .dshst-railBtn:focus-visible {\n  outline: 2px solid var(--dsw-alias-state-business-primary, #4176e6);\n  outline-offset: -2px;\n}\n\nbody[data-dshst-ui] .dshst-railBtn svg {\n  display: block;\n}\n\nbody[data-dshst-ui] .dshst-railSep {\n  flex: none;\n  width: 20px;\n  height: 1px;\n  margin: 2px 0;\n  background: var(--dsw-alias-border-l3, rgba(127, 127, 127, 0.2));\n}\n\n/* Replace only the shipped panel list while the sidebar is expanded. The\n * brand row (with the Windows caption toggle) stays untouched, and the\n * workspace list is indented so the self-drawn rail owns its own column. */\nbody[data-dshst-ui] [data-dshst-part~=\"sidebar-root\"]:not([data-dshst-part~=\"sidebar-collapsed\"]) [data-dshst-part~=\"panel-list\"] {\n  display: none !important;\n}\n\n/* The shipped region area already starts to the right of this column (its\n * rows align with the native label indent), so no extra indent is added —\n * the tight native gap between rail and workspace list is kept as is. */\n\nbody[data-dshst-ui]:has([data-dshst-part~=\"sidebar-collapsed\"]) .dshst-rail,\nbody[data-dshst-ui]:has([data-sidebar-drawer]) .dshst-rail {\n  display: none;\n}\n\n@media (prefers-reduced-motion: reduce) {\n  body[data-dshst-ui] .dshst-railBtn {\n    transition: none;\n  }\n}\n";
 
     /* ---------------------------------------------------------------------------
      * Host bridge (minimal, alpha.1).
@@ -241,7 +241,7 @@ window.__ModuleLoader__.load({
           if (typeof id !== 'string' || id === '' || seen.has(id)) continue;
           seen.add(id);
           const label = dshstEntryLabel(entry);
-          out.push({ id, label, glyph: dshstGlyphName(id, label) });
+          out.push({ id, label, component: entry.component || null, glyph: dshstGlyphName(id, label) });
         }
         return out;
       } catch (e) {
@@ -268,7 +268,7 @@ window.__ModuleLoader__.load({
           if (!host) return;
           const r = host.getBoundingClientRect();
           if (r.width < 40 || r.height < 40) return;
-          const next = { left: Math.round(r.left + 4), top: Math.round(r.top), maxHeight: Math.round(r.height) };
+          const next = { left: Math.round(r.left), top: Math.round(r.top), maxHeight: Math.round(r.height) };
           setGeom((prev) => (prev && prev.left === next.left && prev.top === next.top && prev.maxHeight === next.maxHeight ? prev : next));
         };
         const schedule = () => { if (frame === 0) frame = window.requestAnimationFrame(measure); };
@@ -339,6 +339,16 @@ window.__ModuleLoader__.load({
     
       for (const entry of entries) {
         const selected = active !== null && active === entry.id;
+        // Default is the plugin's OWN icon (the same component the native panel
+        // row renders); never replace it on the user's behalf. The built-in glyph
+        // is only a fallback when an entry carries no component.
+        let glyph;
+        if (entry.component) {
+          try { glyph = React.createElement(entry.component, { size: 16, active: selected }); }
+          catch (e) { glyph = dshstGlyph(entry.glyph, 16); }
+        } else {
+          glyph = dshstGlyph(entry.glyph, 16);
+        }
         children.push(React.createElement(
           'button',
           {
@@ -350,7 +360,7 @@ window.__ModuleLoader__.load({
             'data-dshst-id': entry.id,
             onClick: () => select(entry.id),
           },
-          dshstGlyph(entry.glyph, 16),
+          glyph,
         ));
       }
     
