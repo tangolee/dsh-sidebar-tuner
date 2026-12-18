@@ -16,14 +16,14 @@ function SidebarTunerSettingsPage() {
   const setWidth = (name) => dshstSetState((s) => { if (DSHST_RAIL_WIDTH_KEYS.includes(name)) s.railWidth = name; return s; });
   const setIconSize = (name) => dshstSetState((s) => { if (DSHST_ICON_SIZE_KEYS.includes(name)) s.iconSize = name; return s; });
   const setStyle = (name) => dshstSetState((s) => { s.railStyle = name === 'qoder' ? 'qoder' : 'default'; return s; });
-  const resetRail = () => dshstSetState((s) => { s.order = []; s.hidden = []; s.icons = {}; return s; });
-  const customized = state.order.length > 0 || state.hidden.length > 0 || Object.keys(state.icons).length > 0;
+  const resetRail = () => dshstSetState((s) => { s.order = []; s.hidden = []; s.icons = {}; s.qoderOffset = 0; return s; });
+  const customized = state.order.length > 0 || state.hidden.length > 0 || Object.keys(state.icons).length > 0 || (typeof state.qoderOffset === 'number' && state.qoderOffset !== 0);
   const t = (zhText, enText) => (zh ? zhText : enText);
 
   return h('div', { className: 'dshst-set' },
     h('div', { className: 'dshst-setHead' },
       h('div', { className: 'dshst-setTitle' }, 'sidebar-tuner'),
-      h('div', { className: 'dshst-setSub' }, t('侧栏图标列 · 0.5.0-alpha.5', 'Sidebar icon rail · 0.5.0-alpha.5')),
+      h('div', { className: 'dshst-setSub' }, t('侧栏图标列 · 0.5.0-alpha.6', 'Sidebar icon rail · 0.5.0-alpha.6')),
     ),
     h('section', { className: 'dshst-setGroup' },
       h('div', { className: 'dshst-setGroupTitle' }, t('图标列', 'Icon rail')),
@@ -31,7 +31,7 @@ function SidebarTunerSettingsPage() {
         h('div', { className: 'dshst-setRowText' },
           h('div', { className: 'dshst-setRowLabel' }, t('样式', 'Style')),
           h('div', { className: 'dshst-setRowDesc' }, state.railStyle === 'qoder'
-            ? t('Qoder 风格（悬浮方案）：圆角玻璃胶囊 dock，内含 28px 圆形按钮；胶囊宽度由下方「图标列宽度」决定。折叠时图标列停在原位不动，只收起会话区、内容区向左扩展；右键菜单与换图标照常可用。', 'Qoder style (floating scheme): rounded glass capsule dock with 28px round buttons; width follows "Rail width" below. On collapse the rail stays exactly where it is — only the session area collapses and the content area expands. Right-click and icon picking keep working.')
+            ? t('Qoder 风格（悬浮方案）：圆角玻璃胶囊 dock，内含 28px 圆形按钮；胶囊宽度由下方「图标列宽度」决定。拖顶部握把可上下移动并记住位置（方向键可微调）。折叠时图标列停在原位不动，只收起会话区、内容区向左扩展；右键菜单与换图标照常可用。', 'Qoder style (floating scheme): rounded glass capsule dock with 28px round buttons; width follows "Rail width" below. Drag the grip at the top to move it up/down (arrow keys nudge); the position is remembered. On collapse the rail stays exactly where it is — only the session area collapses and the content area expands. Right-click and icon picking keep working.')
             : t('默认：紧凑原生风格；折叠时沿用原生折叠方案（图标列回到侧栏顶部原生折叠位置，原生紧凑外观）。两种状态都由自绘 rail 接管，右键菜单与换图标照常可用。', 'Default: compact native look; collapsing follows the native collapse scheme (rail docks to the native top position in compact look). Both states are self-drawn, so right-click and icon picking keep working.')),
         ),
         h('div', { className: 'dshst-seg', role: 'radiogroup', 'aria-label': t('图标列样式', 'Rail style') },

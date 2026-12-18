@@ -224,11 +224,15 @@ function SidebarRail(props) {
   const [picker, setPicker] = React.useState(null);
   const [dragId, setDragId] = React.useState(null);
   const [previewOrder, setPreviewOrder] = React.useState(null);
+  const [moveOffset, setMoveOffset] = React.useState(null);
   const tip = useRailTip();
   const dragRef = React.useRef(null);
   const ghostRef = React.useRef(null);
   const suppressClickRef = React.useRef(false);
   const itemRefs = React.useRef(new Map());
+  const navRef = React.useRef(null);
+  const moveRef = React.useRef(null);
+  const moveOffsetRef = React.useRef(0);
 
   React.useEffect(() => dshstSubscribeState(setStore), []);
 
@@ -342,7 +346,7 @@ function SidebarRail(props) {
       return s;
     });
   };
-  const resetState = () => { dshstSetState((s) => { s.order = []; s.hidden = []; s.icons = {}; return s; }); };
+  const resetState = () => { dshstSetState((s) => { s.order = []; s.hidden = []; s.icons = {}; s.qoderOffset = 0; return s; }); };
   const pickIcon = (id, key) => {
     dshstSetState((s) => {
       if (key === 'native') delete s.icons[id];
@@ -419,6 +423,63 @@ function SidebarRail(props) {
     }
   }, [dragId]);
 
+  /* ------------------- Qoder rail vertical drag (alpha.6) ---------------- */
+  // The grip is only rendered in Qoder style. Dragging it changes the rail's
+  // vertical anchor continuously (local preview), clamped below the titlebar
+  // and above the bottom edge; pointerup persists qoderOffset, pointercancel
+  // restores the previous value. Arrow keys nudge by 8px.
+  const gripBounds = (railHeight) => {
+    const tb = parseFloat(window.getComputedStyle(document.documentElement).getPropertyValue('--dsh-windows-titlebar-height')) || 0;
+    const minTop = Math.round((tb > 0 ? tb : 0) + 8);
+    const maxTop = Math.max(minTop, window.innerHeight - railHeight - 8);
+    return { minTop, maxTop };
+  };
+  const onGripDown = (event) => {
+    if (event.button !== 0) return;
+    const nav = navRef.current;
+    if (!nav) return;
+    event.preventDefault();
+    event.stopPropagation();
+    tip.hide();
+    const rect = nav.getBoundingClientRect();
+    const bounds = gripBounds(rect.height);
+    const current = moveOffset !== null ? moveOffset : (typeof store.qoderOffset === 'number' ? store.qoderOffset : 0);
+    moveOffsetRef.current = current;
+    moveRef.current = { pointerId: event.pointerId, startY: event.clientY, startTop: rect.top, minTop: bounds.minTop, maxTop: bounds.maxTop, startOffset: current, node: event.currentTarget };
+    try { event.currentTarget.setPointerCapture(event.pointerId); } catch (e) { /* ok */ }
+  };
+  const onGripMove = (event) => {
+    const d = moveRef.current;
+    if (!d || event.pointerId !== d.pointerId) return;
+    const top = Math.min(d.maxTop, Math.max(d.minTop, d.startTop + (event.clientY - d.startY)));
+    const next = Math.round(d.startOffset + (top - d.startTop));
+    if (next !== moveOffsetRef.current) { moveOffsetRef.current = next; setMoveOffset(next); }
+  };
+  const onGripEnd = (event, commit) => {
+    const d = moveRef.current;
+    if (!d || (event && event.pointerId !== undefined && event.pointerId !== d.pointerId)) return;
+    moveRef.current = null;
+    try { d.node.releasePointerCapture && d.node.releasePointerCapture(d.pointerId); } catch (e) { /* ok */ }
+    if (commit) {
+      const value = moveOffsetRef.current;
+      dshstSetState((s) => { s.qoderOffset = value; return s; });
+    }
+    setMoveOffset(null);
+  };
+  const onGripKey = (event) => {
+    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+    event.preventDefault();
+    const nav = navRef.current;
+    if (!nav) return;
+    const rect = nav.getBoundingClientRect();
+    const bounds = gripBounds(rect.height);
+    const current = typeof store.qoderOffset === 'number' ? store.qoderOffset : 0;
+    const top = Math.min(bounds.maxTop, Math.max(bounds.minTop, rect.top + (event.key === 'ArrowDown' ? 8 : -8)));
+    const next = Math.round(current + (top - rect.top));
+    if (next !== current) dshstSetState((s) => { s.qoderOffset = next; return s; });
+    tip.hide();
+  };
+
   const zh = dshstIsZh();
   const homeLabel = zh ? '对话' : 'Chat';
   const navLabel = zh ? '侧栏导航' : 'Sidebar navigation';
@@ -438,7 +499,9 @@ function SidebarRail(props) {
   const railWidthPx = nativeCollapsed ? 40 : (DSHST_RAIL_WIDTHS[store.railWidth] || DSHST_RAIL_WIDTHS.comfortable);
   const iconPx = DSHST_ICON_SIZES[store.iconSize] || DSHST_ICON_SIZES.medium;
   const railLeftPx = geom === null ? 0 : nativeCollapsed ? 8 : geom.left;
-  const railTopPx = geom === null ? 0 : nativeCollapsed ? (collapsedBox ? collapsedBox.top : geom.top) : geom.top;
+  const savedOffset = typeof store.qoderOffset === 'number' && Number.isFinite(store.qoderOffset) ? store.qoderOffset : 0;
+  const liveOffset = moveOffset !== null ? moveOffset : savedOffset;
+  const railTopPx = geom === null ? 0 : nativeCollapsed ? (collapsedBox ? collapsedBox.top : geom.top) : geom.top + (qoderStyle ? liveOffset : 0);
   const railMaxHeightPx = geom === null ? undefined : nativeCollapsed && collapsedBox ? collapsedBox.maxHeight : geom.maxHeight;
   const tipBind = (label) => ({
     onPointerEnter: (event) => { if (event.pointerType === 'touch' || dragRef.current !== null) return; tip.show(event.currentTarget, label); },
@@ -448,13 +511,23 @@ function SidebarRail(props) {
     onBlur: () => tip.hide(),
   });
 
-  const children = [
+  const children = [];
+  if (qoderStyle) {
+    const gripLabel = zh ? '上下拖动调整图标列位置（方向键微调）' : 'Drag up/down to move the rail (arrow keys nudge)';
+    children.push(h('div', Object.assign({
+      key: 'grip', className: 'dshst-railGrip', role: 'button', tabIndex: 0, 'aria-label': gripLabel, title: gripLabel,
+      onPointerDown: onGripDown, onPointerMove: onGripMove,
+      onPointerUp: (event) => onGripEnd(event, true), onPointerCancel: (event) => onGripEnd(event, false),
+      onKeyDown: onGripKey,
+    }, tipBind(gripLabel)), dshstGlyph('ellipsis', 12)));
+  }
+  children.push(
     h('button', Object.assign({
       key: 'home', type: 'button', className: 'dshst-railBtn dshst-home', 'aria-label': homeLabel, 'data-dshst-id': 'home',
       onClick: () => { tip.hide(); select(null); },
     }, tipBind(homeLabel)), dshstGlyph('home', iconPx)),
     h('div', { key: 'sep', className: 'dshst-railSep', 'aria-hidden': 'true' }),
-  ];
+  );
 
   for (const entry of visible) {
     const selected = active !== null && active === entry.id;
@@ -484,6 +557,7 @@ function SidebarRail(props) {
   }, tipBind(gearLabel)), dshstGlyph('settings', iconPx)));
 
   const railNode = h('nav', {
+    ref: navRef,
     className: 'dshst-rail'
       + (qoderStyle ? ' dshst-rail--qoder' : '')
       + (nativeCollapsed ? ' dshst-rail--collapsed-native' : '')
@@ -536,7 +610,7 @@ function SidebarRail(props) {
     }
     rows.push(h('div', { key: 'sepB', className: 'dshst-menuSep' }));
     rows.push(h('button', { key: 'reset', type: 'button', role: 'menuitem', className: 'dshst-menuAction', onClick: () => { resetState(); setMenu(null); } },
-      dshstGlyph('refresh', 16), h('span', null, zh ? '恢复默认（顺序 / 显隐 / 图标）' : 'Reset to defaults')));
+      dshstGlyph('refresh', 16), h('span', null, zh ? '恢复默认（顺序 / 显隐 / 图标 / Qoder 位置）' : 'Reset to defaults (order / visibility / icons / Qoder position)')));
     menuNode = ReactDOM.createPortal(
       h(React.Fragment, null,
         h('div', { className: 'dshst-scrim', onPointerDown: () => setMenu(null), onContextMenu: (event) => { event.preventDefault(); setMenu(null); } }),

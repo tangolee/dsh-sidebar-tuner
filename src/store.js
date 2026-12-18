@@ -2,7 +2,7 @@
  * Local preference store for the rail (alpha.3).
  * One namespaced localStorage record; invalid/unknown data falls back safely.
  *   { version:1, railWidth:'compact'|'comfortable'|'wide', iconSize:'small'|'medium'|'large',
- *     railStyle:'default'|'qoder',
+ *     railStyle:'default'|'qoder', qoderOffset:number(px, 0 = default anchor),
  *     order:[id...], hidden:[id...], icons:{id:key} }
  * Legacy alpha.3 records carrying `buttonSize` are migrated on read.
  * `icons[id] === 'native'` or absent → the entry's own native component.
@@ -17,7 +17,7 @@ let dshstStateCache = null;
 const dshstStateListeners = new Set();
 
 function dshstDefaultState() {
-  return { version: DSHST_STATE_VERSION, railWidth: 'comfortable', iconSize: 'medium', railStyle: 'default', order: [], hidden: [], icons: {} };
+  return { version: DSHST_STATE_VERSION, railWidth: 'comfortable', iconSize: 'medium', railStyle: 'default', qoderOffset: 0, order: [], hidden: [], icons: {} };
 }
 
 function dshstSanitizeState(raw) {
@@ -33,6 +33,7 @@ function dshstSanitizeState(raw) {
   }
   if (DSHST_ICON_SIZE_KEYS.includes(raw.iconSize)) base.iconSize = raw.iconSize;
   if (raw.railStyle === 'qoder') base.railStyle = 'qoder';
+  if (typeof raw.qoderOffset === 'number' && Number.isFinite(raw.qoderOffset)) base.qoderOffset = Math.round(Math.max(-4000, Math.min(4000, raw.qoderOffset)));
   if (Array.isArray(raw.order)) base.order = raw.order.filter((x) => typeof x === 'string');
   if (Array.isArray(raw.hidden)) base.hidden = raw.hidden.filter((x) => typeof x === 'string');
   if (raw.icons && typeof raw.icons === 'object') {
@@ -63,6 +64,7 @@ function dshstSetState(mutator) {
     railWidth: prev.railWidth,
     iconSize: prev.iconSize,
     railStyle: prev.railStyle,
+    qoderOffset: prev.qoderOffset,
     order: prev.order.slice(),
     hidden: prev.hidden.slice(),
     icons: Object.assign({}, prev.icons),
