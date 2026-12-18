@@ -93,20 +93,46 @@
 
 ## 安装与更新
 
-### 从 DSH 插件管理页安装（推荐）
+DSH 插件管理页 → 添加插件 →「包名或地址」支持填写 **npm 包名、GitHub 仓库地址、`.tgz` 直链或本地目录路径**。下面任选其一即可；安装后按提示重载/重启 DSH。
 
-在 DSH 插件管理页按包名安装正式版：
+### 方式一：GitHub Release 压缩包直链（当前立即可用，推荐）
+
+把 v0.5.0 附件的直链粘贴到插件管理页：
+
+```text
+https://github.com/tangolee/dsh-sidebar-tuner/releases/download/v0.5.0/dsh-sidebar-tuner-0.5.0.tgz
+```
+
+- 锁定 `0.5.0` 正式版，不随 `main` 变化；GitHub 地址和 `.tgz` 直链不经过 npm 安装源，需要本机能直接访问 GitHub 或已配置代理。
+- 发布页：<https://github.com/tangolee/dsh-sidebar-tuner/releases/tag/v0.5.0>；附件也可手动下载留档。
+
+### 方式二：本地目录 / 离线安装
+
+下载 `dsh-sidebar-tuner-0.5.0.tgz` 并解压（npm 压缩包解压后得到 `package` 目录），在插件管理页填写该目录的绝对路径，例如：
+
+```text
+D:\plugins\sidebar-tuner\package
+```
+
+适合离线/内网环境或需要固定版本号的场景。路径以你实际解压位置为准。
+
+### 方式三：GitHub 仓库地址
+
+```text
+https://github.com/tangolee/dsh-sidebar-tuner
+```
+
+从仓库安装，跟随默认分支 `main` 的最新提交；更新时需要重新安装目标提交/版本。同样要求本机能访问 GitHub 或配置代理。
+
+### 方式四：npm 包名
+
+在 npm 上已发布 `0.5.0` 后，可在插件管理页按包名安装正式版：
 
 ```text
 dsh-sidebar-tuner@0.5.0
 ```
 
-安装后按提示重载/重启 DSH。后续发布更高的正式版本（如 `0.5.1`）时，原生插件管理页会从配置的 npm 安装源读取版本信息并显示可更新版本；在详情页更新即可。
-
-### 从 GitHub Release 获取
-
-- 发布页：<https://github.com/tangolee/dsh-sidebar-tuner/releases/tag/v0.5.0>
-- 发布附件提供 `dsh-sidebar-tuner-0.5.0.tgz`，可用于离线安装/留档；更新说明见 [CHANGELOG.md](CHANGELOG.md)。
+后续发布更高的正式版本（如 `0.5.1`）时，原生插件管理页会从配置的 npm 安装源读取版本信息并显示可更新版本；在详情页更新即可。若管理页暂时搜不到 `0.5.0`，请使用方式一/二（GitHub Release 或本地目录）。
 
 > 预发布版本（如 `0.5.0-alpha.10`）在原生版本列表中默认归入「显示预发布版本」，正式版 `0.5.0` 不需要勾选。
 
