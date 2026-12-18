@@ -53,6 +53,14 @@ function dshstApply(ctx) {
   ctx.slots.inject('settings.section.icon', () =>
     ctx.slots.register({ name: 'settings.section.icon', id: 'sidebar-tuner' }, SidebarTunerSectionIcon));
 
+  // Leading glyph for the workspace context-menu contribution (same palette
+  // glyph as the rail's "更改图标…" action), drawn from our bundled library.
+  try {
+    ctx.slots.inject('contextMenu.icon', () =>
+      ctx.slots.register({ name: 'contextMenu.icon', key: 'sidebar-tuner.workspaceIcon' },
+        function SidebarTunerWorkspaceMenuIcon(props) { return dshstGlyph('palette', (props && props.size) || 16); }));
+  } catch (e) { /* host without contextMenu.icon: item still works without glyph */ }
+
   // Native workspace context menu (right-click a workspace row / its folder
   // icon, or the row's ellipsis): add "change folder icon" before the
   // destructive entries. The picker itself lives in SidebarRail's overlay.
@@ -63,6 +71,7 @@ function dshstApply(ctx) {
         resolve: (target) => [{
           id: 'changeFolderIcon',
           label: dshstIsZh() ? '更改文件夹图标…' : 'Change folder icon…',
+          icon: { key: 'sidebar-tuner.workspaceIcon' },
           run: () => { dshstRequestWorkspacePicker(target); },
         }],
       }));
