@@ -81,22 +81,6 @@ body[data-dshst-ui] .dshst-railBtn.is-active:hover {
   color: var(--dshst-accent);
 }
 
-/* 0.5.3-alpha.1 — per-icon colours chosen from the rail's right-click swatch
- * card. --dshst-rail-color is written inline only when a custom hex exists;
- * automatic icons keep the shipped theme rules above. */
-body[data-dshst-ui] .dshst-railBtn[data-dshst-color],
-body[data-dshst-ui] .dshst-railBtn[data-dshst-color]:hover {
-  color: var(--dshst-rail-color);
-}
-body[data-dshst-ui] .dshst-railBtn[data-dshst-color].is-active,
-body[data-dshst-ui] .dshst-railBtn[data-dshst-color].is-active:hover {
-  color: var(--dshst-rail-color);
-  background: color-mix(in srgb, var(--dshst-rail-color) 14%, transparent);
-}
-body[data-dshst-ui] .dshst-railBtn[data-dshst-color].is-active:hover {
-  background: color-mix(in srgb, var(--dshst-rail-color) 18%, transparent);
-}
-
 body[data-dshst-ui] .dshst-railBtn:focus-visible {
   outline: 2px solid var(--dsw-alias-state-business-primary, #4176e6);
   outline-offset: -2px;
@@ -560,6 +544,25 @@ body[data-dshst-ui] .dshst-rail--collapsed-native .dshst-railBtn.is-active,
 body[data-dshst-ui] .dshst-rail--collapsed-native .dshst-railBtn.is-active:hover {
   background: color-mix(in srgb, var(--dshst-accent) 14%, transparent);
   color: var(--dshst-accent);
+}
+
+/* 0.5.3-alpha.1 — per-icon colours chosen from the rail's right-click swatch
+ * card. These rules follow the base, floating (qoder) and collapsed-native
+ * variants on purpose: those later theme rules share the same specificity and
+ * used to win over custom ink. --dshst-rail-color is written inline only when
+ * a custom hex exists; automatic icons keep the shipped theme rules. */
+body[data-dshst-ui] .dshst-railBtn[data-dshst-color],
+body[data-dshst-ui] .dshst-railBtn[data-dshst-color]:hover,
+body[data-dshst-ui] .dshst-railBtn[data-dshst-color]:active {
+  color: var(--dshst-rail-color);
+}
+body[data-dshst-ui] .dshst-railBtn[data-dshst-color].is-active,
+body[data-dshst-ui] .dshst-railBtn[data-dshst-color].is-active:hover {
+  color: var(--dshst-rail-color);
+  background: color-mix(in srgb, var(--dshst-rail-color) 14%, transparent);
+}
+body[data-dshst-ui] .dshst-railBtn[data-dshst-color].is-active:hover {
+  background: color-mix(in srgb, var(--dshst-rail-color) 18%, transparent);
 }
 
 /* alpha.6 — Qoder rail vertical move grip. Only rendered in Qoder style. */
