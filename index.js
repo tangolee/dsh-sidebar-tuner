@@ -1,5 +1,5 @@
 /**
- * Host half of sidebar-tuner 0.5.x (alpha.2).
+ * Host half of sidebar-tuner 0.5.x.
  *
  * Production: the plugin is a pure DSH client plugin; every rule, component
  * and preference lives in ./client.js. This entry keeps the bundle a valid
@@ -9,6 +9,9 @@
  * file, the host exposes a read-only revision endpoint for the plugin's own
  * dev-only client poller. No `.dev-hot` → no route is registered, no services
  * are touched. No third-party refresh plugin is required.
+ *
+ * Both optional routes omit `auth`, so DSH's default required route admission
+ * and signed-in Peer checks apply instead of anonymous access.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -32,7 +35,6 @@ export function apply(ctx) {
         scope.effect(() => webServer.register({
           kind: 'exact',
           path: '/sidebar-tuner-legacy/config',
-          auth: 'anonymous',
           handler: async (_request, response) => {
             const picked = {};
             try {
@@ -61,7 +63,6 @@ export function apply(ctx) {
         scope.effect(() => webServer.register({
           kind: 'exact',
           path: '/sidebar-tuner-dev/revision',
-          auth: 'anonymous',
           handler: async (_request, response) => {
             let rev = '';
             try { rev = fs.readFileSync(REV_FILE, 'utf8').trim(); } catch { /* no build yet */ }

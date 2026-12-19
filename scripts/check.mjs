@@ -18,13 +18,13 @@ const check = (name, ok, detail) => {
 };
 
 console.log('== 0.5.x 客户端插件检查 ==');
-check('版本号为 0.5.3-alpha.3（本地预览版）', /^0\.5\.3-alpha\.3$/.test(pkg.version), pkg.version);
+check('版本号为 0.5.3（正式版）', /^0\.5\.3$/.test(pkg.version), pkg.version);
 check('package.json 声明 client 入口', pkg.dsh && pkg.dsh.client && pkg.dsh.client.platform === 'web');
 check('exports 暴露 ./client', pkg.exports && pkg.exports['./client'] === './client.js');
 check('exports 暴露 .', pkg.exports && pkg.exports['.'] === './index.js');
-check('宿主 index.js 无业务写入：仅存在旧 override.json 时开只读 legacy 配置路由、仅 .dev-hot 时开只读 revision 路由', (() => {
+check('宿主 index.js 无业务写入且两条可选只读路由沿用 DSH 默认鉴权（不显式设置 auth/匿名）：仅存在旧 override.json 时开 legacy、仅 .dev-hot 时开 revision', (() => {
   const host = fs.readFileSync(path.join(root, 'index.js'), 'utf8');
-  return host.includes('if (fs.existsSync(OVERRIDE_FILE))') && host.includes('/sidebar-tuner-legacy/config') && host.includes('if (fs.existsSync(DEV_FLAG))') && host.includes('/sidebar-tuner-dev/revision') && !host.includes('webserver/index-inject') && !/writeFileSync|appendFileSync/.test(host);
+  return host.includes('if (fs.existsSync(OVERRIDE_FILE))') && host.includes('/sidebar-tuner-legacy/config') && host.includes('if (fs.existsSync(DEV_FLAG))') && host.includes('/sidebar-tuner-dev/revision') && !host.includes('auth:') && !host.includes("'anonymous'") && !host.includes('webserver/index-inject') && !/writeFileSync|appendFileSync/.test(host);
   })(), '无 index-inject');
 check('cordis.patch.yml 只有一行 insert', (() => {
   const patch = fs.readFileSync(path.join(root, 'cordis.patch.yml'), 'utf8');
