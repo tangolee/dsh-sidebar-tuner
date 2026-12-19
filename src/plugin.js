@@ -2,7 +2,7 @@
  * Plugin body (alpha.4). Concatenated last by build.mjs; runs inside the
  * module factory where `React`, `ReactDOM` and `CSS` are already in scope.
  * ------------------------------------------------------------------------- */
-const DSHST_VERSION = '0.5.3-alpha.0';
+const DSHST_VERSION = '0.5.3-alpha.1';
 
 function dshstLog() {
   try {
@@ -102,17 +102,20 @@ function dshstApply(ctx) {
   ctx.slots.inject('settings.section.icon', () =>
     ctx.slots.register({ name: 'settings.section.icon', id: 'sidebar-tuner' }, SidebarTunerSectionIcon));
 
-  // Leading glyph for the workspace context-menu contribution (same palette
-  // glyph as the rail's "更改图标…" action), drawn from our bundled library.
+  // Leading glyphs for the workspace context-menu contributions, drawn from
+  // the bundled Lucide library: palette for icon, swatch book for colour.
   try {
-    ctx.slots.inject('contextMenu.icon', () =>
+    ctx.slots.inject('contextMenu.icon', () => {
       ctx.slots.register({ name: 'contextMenu.icon', key: 'sidebar-tuner.workspaceIcon' },
-        function SidebarTunerWorkspaceMenuIcon(props) { return dshstGlyph('palette', (props && props.size) || 16); }));
+        function SidebarTunerWorkspaceMenuIcon(props) { return dshstGlyph('palette', (props && props.size) || 16); });
+      ctx.slots.register({ name: 'contextMenu.icon', key: 'sidebar-tuner.workspaceColor' },
+        function SidebarTunerWorkspaceColorIcon(props) { return dshstGlyph('swatchBook', (props && props.size) || 16); });
+    });
   } catch (e) { /* host without contextMenu.icon: item still works without glyph */ }
 
   // Native workspace context menu (right-click a workspace row / its folder
   // icon, or the row's ellipsis): add "change folder icon" before the
-  // destructive entries. The picker itself lives in SidebarRail's overlay.
+  // destructive entries. Color opens the shared swatch card in SidebarRail.
   // contextMenus is an optional later-stage service: register from a child
   // inject as soon as its provider is ready.
   try {
@@ -132,6 +135,14 @@ function dshstApply(ctx) {
               run: () => {
                 try { if (dshstGetState().enabled === false) return; } catch (e) { /* default on */ }
                 dshstRequestWorkspacePicker(target);
+              },
+            }, {
+              id: 'changeFolderColor',
+              label: dshstT('ui', 'workspace.color'),
+              icon: { key: 'sidebar-tuner.workspaceColor' },
+              run: () => {
+                try { if (dshstGetState().enabled === false) return; } catch (e) { /* default on */ }
+                dshstRequestWorkspaceColorPicker(target);
               },
             }];
           },

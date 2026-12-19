@@ -9,33 +9,61 @@ const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const source = fs.readFileSync(path.join(root, 'src', 'rail.js'), 'utf8');
 
 function makeSandbox(initial) {
-  const state = { enabled: true, workspaceIcons: {}, ...initial };
+  const state = { enabled: true, workspaceIcons: {}, workspaceColors: {}, railColors: {}, ...initial };
   const frames = [];
   let nextFrame = 1;
   let listener = null;
-  const mkSpan = (className) => ({
-    tagName: 'SPAN', className, children: [], _attrs: {},
-    getAttribute(name) { return Object.prototype.hasOwnProperty.call(this._attrs, name) ? this._attrs[name] : null; },
-    setAttribute(name, value) { this._attrs[name] = String(value); },
-    hasAttribute(name) { return Object.prototype.hasOwnProperty.call(this._attrs, name); },
-    removeAttribute(name) { delete this._attrs[name]; },
-    querySelector() { return null; }, append() {},
-  });
-  const row = (key, withFolder = true) => {
-    const children = withFolder ? [mkSpan('hashed_folder_slot')] : [];
+  const mkStyle = () => {
+    const values = new Map();
     return {
-      tagName: 'DIV', children, _attrs: { 'data-row-key': key },
+      setProperty(name, value) { values.set(name, String(value)); },
+      removeProperty(name) { values.delete(name); },
+      getPropertyValue(name) { return values.get(name) || ''; },
+    };
+  };
+  const mkEl = (tagName, className, key, withAttrs = true) => {
+    const el = {
+      tagName, className, children: [], parentElement: null, style: mkStyle(), _attrs: key === undefined ? {} : { 'data-row-key': key },
       getAttribute(name) { return Object.prototype.hasOwnProperty.call(this._attrs, name) ? this._attrs[name] : null; },
       setAttribute(name, value) { this._attrs[name] = String(value); },
       hasAttribute(name) { return Object.prototype.hasOwnProperty.call(this._attrs, name); },
       removeAttribute(name) { delete this._attrs[name]; },
+      querySelector() { return null; }, append(child) { child.parentElement = this; this.children.push(child); },
     };
+    return withAttrs ? el : el;
   };
-  const rows = Array.from({ length: 8 }, (_, i) => row(`workspace:w${i + 1}`, i !== 3));
+  const groups = [];
+  const rows = [];
+  const sessions = [];
+  for (let i = 0; i < 8; i++) {
+    const children = i === 3 ? [] : [mkEl('SPAN', 'hashed_folder_slot')];
+    const workspace = mkEl('DIV', '', `workspace:w${i + 1}`);
+    workspace.children = children;
+    for (const child of children) child.parentElement = workspace;
+    const group = { tagName: 'DIV', className: 'hashed_groupSection', children: [], parentElement: null };
+    const workspaceWrapper = mkEl('SPAN', 'hashed_hoverCardRoot');
+    workspaceWrapper.parentElement = group;
+    workspaceWrapper.children = [workspace];
+    workspace.parentElement = workspaceWrapper;
+    group.children.push(workspaceWrapper);
+    const ownSessions = ['a', 'b'].map((suffix) => {
+      const session = mkEl('DIV', '', `session:s${i + 1}${suffix}`);
+      const wrapper = mkEl('SPAN', 'hashed_hoverCardRoot');
+      wrapper.parentElement = group;
+      wrapper.children = [session];
+      session.parentElement = wrapper;
+      group.children.push(wrapper);
+      return session;
+    });
+    groups.push(group);
+    rows.push(workspace);
+    sessions.push(ownSessions);
+  }
+  const allRows = rows.concat(...sessions);
   const document = {
     querySelectorAll(sel) {
       if (sel === '[data-row-key^="workspace:"]') return rows;
-      if (sel === '[data-dshst-rainbow-index]') return rows.filter((r) => r.hasAttribute('data-dshst-rainbow-index'));
+      if (sel === '[data-dshst-rainbow-index]') return allRows.filter((r) => r.hasAttribute('data-dshst-rainbow-index'));
       if (sel === '[data-dshst-ws-icon]') return [];
       return [];
     },
@@ -50,52 +78,114 @@ function makeSandbox(initial) {
     DSHST_RAINBOW_MODES: Object.freeze(['off', 'icons', 'labels', 'surfaces']),
     DSHST_RAINBOW_TONES: 6,
     DSHST_LIBRARY: Object.freeze({ star: {} }),
+    dshstNormalizeColor(value) {
+      if (typeof value !== 'string') return null;
+      const color = value.trim().toLowerCase();
+      return /^#[0-9a-f]{6}$/.test(color) ? color : null;
+    },
     dshstGetState: () => state,
     dshstSubscribeState(fn) { listener = fn; return () => { listener = null; }; },
     dshstWatchSidebar() { return () => {}; },
     dshstGlyphMarkup() { return '<svg></svg>'; },
   };
   vm.createContext(sandbox);
-  vm.runInContext(source + '\n;this.__api = { dshstInstallWorkspaceIcons };', sandbox);
+  vm.runInContext(source + '\n;this.__api = { dshstInstallWorkspaceIcons, dshstRailColorProps };', sandbox);
   const attr = (i) => rows[i].getAttribute('data-dshst-rainbow-index');
   return {
     api: sandbox.__api,
-    rows, attr,
+    rows, sessions, attr,
+    sessionAttr(i, j = 0) { return sessions[i][j].getAttribute('data-dshst-rainbow-index'); },
+    toneColor(node) { return node.style.getPropertyValue('--dshst-rainbow'); },
     change(patch) { Object.assign(state, patch); listener && listener(state); },
     pump() { while (frames.length) frames.shift().fn(); },
   };
 }
 
-test('rainbow row tags: workspace order cycles six tones, missing folder slots still advance the cycle', () => {
+test('rainbow row tags: workspace order cycles six tones; each group shares its tone with active/other sessions; missing folder slots still advance', () => {
   const h = makeSandbox({ rainbowFolders: 'surfaces' });
   const stop = h.api.dshstInstallWorkspaceIcons();
   assert.deepEqual(Array.from({ length: 8 }, (_, i) => h.attr(i)), ['0', '1', '2', '3', '4', '5', '0', '1']);
+  for (let i = 0; i < 8; i++) {
+    assert.equal(h.sessionAttr(i, 0), h.attr(i), `session a of workspace ${i + 1}`);
+    assert.equal(h.sessionAttr(i, 1), h.attr(i), `session b of workspace ${i + 1}`);
+  }
   stop();
-  assert.deepEqual(Array.from({ length: 8 }, (_, i) => h.attr(i)), [null, null, null, null, null, null, null, null]);
+  assert.equal(h.rows.every((r) => !r.hasAttribute('data-dshst-rainbow-index')), true);
+  assert.equal(h.sessions.flat().every((r) => !r.hasAttribute('data-dshst-rainbow-index')), true);
 });
 
-test('rainbow row tags: live mode changes keep tones, default off/master off/bad modes remove them, re-enable restores', () => {
+test('rainbow row tags: live mode changes keep tones; off/master off/bad modes clear workspaces and sessions; re-enable restores', () => {
   const h = makeSandbox({ rainbowFolders: 'off' });
   const stop = h.api.dshstInstallWorkspaceIcons();
-  assert.deepEqual(Array.from({ length: 8 }, (_, i) => h.attr(i)), [null, null, null, null, null, null, null, null]);
+  const cleared = () => h.rows.every((r) => !r.hasAttribute('data-dshst-rainbow-index')) && h.sessions.flat().every((r) => !r.hasAttribute('data-dshst-rainbow-index'));
+  assert.equal(cleared(), true);
 
   h.change({ rainbowFolders: 'icons' });
   h.pump();
   assert.deepEqual(Array.from({ length: 8 }, (_, i) => h.attr(i)), ['0', '1', '2', '3', '4', '5', '0', '1']);
+  assert.equal(h.sessionAttr(0), '0');
   h.change({ rainbowFolders: 'labels' });
   h.pump();
-  assert.equal(h.attr(0), '0');
   assert.equal(h.attr(5), '5');
+  assert.equal(h.sessionAttr(6, 1), '0');
 
   h.change({ enabled: false });
   h.pump();
-  assert.equal(h.rows.every((r) => !r.hasAttribute('data-dshst-rainbow-index')), true);
+  assert.equal(cleared(), true);
   h.change({ enabled: true, rainbowFolders: 'surfaces' });
   h.pump();
   assert.equal(h.attr(6), '0');
+  assert.equal(h.sessionAttr(6), '0');
 
   h.change({ rainbowFolders: 'unknown' });
   h.pump();
-  assert.equal(h.rows.every((r) => !r.hasAttribute('data-dshst-rainbow-index')), true);
+  assert.equal(cleared(), true);
   stop();
+});
+
+test('custom workspace colours: override only that workspace and its sessions; automatic neighbours keep CSS tone; reset/off clears inline var', () => {
+  const h = makeSandbox({ rainbowFolders: 'off', workspaceColors: { w2: '#123456', w7: '#aBcDeF' } });
+  const stop = h.api.dshstInstallWorkspaceIcons();
+  assert.equal(h.toneColor(h.rows[1]), '', 'custom colors stay hidden while the feature is off');
+  h.change({ rainbowFolders: 'icons' });
+  h.pump();
+  assert.equal(h.attr(1), '1');
+  assert.equal(h.attr(6), '0');
+  assert.equal(h.toneColor(h.rows[1]), '#123456');
+  assert.equal(h.rows[1].hasAttribute('data-dshst-rainbow-custom'), true);
+  assert.equal(h.toneColor(h.sessions[1][0]), '#123456');
+  assert.equal(h.toneColor(h.sessions[1][1]), '#123456');
+  assert.equal(h.sessions[1][1].hasAttribute('data-dshst-rainbow-custom'), true);
+  assert.equal(h.toneColor(h.rows[6]), '#abcdef');
+  assert.equal(h.toneColor(h.sessions[6][0]), '#abcdef');
+  assert.equal(h.toneColor(h.rows[0]), '', 'neighbour without override falls back to its palette tone');
+  assert.equal(h.rows[0].hasAttribute('data-dshst-rainbow-custom'), false);
+
+  h.change({ workspaceColors: { w2: '#00AA55' } });
+  h.pump();
+  assert.equal(h.toneColor(h.rows[1]), '#00aa55');
+  assert.equal(h.toneColor(h.sessions[1][0]), '#00aa55');
+  assert.equal(h.toneColor(h.rows[6]), '', 'removed override returns to automatic palette');
+  assert.equal(h.rows[6].hasAttribute('data-dshst-rainbow-custom'), false);
+
+  h.change({ workspaceColors: { w1: '#112233' }, rainbowFolders: 'surfaces' });
+  h.pump();
+  assert.equal(h.toneColor(h.rows[0]), '#112233');
+  assert.equal(h.toneColor(h.sessions[0][1]), '#112233');
+  assert.equal(h.toneColor(h.rows[1]), '');
+
+  h.change({ enabled: false });
+  h.pump();
+  assert.equal(h.rows.concat(h.sessions.flat()).every((r) => !r.hasAttribute('data-dshst-rainbow-index') && !r.hasAttribute('data-dshst-rainbow-custom') && r.style.getPropertyValue('--dshst-rainbow') === ''), true);
+  stop();
+});
+
+test('rail colour props: only normalised custom hex adds the marker and inline variable; absent/invalid returns empty', () => {
+  const h = makeSandbox({});
+  const api = h.api;
+  const plain = (value) => JSON.parse(JSON.stringify(value));
+  assert.deepEqual(plain(api.dshstRailColorProps(undefined, 'home')), {});
+  assert.deepEqual(plain(api.dshstRailColorProps({ home: '#A1B2C3', tool: 'red' }, 'home')), { 'data-dshst-color': '', style: { '--dshst-rail-color': '#a1b2c3' } });
+  assert.deepEqual(plain(api.dshstRailColorProps({ tool: 'red' }, 'tool')), {});
+  assert.deepEqual(plain(api.dshstRailColorProps({}, 'missing')), {});
 });

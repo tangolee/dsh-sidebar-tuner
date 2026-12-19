@@ -69,11 +69,13 @@ test('ui catalog: rail, menus, picker, workspace menu and legacy alert cover all
   assert.deepEqual(Object.keys(uiMessages).sort(), LOCALES.slice().sort());
   const englishKeys = Object.keys(uiMessages.en).sort();
   assert.deepEqual(englishKeys, [
+    'color.apply', 'color.auto.rail', 'color.auto.workspace', 'color.custom', 'color.hex',
+    'color.note.rail', 'color.note.workspace', 'color.palette', 'color.title',
     'fold', 'footer.collapse', 'footer.expand', 'grip', 'home', 'legacy.alert',
-    'menu.change', 'menu.hide', 'menu.reset', 'menu.show', 'menu.title', 'nav',
+    'menu.change', 'menu.color', 'menu.hide', 'menu.reset', 'menu.show', 'menu.title', 'nav',
     'picker.close', 'picker.library', 'picker.native', 'picker.note', 'picker.restore',
     'picker.search', 'picker.title', 'picker.useNative', 'settings', 'unfold',
-    'workspace.change', 'workspace.native', 'workspace.note',
+    'workspace.change', 'workspace.color', 'workspace.native', 'workspace.note',
   ]);
   for (const locale of LOCALES) {
     const missing = englishKeys.filter((key) => typeof uiMessages[locale][key] !== 'string' || uiMessages[locale][key] === '');
@@ -99,6 +101,22 @@ test('ui catalog: placeholders match English and rail copy follows locale', () =
   assert.equal(api.t('ui', 'workspace.change'), 'Сменить значок папки…');
   sandbox.__setLocale('pt-BR');
   assert.equal(api.t('ui', 'fold'), 'Recolher a barra de ícones');
+});
+
+test('right-click colour card copy covers all locales and keeps the name placeholder', () => {
+  for (const locale of LOCALES) {
+    for (const key of ['menu.color', 'workspace.color', 'color.title', 'color.note.rail', 'color.note.workspace', 'color.auto.rail', 'color.auto.workspace', 'color.palette', 'color.custom', 'color.hex', 'color.apply']) {
+      assert.ok(typeof uiMessages[locale][key] === 'string' && uiMessages[locale][key].trim().length > 0, `${locale} ${key}`);
+    }
+    assert.ok(uiMessages[locale]['color.auto.rail'] !== uiMessages[locale]['color.auto.workspace'], `${locale} automatic labels distinguish rail and workspace`);
+  }
+  sandbox.__setLocale('zh-CN');
+  assert.equal(api.t('ui', 'menu.color'), '更改图标颜色…');
+  assert.equal(api.t('ui', 'workspace.color'), '更改文件夹颜色…');
+  assert.equal(api.t('ui', 'color.title', { name: '开发' }), '更改颜色 · 开发');
+  sandbox.__setLocale('en');
+  assert.equal(api.t('ui', 'color.title', { name: 'Research' }), 'Change color · Research');
+  assert.equal(api.t('ui', 'color.apply'), 'Apply custom color');
 });
 
 test('settings UI source has no hardcoded CJK copy; visible strings come through keys', () => {

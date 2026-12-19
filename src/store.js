@@ -10,6 +10,8 @@
  *     letterSpacing:number(em,-0.05..0.08), fontWeight:number(0=follow native),
  *     fontFeatures:[...], terminalLigatures:boolean, rowHeight:number(24..40), railGap:number|null(0..12, null=style default),
  *     rainbowFolders:'off'|'icons'|'labels'|'surfaces' (workspace folder colours; off by default),
+ *     workspaceColors:{workspaceId:'#rrggbb'} (shows only while rainbowFolders != 'off'),
+ *     railColors:{entryId|'home':'#rrggbb'} (custom rail glyph colour; absent = theme default),
  *     workspaceIcons:{workspaceId:key},
  *     order:[id...], hidden:[id...], icons:{id:key} }
  * Legacy alpha.3 records carrying `buttonSize` are migrated on read.
@@ -24,12 +26,22 @@ const DSHST_ICON_SIZE_KEYS = Object.freeze(Object.keys(DSHST_ICON_SIZES));
 const DSHST_FONT_FEATURES = Object.freeze(['calt', 'case', 'tnum', 'ss01', 'cv11']);
 const DSHST_RAINBOW_MODES = Object.freeze(['off', 'icons', 'labels', 'surfaces']);
 const DSHST_RAINBOW_TONES = 6;
+const DSHST_HEX_COLOR = /^#[0-9a-f]{6}$/i;
+/** Trimmed lower-case #rrggbb for persisted custom colours, or null. */
+function dshstNormalizeColor(value) {
+  if (typeof value !== 'string') return null;
+  const color = value.trim().toLowerCase();
+  return DSHST_HEX_COLOR.test(color) ? color : null;
+}
+function dshstSafeColorKey(id) {
+  return typeof id === 'string' && id !== '' && id !== '__proto__' && id !== 'constructor' && id !== 'prototype';
+}
 let dshstStateCache = null;
 const dshstStateListeners = new Set();
 let dshstLegacyMigrationStarted = false;
 
 function dshstDefaultState() {
-  return { version: DSHST_STATE_VERSION, enabled: true, railWidth: 'comfortable', iconSize: 'medium', railStyle: 'default', qoderOffset: 0, footFolded: false, railFolded: false, listScale: 1, contentLineHeight: 0, letterSpacing: 0, fontWeight: 0, fontFeatures: [], terminalLigatures: false, rowHeight: 32, railGap: null, footerScale: 1, accountScale: 1, rainbowFolders: 'off', workspaceIcons: {}, order: [], hidden: [], icons: {} };
+  return { version: DSHST_STATE_VERSION, enabled: true, railWidth: 'comfortable', iconSize: 'medium', railStyle: 'default', qoderOffset: 0, footFolded: false, railFolded: false, listScale: 1, contentLineHeight: 0, letterSpacing: 0, fontWeight: 0, fontFeatures: [], terminalLigatures: false, rowHeight: 32, railGap: null, footerScale: 1, accountScale: 1, rainbowFolders: 'off', workspaceColors: {}, railColors: {}, workspaceIcons: {}, order: [], hidden: [], icons: {} };
 }
 
 function dshstSanitizeState(raw) {
@@ -66,6 +78,14 @@ function dshstSanitizeState(raw) {
   if (typeof raw.rowHeight === 'number' && Number.isFinite(raw.rowHeight)) base.rowHeight = Math.round(Math.max(24, Math.min(40, raw.rowHeight)));
   if (typeof raw.railGap === 'number' && Number.isFinite(raw.railGap)) base.railGap = Math.round(Math.max(0, Math.min(12, raw.railGap)));
   if (DSHST_RAINBOW_MODES.includes(raw.rainbowFolders)) base.rainbowFolders = raw.rainbowFolders;
+  for (const [id, value] of Object.entries(raw.workspaceColors && typeof raw.workspaceColors === 'object' && !Array.isArray(raw.workspaceColors) ? raw.workspaceColors : {})) {
+    const color = dshstNormalizeColor(value);
+    if (dshstSafeColorKey(id) && color !== null) base.workspaceColors[id] = color;
+  }
+  for (const [id, value] of Object.entries(raw.railColors && typeof raw.railColors === 'object' && !Array.isArray(raw.railColors) ? raw.railColors : {})) {
+    const color = dshstNormalizeColor(value);
+    if (dshstSafeColorKey(id) && color !== null) base.railColors[id] = color;
+  }
   if (Array.isArray(raw.order)) base.order = raw.order.filter((x) => typeof x === 'string');
   if (Array.isArray(raw.hidden)) base.hidden = raw.hidden.filter((x) => typeof x === 'string');
   if (raw.icons && typeof raw.icons === 'object') {
@@ -154,6 +174,8 @@ function dshstSetState(mutator) {
     rowHeight: prev.rowHeight,
     railGap: prev.railGap,
     rainbowFolders: prev.rainbowFolders,
+    workspaceColors: Object.assign({}, prev.workspaceColors),
+    railColors: Object.assign({}, prev.railColors),
     workspaceIcons: Object.assign({}, prev.workspaceIcons),
     order: prev.order.slice(),
     hidden: prev.hidden.slice(),

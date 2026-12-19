@@ -11,6 +11,20 @@ let dshstSlots = null;
 
 function dshstUI(key, params) { return dshstT('ui', key, params); }
 
+/** Curated swatches shown in the right-click colour card. The first sixteen
+ * are vivid mid-tones; the last eight are deeper shades for light surfaces.
+ * Native colour input and #rrggbb entry remain available for any other hue. */
+const DSHST_COLOR_SWATCHES = Object.freeze([
+  '#ef4444', '#f97316', '#f59e0b', '#eab308', '#84cc16', '#22c55e', '#14b8a6', '#06b6d4',
+  '#0ea5e9', '#3b82f6', '#6366f1', '#8b5cf6', '#a855f7', '#d946ef', '#ec4899', '#f43f5e',
+  '#be123c', '#c2410c', '#a16207', '#15803d', '#0369a1', '#1d4ed8', '#6d28d9', '#475569',
+]);
+
+function dshstRailColorProps(colors, id) {
+  const color = dshstNormalizeColor(colors && colors[id]);
+  return color === null ? {} : { 'data-dshst-color': '', style: { '--dshst-rail-color': color } };
+}
+
 /** Localised picker label: curated Chinese names for zh, Lucide id otherwise. */
 function dshstIconLabel(key) {
   const item = DSHST_LIBRARY[key];
@@ -251,6 +265,31 @@ function dshstSubscribeWorkspacePicker(listener) {
   return () => dshstWorkspacePickerListeners.delete(listener);
 }
 
+// Right-click colour card for a workspace: queued like the icon picker so a
+// menu request that arrives before the rail mounts is delivered on mount.
+let dshstPendingWorkspaceColorTarget = null;
+const dshstWorkspaceColorListeners = new Set();
+function dshstRequestWorkspaceColorPicker(target) {
+  if (!target || target.workspaceId === undefined || target.workspaceId === null) return;
+  const id = String(target.workspaceId);
+  const label = String(target.displayTitle || target.path || id);
+  const request = { id, label };
+  let delivered = false;
+  for (const listener of Array.from(dshstWorkspaceColorListeners)) {
+    try { if (listener(request) !== false) delivered = true; } catch (e) { /* ignore listener failure */ }
+  }
+  dshstPendingWorkspaceColorTarget = delivered ? null : request;
+}
+function dshstSubscribeWorkspaceColorPicker(listener) {
+  dshstWorkspaceColorListeners.add(listener);
+  if (dshstPendingWorkspaceColorTarget !== null) {
+    const pending = dshstPendingWorkspaceColorTarget;
+    dshstPendingWorkspaceColorTarget = null;
+    try { listener(pending); } catch (e) { /* ignore */ }
+  }
+  return () => dshstWorkspaceColorListeners.delete(listener);
+}
+
 // Replace the glyph of workspace folder icons in the session tree without
 // touching React's own children: tag the native folder slot and hide its svg
 // via CSS, append one serialised library svg. A body childList observer
@@ -260,10 +299,43 @@ function dshstInstallWorkspaceIcons() {
   let frame = 0;
   let unsubscribe = null;
   const folderClass = /(?:^|[\s_-])folder(?:$|[\s_-])/;
+  const isSessionRow = (node) => Boolean(node) && typeof node.getAttribute === 'function'
+    && String(node.getAttribute('data-row-key') || '').startsWith('session:');
+  // DSH wraps each ProjectRow/SessionRow in a HoverCard root span, so the
+  // session rows owned by a workspace sit one wrapper below the group section.
+  // Accept a bare row too (fixtures / a host without the wrapper) and only
+  // inspect one wrapper level, so nested workspaces stay with their own group.
+  const directSessionRows = (container) => {
+    const out = [];
+    if (!container || !container.children) return out;
+    for (const child of container.children) {
+      if (isSessionRow(child)) out.push(child);
+      else if (child && child.children) {
+        for (const grandchild of child.children) if (isSessionRow(grandchild)) out.push(grandchild);
+      }
+    }
+    return out;
+  };
+  const clearTone = (node) => {
+    node.removeAttribute('data-dshst-rainbow-index');
+    node.removeAttribute('data-dshst-rainbow-custom');
+    if (node.style && typeof node.style.removeProperty === 'function') node.style.removeProperty('--dshst-rainbow');
+  };
+  const markTone = (node, tone, color) => {
+    node.setAttribute('data-dshst-rainbow-index', String(tone));
+    if (color !== null) {
+      node.setAttribute('data-dshst-rainbow-custom', '');
+      if (node.style && typeof node.style.setProperty === 'function') node.style.setProperty('--dshst-rainbow', color);
+    } else {
+      node.removeAttribute('data-dshst-rainbow-custom');
+      if (node.style && typeof node.style.removeProperty === 'function') node.style.removeProperty('--dshst-rainbow');
+    }
+  };
   const applyAll = () => {
     frame = 0;
     let icons = {};
     let rainbow = false;
+    let workspaceColors = {};
     try {
       const state = dshstGetState();
       // While the master switch is off, strip any custom folder glyphs so the
@@ -271,16 +343,32 @@ function dshstInstallWorkspaceIcons() {
       if (state.enabled !== false) {
         icons = state.workspaceIcons || {};
         rainbow = DSHST_RAINBOW_MODES.includes(state.rainbowFolders) && state.rainbowFolders !== 'off';
+        workspaceColors = state.workspaceColors || {};
       }
     } catch (e) { icons = {}; rainbow = false; }
     const rows = document.querySelectorAll('[data-row-key^="workspace:"]');
     let tone = 0;
     for (const row of rows) {
-      if (rainbow) row.setAttribute('data-dshst-rainbow-index', String(tone % DSHST_RAINBOW_TONES));
-      else if (row.hasAttribute('data-dshst-rainbow-index')) row.removeAttribute('data-dshst-rainbow-index');
-      tone += 1;
       const rowKey = row.getAttribute('data-row-key') || '';
       const id = rowKey.slice('workspace:'.length);
+      // A workspace row and the session rows directly inside its group share
+      // one tone (and optional custom colour). The row is wrapped by HoverCard,
+      // so climb to the group section that contains session rows. Nested
+      // workspace groups live under an intermediate div and are tagged on
+      // their own iteration instead of inheriting the parent's tone.
+      const toneIndex = tone % DSHST_RAINBOW_TONES;
+      tone += 1;
+      const custom = rainbow ? dshstNormalizeColor(workspaceColors[id]) : null;
+      if (rainbow) markTone(row, toneIndex, custom);
+      else clearTone(row);
+      let group = row.parentElement || null;
+      for (let depth = 0; depth < 4 && group && group.parentElement && directSessionRows(group).length === 0; depth += 1) {
+        group = group.parentElement;
+      }
+      for (const sessionRow of directSessionRows(group)) {
+        if (rainbow) markTone(sessionRow, toneIndex, custom);
+        else clearTone(sessionRow);
+      }
       const key = typeof icons[id] === 'string' ? icons[id] : null;
       let folder = null;
       for (const child of row.children) {
@@ -321,7 +409,7 @@ function dshstInstallWorkspaceIcons() {
       const glyph = folder.querySelector(':scope > .dshst-wsGlyphNode');
       if (glyph) glyph.remove();
     }
-    for (const row of document.querySelectorAll('[data-dshst-rainbow-index]')) row.removeAttribute('data-dshst-rainbow-index');
+    for (const row of document.querySelectorAll('[data-dshst-rainbow-index]')) clearTone(row);
   };
 }
 
@@ -405,6 +493,65 @@ function IconPicker(props) {
   );
 }
 
+/* --------------------------- right-click colour card --------------------- */
+/* One dialog serves workspace folders and rail icons. Preset swatches apply
+ * immediately; the native colour well and #rrggbb field stage a custom colour
+ * until Apply, so the OS picker can be adjusted without closing the card. */
+function ColorPicker(props) {
+  dshstUseLocaleRevision();
+  const { title, note, kind, current, onPick, onClose } = props;
+  const [draft, setDraft] = React.useState(() => current || '#4176e6');
+  const normalized = dshstNormalizeColor(/^[0-9a-f]{6}$/i.test(draft.trim()) ? '#' + draft.trim() : draft);
+  const draftColor = normalized;
+  const applyDraft = () => { if (draftColor !== null) onPick(draftColor); };
+  return ReactDOM.createPortal(
+    h(React.Fragment, null,
+      h('div', { className: 'dshst-scrim', onPointerDown: onClose }),
+      h('div', { className: 'dshst-picker dshst-colorPicker', role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
+        h('div', { className: 'dshst-pickerHead' },
+          h('div', { className: 'dshst-pickerTitle' }, title),
+          h('button', { type: 'button', className: 'dshst-pickerClose', 'aria-label': dshstUI('picker.close'), onClick: onClose }, '×'),
+        ),
+        h('div', { className: 'dshst-pickerNote' }, note),
+        h('button', {
+          type: 'button',
+          className: 'dshst-colorAuto dshst-colorAuto--' + kind + (current === null ? ' is-active' : ''),
+          'aria-pressed': current === null ? 'true' : 'false',
+          onClick: () => onPick(null),
+        },
+        h('span', { className: 'dshst-colorAutoSwatch', 'aria-hidden': 'true' }),
+        h('span', { className: 'dshst-colorAutoLabel' }, dshstUI('color.auto.' + kind)),
+        current === null ? h('span', { className: 'dshst-colorAutoCheck' }, dshstGlyph('check', 15)) : null),
+        h('div', { className: 'dshst-colorGrid', role: 'listbox', 'aria-label': dshstUI('color.palette') },
+          DSHST_COLOR_SWATCHES.map((color) => {
+            const active = current === color;
+            return h('button', {
+              key: color, type: 'button', role: 'option', 'aria-selected': active ? 'true' : 'false',
+              className: 'dshst-swatch' + (active ? ' is-active' : ''), title: color, 'aria-label': color,
+              style: { '--dshst-swatch-color': color }, onClick: () => onPick(color),
+            }, active ? h('span', { className: 'dshst-swatchCheck', 'aria-hidden': 'true' }, dshstGlyph('check', 15)) : null);
+          }),
+        ),
+        h('div', { className: 'dshst-colorCustom' },
+          h('span', { className: 'dshst-colorCustomLabel' }, dshstUI('color.custom')),
+          h('input', {
+            type: 'color', className: 'dshst-colorWell', value: draftColor || '#4176e6',
+            'aria-label': dshstUI('color.custom'), onChange: (event) => setDraft(String(event.target.value || '').toLowerCase()),
+          }),
+          h('input', {
+            type: 'text', className: 'dshst-colorHex', value: draft, placeholder: '#RRGGBB', maxLength: 7,
+            spellCheck: false, autoComplete: 'off', 'aria-label': dshstUI('color.hex'),
+            onChange: (event) => setDraft(String(event.target.value || '')),
+            onKeyDown: (event) => { if (event.key === 'Enter') { event.preventDefault(); applyDraft(); } },
+          }),
+          h('button', { type: 'button', className: 'dshst-colorApply', disabled: draftColor === null, onClick: applyDraft }, dshstUI('color.apply')),
+        ),
+      ),
+    ),
+    document.body,
+  );
+}
+
 /* ------------------------------ main rail -------------------------------- */
 function SidebarRail(props) {
   dshstUseLocaleRevision();
@@ -418,6 +565,7 @@ function SidebarRail(props) {
   const [menu, setMenu] = React.useState(null);
   const [picker, setPicker] = React.useState(null);
   const [wsPicker, setWsPicker] = React.useState(null);
+  const [colorPicker, setColorPicker] = React.useState(null);
   const [dragId, setDragId] = React.useState(null);
   const [previewOrder, setPreviewOrder] = React.useState(null);
   const [moveOffset, setMoveOffset] = React.useState(null);
@@ -438,6 +586,13 @@ function SidebarRail(props) {
 
   React.useEffect(() => dshstSubscribeState(setStore), []);
   React.useEffect(() => dshstSubscribeWorkspacePicker(setWsPicker), []);
+  React.useEffect(() => dshstSubscribeWorkspaceColorPicker((request) => {
+    tip.hide();
+    setMenu(null);
+    setPicker(null);
+    setWsPicker(null);
+    setColorPicker({ kind: 'workspace', id: request.id, label: request.label });
+  }), []);
 
   // Master switch (0.5.2). data-dshst-ui stays on so this plugin's own settings
   // page keeps its styling while management is off; data-dshst-off suppresses
@@ -655,11 +810,13 @@ function SidebarRail(props) {
   }, [store.footFolded]);
 
   React.useEffect(() => {
-    if (menu === null && picker === null) return undefined;
-    const onKey = (event) => { if (event.key === 'Escape') { setMenu(null); setPicker(null); setWsPicker(null); } };
+    if (menu === null && picker === null && wsPicker === null && colorPicker === null) return undefined;
+    const onKey = (event) => {
+      if (event.key === 'Escape') { setMenu(null); setPicker(null); setWsPicker(null); setColorPicker(null); }
+    };
     document.addEventListener('keydown', onKey, true);
     return () => document.removeEventListener('keydown', onKey, true);
-  }, [menu, picker]);
+  }, [menu, picker, wsPicker, colorPicker]);
 
   // Right-click menu focus: move focus in on open, restore it on close, and
   // support Arrow/Home/End navigation (Esc/Tab close through existing paths).
@@ -777,7 +934,7 @@ function SidebarRail(props) {
       return s;
     });
   };
-  const resetState = () => { dshstSetState((s) => { s.order = []; s.hidden = []; s.icons = {}; s.qoderOffset = 0; s.railFolded = false; return s; }); };
+  const resetState = () => { dshstSetState((s) => { s.order = []; s.hidden = []; s.icons = {}; s.railColors = {}; s.qoderOffset = 0; s.railFolded = false; return s; }); };
   const pickIcon = (id, key) => {
     dshstSetState((s) => {
       if (key === 'native') delete s.icons[id];
@@ -795,6 +952,27 @@ function SidebarRail(props) {
     });
     setWsPicker(null);
   };
+  const pickColor = (choice) => {
+    if (colorPicker === null) return;
+    const color = choice === null ? null : dshstNormalizeColor(choice);
+    if (choice !== null && color === null) return;
+    dshstSetState((s) => {
+      if (colorPicker.kind === 'workspace') {
+        if (!s.workspaceColors || typeof s.workspaceColors !== 'object') s.workspaceColors = {};
+        if (color === null) delete s.workspaceColors[colorPicker.id];
+        else {
+          s.workspaceColors[colorPicker.id] = color;
+          if (!DSHST_RAINBOW_MODES.includes(s.rainbowFolders) || s.rainbowFolders === 'off') s.rainbowFolders = 'icons';
+        }
+      } else {
+        if (!s.railColors || typeof s.railColors !== 'object') s.railColors = {};
+        if (color === null) delete s.railColors[colorPicker.id];
+        else s.railColors[colorPicker.id] = color;
+      }
+      return s;
+    });
+    setColorPicker(null);
+  };
 
   const openMenuAt = (x, y, id) => {
     tip.hide();
@@ -803,12 +981,13 @@ function SidebarRail(props) {
     setMenu({ x: Math.min(Math.max(8, x), maxX), y: Math.min(Math.max(8, y), maxY), id });
     setPicker(null);
     setWsPicker(null);
+    setColorPicker(null);
   };
 
   /* ------------------------------- drag -------------------------------- */
   const beginDrag = (event, id) => {
     if (event.button !== 0) return;
-    if (menu !== null || picker !== null) return;
+    if (menu !== null || picker !== null || wsPicker !== null || colorPicker !== null) return;
     dragRef.current = { id, pointerId: event.pointerId, startY: event.clientY, dragging: false, node: event.currentTarget, xy: { x: event.clientX, y: event.clientY } };
     try { event.currentTarget.setPointerCapture(event.pointerId); } catch (e) { /* ok */ }
   };
@@ -935,7 +1114,7 @@ function SidebarRail(props) {
   // for the next collapse.
   const foldedFloating = qoderStyle && collapsed && store.railFolded === true;
   const foldRail = () => {
-    tip.hide(); setMenu(null); setPicker(null); setWsPicker(null);
+    tip.hide(); setMenu(null); setPicker(null); setWsPicker(null); setColorPicker(null);
     dshstSetState((s) => { s.railFolded = true; return s; });
   };
   const unfoldRail = () => {
@@ -1001,12 +1180,14 @@ function SidebarRail(props) {
     }, tipBind(gripLabel)), dshstGlyph('ellipsis', 12)));
   }
   const homeSelected = active === null;
+  const railColors = store.railColors || {};
   children.push(
     h('button', Object.assign({
       key: 'home', type: 'button', className: 'dshst-railBtn dshst-home' + (homeSelected ? ' is-active' : ''), 'aria-label': homeLabel, 'data-dshst-id': 'home',
       'aria-current': homeSelected ? 'page' : undefined,
       onClick: () => { tip.hide(); select(null); },
-    }, tipBind(homeLabel)), dshstGlyph('home', iconPx)),
+      onContextMenu: (event) => { event.preventDefault(); event.stopPropagation(); openMenuAt(event.clientX, event.clientY, 'home'); },
+    }, dshstRailColorProps(railColors, 'home'), tipBind(homeLabel)), dshstGlyph('home', iconPx)),
     h('div', { key: 'sep', className: 'dshst-railSep', 'aria-hidden': 'true' }),
   );
 
@@ -1027,7 +1208,7 @@ function SidebarRail(props) {
       onPointerUp: (event) => endDrag(event, true),
       onPointerCancel: (event) => endDrag(event, false),
       onContextMenu: (event) => { event.preventDefault(); event.stopPropagation(); openMenuAt(event.clientX, event.clientY, entry.id); },
-    }, tipBind(label)), dshstEntryGlyph(entry, selected, store, iconPx)));
+    }, dshstRailColorProps(railColors, entry.id), tipBind(label)), dshstEntryGlyph(entry, selected, store, iconPx)));
   }
 
   children.push(h('div', { key: 'sep2', className: 'dshst-railSep', 'aria-hidden': 'true' }));
@@ -1081,6 +1262,11 @@ function SidebarRail(props) {
       if (entry) {
         rows.push(h('button', { key: 'change', type: 'button', role: 'menuitem', className: 'dshst-menuAction', onClick: () => { setMenu(null); setPicker({ id: entry.id, label: entry.label || entry.id }); } },
         dshstGlyph('palette', 16), h('span', null, dshstUI('menu.change'))));
+      }
+      if (entry || selectedEntryId === 'home') {
+        const colorTarget = entry ? { id: entry.id, label: entry.label || entry.id } : { id: 'home', label: homeLabel };
+        rows.push(h('button', { key: 'color', type: 'button', role: 'menuitem', className: 'dshst-menuAction', onClick: () => { tip.hide(); setMenu(null); setPicker(null); setWsPicker(null); setColorPicker({ kind: 'rail', id: colorTarget.id, label: colorTarget.label }); } },
+          dshstGlyph('swatchBook', 16), h('span', null, dshstUI('menu.color'))));
         rows.push(h('div', { key: 'sepA', className: 'dshst-menuSep' }));
       }
     }
@@ -1092,7 +1278,7 @@ function SidebarRail(props) {
         title: dshstUI(shown ? 'menu.hide' : 'menu.show'),
         onClick: () => toggleHidden(entry.id),
       },
-      h('span', { className: 'dshst-menuGlyph' }, dshstEntryGlyph(entry, false, store, 16)),
+      h('span', { className: 'dshst-menuGlyph', style: dshstNormalizeColor(railColors[entry.id]) === null ? undefined : { color: railColors[entry.id] } }, dshstEntryGlyph(entry, false, store, 16)),
       h('span', { className: 'dshst-menuLabel' }, entry.label || entry.id),
       h('span', { className: 'dshst-menuCheck' + (shown ? ' is-on' : ''), 'aria-hidden': 'true' }, shown ? dshstGlyph('pin', 14) : null));
       rows.push(row);
@@ -1119,6 +1305,16 @@ function SidebarRail(props) {
       nativeLabel: dshstUI('workspace.native'),
       note: dshstUI('workspace.note'),
       onPick: (key) => pickWorkspaceIcon(wsPicker.id, key), onClose: () => setWsPicker(null),
+    });
+  }
+  if (colorPicker !== null) {
+    const palette = colorPicker.kind === 'workspace' ? (store.workspaceColors || {}) : railColors;
+    pickerNode = h(ColorPicker, {
+      title: dshstUI('color.title', { name: colorPicker.label }),
+      note: dshstUI('color.note.' + colorPicker.kind),
+      kind: colorPicker.kind,
+      current: dshstNormalizeColor(palette[colorPicker.id]),
+      onPick: pickColor, onClose: () => setColorPicker(null),
     });
   }
 

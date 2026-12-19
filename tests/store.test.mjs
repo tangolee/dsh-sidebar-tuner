@@ -19,7 +19,7 @@ const sandbox = {
   console,
 };
 vm.createContext(sandbox);
-vm.runInContext(source + '\nthis.__api = { dshstDefaultState, dshstSanitizeState, dshstMapLegacyOverride, dshstOrderEntries };', sandbox);
+vm.runInContext(source + '\nthis.__api = { dshstDefaultState, dshstSanitizeState, dshstMapLegacyOverride, dshstOrderEntries, dshstNormalizeColor };', sandbox);
 const api = sandbox.__api;
 
 test('defaults: new density/typography/migration-era fields and no custom map', () => {
@@ -33,6 +33,8 @@ test('defaults: new density/typography/migration-era fields and no custom map', 
   assert.equal(s.footerScale, 1);
   assert.equal(s.accountScale, 1);
   assert.equal(s.rainbowFolders, 'off');
+  assert.deepEqual({ ...s.railColors }, {});
+  assert.deepEqual({ ...s.workspaceColors }, {});
   assert.equal(s.contentLineHeight, 0);
   assert.deepEqual(Array.from(s.fontFeatures), []);
   assert.deepEqual({ ...s.workspaceIcons }, {});
@@ -55,6 +57,22 @@ test('rainbow folders: default off, valid modes survive sanitize, invalid or old
     assert.equal(api.dshstSanitizeState({ rainbowFolders: invalid }).rainbowFolders, 'off');
   }
   assert.equal(api.dshstSanitizeState({}).rainbowFolders, 'off');
+});
+
+test('custom colors: only #rrggbb is kept; workspace and rail maps normalise case and drop invalid entries', () => {
+  assert.equal(api.dshstNormalizeColor(' #AbCdEf '), '#abcdef');
+  for (const invalid of ['abcdef', '#abc', '#1234567', '#gggggg', 'red', 'rgb(1,2,3)', '', null, 123, {}]) {
+    assert.equal(api.dshstNormalizeColor(invalid), null);
+  }
+  const s = api.dshstSanitizeState({
+    rainbowFolders: 'off',
+    workspaceColors: { w1: ' #FF00AA ', w2: 'red', w3: '#1234567', w4: null },
+    railColors: { home: '#00FF88', market: '#1122CC', tool: 'blue', empty: '#abc' },
+  });
+  assert.equal(s.rainbowFolders, 'off', 'custom colours do not change the colour level');
+  assert.deepEqual({ ...s.workspaceColors }, { w1: '#ff00aa' });
+  assert.deepEqual({ ...s.railColors }, { home: '#00ff88', market: '#1122cc' });
+  assert.deepEqual({ ...api.dshstSanitizeState({ workspaceColors: ['#112233'], railColors: ['#445566'] }).workspaceColors }, {});
 });
 
 test('sanitize: clamps numeric ranges, de-duplicates features, keeps valid icons only', () => {

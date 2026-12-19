@@ -81,6 +81,22 @@ body[data-dshst-ui] .dshst-railBtn.is-active:hover {
   color: var(--dshst-accent);
 }
 
+/* 0.5.3-alpha.1 — per-icon colours chosen from the rail's right-click swatch
+ * card. --dshst-rail-color is written inline only when a custom hex exists;
+ * automatic icons keep the shipped theme rules above. */
+body[data-dshst-ui] .dshst-railBtn[data-dshst-color],
+body[data-dshst-ui] .dshst-railBtn[data-dshst-color]:hover {
+  color: var(--dshst-rail-color);
+}
+body[data-dshst-ui] .dshst-railBtn[data-dshst-color].is-active,
+body[data-dshst-ui] .dshst-railBtn[data-dshst-color].is-active:hover {
+  color: var(--dshst-rail-color);
+  background: color-mix(in srgb, var(--dshst-rail-color) 14%, transparent);
+}
+body[data-dshst-ui] .dshst-railBtn[data-dshst-color].is-active:hover {
+  background: color-mix(in srgb, var(--dshst-rail-color) 18%, transparent);
+}
+
 body[data-dshst-ui] .dshst-railBtn:focus-visible {
   outline: 2px solid var(--dsw-alias-state-business-primary, #4176e6);
   outline-offset: -2px;
@@ -712,26 +728,28 @@ body[data-dshst-ui][data-dshst-row-height] [data-dshst-part~="region-area"] [dat
 }
 
 /* ---------------------------------------------------------------------------
- * 0.5.3-alpha.0 — rainbow workspace folders, modelled on Primary's colourful
- * folders. Tone 0..5 follows workspace order and repeats: red, orange, yellow,
- * green, blue, purple. The six hues use Primary's dark-theme values in dark
- * mode; the light-mode orange/yellow text lightness is lowered slightly for
- * readable folder names on DSH's white surface. Only workspace rows are
- * touched, and every rule requires both the body mode token and the row tone
- * token written by dshstInstallWorkspaceIcons. Master off gates restore native.
+ * 0.5.3 — rainbow workspace folders, modelled on Primary's colourful folders.
+ * Tone 0..5 follows workspace order and repeats: red, orange, yellow, green,
+ * blue, purple. The six hues use Primary's dark-theme values in dark mode;
+ * the light-mode orange/yellow text lightness is lowered slightly for readable
+ * names on DSH's white surface. A workspace row and the session rows directly
+ * in its group share one tone. A per-workspace custom hex is written inline as
+ * --dshst-rainbow and overrides these palette rules for both rows. Only the
+ * active session title (and its wash) uses the tone; other sessions and the
+ * search list stay native. Master off removes the body token and row tags.
  * ------------------------------------------------------------------------- */
-body[data-dshst-ui][data-dshst-rainbow]:not([data-dshst-off]) [data-row-key^="workspace:"][data-dshst-rainbow-index="0"] { --dshst-rainbow: hsl(4 56% 48%); }
-body[data-dshst-ui][data-dshst-rainbow]:not([data-dshst-off]) [data-row-key^="workspace:"][data-dshst-rainbow-index="1"] { --dshst-rainbow: hsl(18 69% 42%); }
-body[data-dshst-ui][data-dshst-rainbow]:not([data-dshst-off]) [data-row-key^="workspace:"][data-dshst-rainbow-index="2"] { --dshst-rainbow: hsl(40 98% 29%); }
-body[data-dshst-ui][data-dshst-rainbow]:not([data-dshst-off]) [data-row-key^="workspace:"][data-dshst-rainbow-index="3"] { --dshst-rainbow: hsl(153 65% 29%); }
-body[data-dshst-ui][data-dshst-rainbow]:not([data-dshst-off]) [data-row-key^="workspace:"][data-dshst-rainbow-index="4"] { --dshst-rainbow: hsl(200 64% 37%); }
-body[data-dshst-ui][data-dshst-rainbow]:not([data-dshst-off]) [data-row-key^="workspace:"][data-dshst-rainbow-index="5"] { --dshst-rainbow: hsl(275 37% 43%); }
-body[data-ds-dark-theme][data-dshst-ui][data-dshst-rainbow]:not([data-dshst-off]) [data-row-key^="workspace:"][data-dshst-rainbow-index="0"] { --dshst-rainbow: hsl(4 90% 61%); }
-body[data-ds-dark-theme][data-dshst-ui][data-dshst-rainbow]:not([data-dshst-off]) [data-row-key^="workspace:"][data-dshst-rainbow-index="1"] { --dshst-rainbow: hsl(24 84% 50%); }
-body[data-ds-dark-theme][data-dshst-ui][data-dshst-rainbow]:not([data-dshst-off]) [data-row-key^="workspace:"][data-dshst-rainbow-index="2"] { --dshst-rainbow: hsl(42 79% 51%); }
-body[data-ds-dark-theme][data-dshst-ui][data-dshst-rainbow]:not([data-dshst-off]) [data-row-key^="workspace:"][data-dshst-rainbow-index="3"] { --dshst-rainbow: hsl(154 57% 42%); }
-body[data-ds-dark-theme][data-dshst-ui][data-dshst-rainbow]:not([data-dshst-off]) [data-row-key^="workspace:"][data-dshst-rainbow-index="4"] { --dshst-rainbow: hsl(194 59% 56%); }
-body[data-ds-dark-theme][data-dshst-ui][data-dshst-rainbow]:not([data-dshst-off]) [data-row-key^="workspace:"][data-dshst-rainbow-index="5"] { --dshst-rainbow: hsl(242 52% 69%); }
+body[data-dshst-ui][data-dshst-rainbow]:not([data-dshst-off]) [data-dshst-rainbow-index="0"] { --dshst-rainbow: hsl(4 56% 48%); }
+body[data-dshst-ui][data-dshst-rainbow]:not([data-dshst-off]) [data-dshst-rainbow-index="1"] { --dshst-rainbow: hsl(18 69% 42%); }
+body[data-dshst-ui][data-dshst-rainbow]:not([data-dshst-off]) [data-dshst-rainbow-index="2"] { --dshst-rainbow: hsl(40 98% 29%); }
+body[data-dshst-ui][data-dshst-rainbow]:not([data-dshst-off]) [data-dshst-rainbow-index="3"] { --dshst-rainbow: hsl(153 65% 29%); }
+body[data-dshst-ui][data-dshst-rainbow]:not([data-dshst-off]) [data-dshst-rainbow-index="4"] { --dshst-rainbow: hsl(200 64% 37%); }
+body[data-dshst-ui][data-dshst-rainbow]:not([data-dshst-off]) [data-dshst-rainbow-index="5"] { --dshst-rainbow: hsl(275 37% 43%); }
+body[data-ds-dark-theme][data-dshst-ui][data-dshst-rainbow]:not([data-dshst-off]) [data-dshst-rainbow-index="0"] { --dshst-rainbow: hsl(4 90% 61%); }
+body[data-ds-dark-theme][data-dshst-ui][data-dshst-rainbow]:not([data-dshst-off]) [data-dshst-rainbow-index="1"] { --dshst-rainbow: hsl(24 84% 50%); }
+body[data-ds-dark-theme][data-dshst-ui][data-dshst-rainbow]:not([data-dshst-off]) [data-dshst-rainbow-index="2"] { --dshst-rainbow: hsl(42 79% 51%); }
+body[data-ds-dark-theme][data-dshst-ui][data-dshst-rainbow]:not([data-dshst-off]) [data-dshst-rainbow-index="3"] { --dshst-rainbow: hsl(154 57% 42%); }
+body[data-ds-dark-theme][data-dshst-ui][data-dshst-rainbow]:not([data-dshst-off]) [data-dshst-rainbow-index="4"] { --dshst-rainbow: hsl(194 59% 56%); }
+body[data-ds-dark-theme][data-dshst-ui][data-dshst-rainbow]:not([data-dshst-off]) [data-dshst-rainbow-index="5"] { --dshst-rainbow: hsl(242 52% 69%); }
 
 /* All three modes colour the folder glyph (or the hover chevron in the same
  * slot); the plugin's custom workspace glyph inherits this colour as well. */
@@ -754,6 +772,22 @@ body[data-dshst-ui][data-dshst-rainbow="surfaces"]:not([data-dshst-off]) [data-r
 }
 @media (hover: hover) {
   body[data-dshst-ui][data-dshst-rainbow="surfaces"]:not([data-dshst-off]) [data-row-key^="workspace:"][data-dshst-rainbow-index]:hover {
+    background-color: color-mix(in srgb, var(--dshst-rainbow) 10%, transparent) !important;
+  }
+}
+
+/* The active session under a workspace follows that workspace in every one
+ * of the three colour levels: its title uses the same tone, and surfaces
+ * also carries an 8% wash (10% on hover). Other session rows stay neutral. */
+body[data-dshst-ui][data-dshst-rainbow]:not([data-dshst-off]) [data-row-key^="session:"][data-dshst-rainbow-index][aria-selected="true"] > span:nth-child(2) {
+  color: var(--dshst-rainbow) !important;
+}
+body[data-dshst-ui][data-dshst-rainbow="surfaces"]:not([data-dshst-off]) [data-row-key^="session:"][data-dshst-rainbow-index][aria-selected="true"] {
+  background-color: color-mix(in srgb, var(--dshst-rainbow) 8%, transparent) !important;
+  transition: background-color 0.12s var(--ds-ease-in-out, ease);
+}
+@media (hover: hover) {
+  body[data-dshst-ui][data-dshst-rainbow="surfaces"]:not([data-dshst-off]) [data-row-key^="session:"][data-dshst-rainbow-index][aria-selected="true"]:hover {
     background-color: color-mix(in srgb, var(--dshst-rainbow) 10%, transparent) !important;
   }
 }
@@ -936,3 +970,141 @@ body[data-dshst-ui] .dshst-pickerFootBtn:focus-visible {
   outline: 2px solid var(--dshst-accent);
   outline-offset: 1px;
 }
+
+/* Right-click colour card (0.5.3-alpha.1): workspace folders and rail icons. */
+body[data-dshst-ui] .dshst-colorPicker {
+  width: min(392px, calc(100vw - 32px));
+  max-height: min(82vh, 620px);
+  overflow-y: auto;
+}
+body[data-dshst-ui] .dshst-colorAuto {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  min-height: 42px;
+  padding: 6px 10px;
+  border: 1px solid var(--dsw-alias-border-l2, rgba(127, 127, 127, 0.22));
+  border-radius: 10px;
+  background: transparent;
+  color: var(--dsw-alias-label-primary, #222222);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+body[data-dshst-ui] .dshst-colorAuto:hover { background: var(--dshst-hover); }
+body[data-dshst-ui] .dshst-colorAuto.is-active {
+  border-color: var(--dshst-accent);
+  background: color-mix(in srgb, var(--dshst-accent) 10%, transparent);
+}
+body[data-dshst-ui] .dshst-colorAutoSwatch {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 7px;
+  border: 1px solid rgba(127, 127, 127, 0.24);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+}
+body[data-dshst-ui] .dshst-colorAuto--workspace .dshst-colorAutoSwatch {
+  background: conic-gradient(from 210deg, #bf3f36, #b54e21, #946001, #1a7a4f, #22729b, #744596, #bf3f36);
+}
+body[data-dshst-ui] .dshst-colorAuto--rail .dshst-colorAutoSwatch { background: var(--dshst-accent); }
+body[data-dshst-ui] .dshst-colorAutoLabel { flex: 1; min-width: 0; font-size: 13px; }
+body[data-dshst-ui] .dshst-colorAutoCheck { flex: none; display: grid; place-items: center; color: var(--dshst-accent); }
+body[data-dshst-ui] .dshst-colorGrid {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 8px;
+  padding: 4px 2px 2px;
+}
+body[data-dshst-ui] .dshst-swatch {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: var(--dshst-swatch-color);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  cursor: pointer;
+  transition: transform 0.1s var(--ds-ease-in-out, ease), filter 0.1s var(--ds-ease-in-out, ease);
+}
+body[data-dshst-ui] .dshst-swatch:hover { transform: scale(1.07); filter: brightness(1.06); }
+body[data-dshst-ui] .dshst-swatch:active { transform: scale(0.96); }
+body[data-dshst-ui] .dshst-swatch.is-active {
+  box-shadow: 0 0 0 2px var(--dsw-alias-bg-layer-2, #ffffff), 0 0 0 4px var(--dsw-alias-label-primary, #222222), inset 0 0 0 1px rgba(0, 0, 0, 0.12);
+}
+body[data-dshst-ui] .dshst-swatch:focus-visible { outline: 2px solid var(--dshst-accent); outline-offset: 2px; }
+body[data-dshst-ui] .dshst-swatchCheck {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #ffffff;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.6));
+  pointer-events: none;
+}
+body[data-dshst-ui] .dshst-colorCustom {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-top: 10px;
+  margin-top: 2px;
+  border-top: 1px solid var(--dsw-alias-border-l3, rgba(127, 127, 127, 0.14));
+}
+body[data-dshst-ui] .dshst-colorCustomLabel {
+  flex: 1 1 84px;
+  min-width: 0;
+  color: var(--dsw-alias-label-secondary, #666666);
+  font-size: 12px;
+}
+body[data-dshst-ui] .dshst-colorWell {
+  box-sizing: border-box;
+  flex: none;
+  width: 38px;
+  height: 32px;
+  padding: 2px;
+  border: 1px solid var(--dsw-alias-border-l3, rgba(127, 127, 127, 0.25));
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+}
+body[data-dshst-ui] .dshst-colorWell::-webkit-color-swatch-wrapper { padding: 0; }
+body[data-dshst-ui] .dshst-colorWell::-webkit-color-swatch { border: 0; border-radius: 5px; }
+body[data-dshst-ui] .dshst-colorHex {
+  box-sizing: border-box;
+  flex: none;
+  width: 96px;
+  height: 32px;
+  padding-inline: 9px;
+  border: 1px solid var(--dsw-alias-border-l3, rgba(127, 127, 127, 0.25));
+  border-radius: 8px;
+  background: transparent;
+  color: var(--dsw-alias-label-primary, #222222);
+  font: 12px ui-monospace, "Cascadia Mono", Consolas, monospace;
+  outline: none;
+}
+body[data-dshst-ui] .dshst-colorHex:focus { border-color: var(--dshst-accent); }
+body[data-dshst-ui] .dshst-colorApply {
+  box-sizing: border-box;
+  flex: none;
+  height: 32px;
+  margin-inline-start: auto;
+  padding-inline: 12px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--dshst-accent);
+  color: #ffffff;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+}
+body[data-dshst-ui] .dshst-colorApply:hover:not(:disabled) { filter: brightness(1.08); }
+body[data-dshst-ui] .dshst-colorApply:disabled { opacity: 0.45; cursor: default; }
+body[data-dshst-ui] .dshst-colorApply:focus-visible,
+body[data-dshst-ui] .dshst-colorAuto:focus-visible,
+body[data-dshst-ui] .dshst-colorWell:focus-visible { outline: 2px solid var(--dshst-accent); outline-offset: 1px; }

@@ -32,6 +32,7 @@ function SidebarTunerSettingsPage() {
   });
   const resetCustom = () => dshstSetState((s) => {
     s.order = []; s.hidden = []; s.icons = {}; s.workspaceIcons = {}; s.qoderOffset = 0; s.railFolded = false; s.rainbowFolders = 'off';
+    s.railColors = {}; s.workspaceColors = {};
     return s;
   });
   const resetAll = () => dshstSetState((s) => {
@@ -42,11 +43,13 @@ function SidebarTunerSettingsPage() {
     s.footerScale = 1; s.accountScale = 1;
     s.rowHeight = 32; s.railGap = null;
     s.rainbowFolders = 'off';
+    s.railColors = {}; s.workspaceColors = {};
     s.workspaceIcons = {}; s.order = []; s.hidden = []; s.icons = {};
     return s;
   });
   const customized = state.order.length > 0 || state.hidden.length > 0 || Object.keys(state.icons).length > 0
     || Object.keys(state.workspaceIcons || {}).length > 0 || state.rainbowFolders !== 'off'
+    || Object.keys(state.railColors || {}).length > 0 || Object.keys(state.workspaceColors || {}).length > 0
     || (typeof state.qoderOffset === 'number' && state.qoderOffset !== 0) || state.railFolded === true;
   const fmtWeight = (v) => (v > 0 ? dshstFmtNumber(v, { maximumFractionDigits: 0 }) : S('native'));
   const fmtLh = (v) => (v > 0 ? dshstFmtTimes(v) : S('native'));
