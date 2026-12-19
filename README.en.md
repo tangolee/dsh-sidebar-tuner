@@ -2,11 +2,11 @@
 
 **[简体中文](README.md) · English**
 
-A client-side tuning plugin for the DSH desktop sidebar and body typography: a model-driven persistent icon rail, Compact native and Floating-bar styles, a bundled icon library, workspace-folder icons, session-tree scale and density, body typography, terminal ligatures, independent scaling for the footer actions area and account entry, a footer fold bar and a master switch for sidebar management — everything live and saved automatically.
+A client-side tuning plugin for the DSH desktop sidebar and body typography: a model-driven persistent icon rail, Compact native and Floating-bar styles, a bundled icon library, rainbow workspace folders and custom colors, workspace-folder icons, session-tree scale and density, body typography, terminal ligatures, independent scaling for the footer actions area and account entry, a footer fold bar and a master switch for sidebar management — everything live and saved automatically.
 
 ![dsh-sidebar-tuner: icon rail, session tree, footer actions area and typography](https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/hero-1280x640.png)
 
-**Current version: `0.5.2` (stable)**
+**Current version: `0.5.3-alpha.3` (preview)** — the latest npm stable release is still `0.5.2`
 
 ## Screenshots
 
@@ -28,6 +28,12 @@ The same DSH sidebar in four states, left to right: **Native (plugin off)**, **C
 |---|---|---|
 | <img src="https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/rail-menu.png" width="280" alt="Rail management menu: Change icon…, visibility rows marked with blue pushpins, reset (floating bar position)" /> | <img src="https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/workspace-icon-menu.png" width="310" alt="Native workspace context menu with palette-icon Change folder icon… entry" /> | <img src="https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/icon-library.png" width="360" alt="Icon library picker: search field, native icon option, icon grid, highlighted current icon and footer buttons" /> |
 
+### Rainbow workspace folders and custom colors
+
+Workspaces cycle through six rainbow colors in session-tree order, and the active session follows its workspace color. Right-click menus on workspace folders and rail icons open a color card with 24 preset swatches or any custom color.
+
+<img src="https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/custom-colors.png" width="760" alt="Live color customisation capture: Change folder color… in the workspace context menu, Change icon color… in the rail menu, and the color card with Automatic, 24 swatches, a native color well and hex input" />
+
 ### Overall drag and manual reordering
 
 | Drag the whole rail by its grip | Hold and drag an icon to reorder |
@@ -42,9 +48,9 @@ The settings page is registered inside DSH's **native Settings** modal. Full lon
 
 ## Languages and localization
 
-- **Follows DSH live**: the settings page, icon rail, rail management menu, tooltips, icon library picker, footer fold bar and legacy warning all read the host `ctx.locale` or its current snapshot. Switching DSH *Settings → General → Language* re-renders them immediately; browser/OS language is not used while DSH provides a locale.
+- **Follows DSH live**: the settings page, icon rail, rail management menu, tooltips, icon library picker, color cards, active-session follow switch, footer fold bar and legacy warning all read the host `ctx.locale` or its current snapshot. Switching DSH *Settings → General → Language* re-renders them immediately; browser/OS language is not used while DSH provides a locale.
 - **All 8 built-in DSH languages**: 简体中文, English, 日本語, Español, Français, Deutsch, Русский, Português. Unknown locales fall back to English.
-- **Everything keyed**: user-visible copy comes from the `settings.*`, `ui.*` and `common.*` namespaces; the settings page, rail, menus, tooltips, pickers and warnings contain no hardcoded interface copy. Icon library names use curated Chinese labels for zh and the official English Lucide icon names (proper nouns) elsewhere.
+- **Everything keyed**: user-visible copy comes from the `settings.*`, `ui.*` and `common.*` namespaces; the settings page, rail, menus, tooltips, icon/color pickers, rainbow settings and warnings contain no hardcoded interface copy. All eight locales cover the folder-color and icon-color menu entries, Automatic/preset/custom/Apply color-card copy, and the independent active-session follow switch. Icon library names use curated Chinese labels for zh and the official English Lucide icon names (proper nouns) elsewhere.
 - **Placeholders, not concatenation**: variables such as the version or the icon picker title interpolate through `{version}` / `{name}` placeholders so every language keeps its own word order; icon names and shortcut glyphs are not concatenated into sentences.
 - **Localized formatting**: percentages, px/em/multiple units and dates use `Intl.NumberFormat` / `Intl.DateTimeFormat`; a CLDR plural helper (`dshstPlural` via `Intl.PluralRules`) is ready for count strings.
 - **Flexible layout and logical properties**: setting rows wrap (`flex-wrap`), controls and sliders flex, value cells use `text-align:end`, buttons use `padding-inline`, and long German/Russian copy wraps instead of squeezing controls; `dir="auto"` prepares for RTL.
@@ -55,7 +61,7 @@ The settings page is registered inside DSH's **native Settings** modal. Full lon
 ### Sidebar management master switch
 
 - At the top of the settings page, **Sidebar management → Enable sidebar management** is a sliding `role="switch"` toggle, enabled by default and stored in the local state record.
-- Turning it off restores the **native DSH sidebar** immediately: the custom rail, tooltips, management menu, icon picker, drag ghost and retract handle are removed; the footer fold bar and custom workspace-folder glyphs are hidden; the workspace context-menu entry “Change folder icon…” is no longer offered.
+- Turning it off restores the **native DSH sidebar** immediately: the custom rail, tooltips, management menu, icon picker, drag ghost and retract handle are removed; the footer fold bar, workspace rainbow coloring and custom workspace-folder glyphs are hidden; the workspace context-menu entries “Change folder icon…” and “Change folder color…” are no longer offered.
 - Every sidebar change is suspended and cleaned up too: session-tree scale and row height, body and terminal typography, footer actions/account scaling, footer fold state and native-collapse reservation are cleared; the native panel list, left indentation, bottom fade and list padding return.
 - All preferences, custom icons and scale values are kept; switching back on reapplies them. This settings page stays available while management is off, so it can always be turned back on.
 
@@ -65,7 +71,7 @@ The settings page is registered inside DSH's **native Settings** modal. Full lon
 - **Independent sizes**: rail width `36 / 40 / 48px` (Compact / Comfortable / Wide) × icon size `14 / 16 / 20px` (Small / Medium / Large).
 - **Icon spacing**: `0–12px`; `Auto` follows the current style (Compact native `2px`, Floating bar `4px`); explicit values are saved.
 - **Model-driven**: entries come from the `sidebar.panellist` slot; by default each entry's own native icon component is rendered. Order, visibility and icon choices are remembered by `id`, so temporarily absent panels keep their configuration.
-- **Active highlight**: the active panel (or conversation home) uses the DSH theme colour and tinted background in light/dark themes.
+- **Active highlight**: the active panel (or conversation home) uses the DSH theme color and tinted background in light/dark themes.
 - **Tooltips**: ~340ms delay, switched immediately when another tooltip is open, portaled to body and following scroll/zoom.
 - **Accessibility**: `aria-label`, `aria-current`, `aria-expanded`, `aria-checked`, focus rings.
 
@@ -82,8 +88,43 @@ The settings page is registered inside DSH's **native Settings** modal. Full lon
 - Bundled **Lucide 1.94.0**, 326 curated icons (ISC, no CDN/network, 24 grid, `stroke-width:2`, round cap/join), shipped in the bundle.
 - **Rail context menu**: hover tooltips; right-click to “Change icon…”, show/hide entries and reset (order / visibility / icons / floating bar position). Visibility uses a **pin** marker (shown entries get an accent-blue pushpin, hidden rows stay blank). Supports `↑/↓/Home/End` navigation, Esc/outside-click dismissal and focus restoration.
 - **Workspace folder icons**: right-click a workspace row or its folder icon; the native menu gains **“Change folder icon…”** with a palette icon and opens the shared picker. Each workspaceId can get its own Lucide icon, or “Native folder icon (default)” restores it; choices survive collapse/expand/remount.
-- **Icon picker**: search by name/keyword/alias, 326-icon grid, arrow/Home/End focus, Esc cancel, and Use native icon / Restore default buttons at the bottom; the current icon is highlighted with the theme colour.
+- **Workspace color entry**: the same workspace menu also offers **“Change folder color…”** with a swatch-book icon, setting the color for the workspace and its active session using the Automatic theme color or any custom color.
+- **Rail color entry**: every icon in the rail management menu (including the built-in conversation home) offers **“Change icon color…”**; its custom color affects that rail icon only.
+- **Icon picker**: search by name/keyword/alias, 326-icon grid, arrow/Home/End focus, Esc cancel, and Use native icon / Restore default buttons at the bottom; the current icon is highlighted with the theme color.
 - Defaults are always native icons; replacement happens only after an explicit choice.
+
+### Rainbow workspace folders and the active session
+
+Settings → `sidebar-tuner` → **Session tree → Rainbow workspace folders**:
+
+Cycles rainbow colors across workspaces in session-tree order. The three levels grow from light to full, and right-clicking a workspace also lets you choose a custom color. Applies live and saves automatically.
+
+| Level | What is colored |
+|---|---|
+| Off (default) | Workspaces and sessions keep native DSH colors |
+| Icons only | The workspace folder glyph and its hover chevron slot use the rainbow tone |
+| Icon + name | Adds the workspace name to the previous level |
+| Add tint | Adds a soft same-hue row wash to the previous level (6% idle, 10% hover) |
+
+- Six hues cycle in session-tree workspace order: red, orange, yellow, green, blue and purple. Light and dark themes have separate lightness palettes and adapt live.
+- **Active-session follow**: the active session title uses its workspace’s tone in every rainbow level; Add tint also gives the active row a same-hue wash (8% idle, 10% hover). Inactive sessions stay neutral native rows, and search cards are unaffected. A workspace and its active session share one color, including a custom workspace color.
+- **Independent switch**: a subordinate **“Active session follows workspace color”** sliding switch sits inside the rainbow-folder setting. It defaults to on and is stored separately. Turning it off removes only rainbow coloring from the active session and other session rows; workspace folders/names/tints and custom colors keep working. Turning it back on restores the follow live. Turning only this switch on never enables the rainbow level itself, and resetting restores it to on.
+
+### Custom workspace and rail colors
+
+Right-click entry points:
+
+- **Workspace**: right-click a workspace row → **“Change folder color…”**. The color applies wherever the current rainbow level reaches on that workspace (folder glyph, name and optional row tint), and—when following is on—to the active session beneath it.
+- **Icon rail**: right-click any rail icon or the built-in home icon → **“Change icon color…”**. The color applies to the glyph, hover/active states and selected background tint; the matching glyph preview in the management menu also shows it.
+
+Color card (shown in the live capture above):
+
+- **Automatic** is the first item. For a workspace, **Automatic (rainbow)** removes that workspace’s custom color and returns to the six-color cycle. For a rail icon, **Automatic (theme accent)** follows DSH’s theme accent.
+- **24 presets**: a three-row, eight-column grid; clicking a swatch applies it immediately and closes the card. The active color has an outline and check mark.
+- **Any custom color**: use the native color well or type a hexadecimal color such as `#ef4444` (the `#` is optional; six `0-9a-f` digits). When valid, **Apply custom color** is enabled; click it or press Enter to apply. Invalid input disables the button.
+- Picking a custom workspace color while Rainbow folders is Off automatically switches the level to Icons only so the color is visible. Whether session rows also follow is still controlled independently by the Active-session follow switch.
+- Rail custom colors are independent of workspace rainbows and of Compact native / Floating bar / Compact collapsed styles. Normal, hover, pressed and selected highlight states all use the custom icon color in each style.
+- Close the card with its ×, Esc, the scrim or a right-click on empty space. Colors apply live and save automatically; choose **Automatic** for one target to remove only that override.
 
 ### Footer actions area and account entry
 
@@ -120,8 +161,8 @@ Body typography affects conversation text blocks only. **Code blocks, terminal f
 - Open via the gear button or DSH native Settings → **sidebar-tuner**.
 - Groups: **Sidebar management · Icon rail · Session tree · Body typography · Footer actions & account · Reset / Customisation**.
 - Every change applies immediately and saves automatically.
-- **Reset everything** restores sidebar management to enabled, rail style/width/icon size/icon spacing, tree scale/row height, body and terminal typography, footer actions and account entry scales, icon and workspace-folder customisation, footer fold, floating position and retracted state.
-- **Reset customisation only** clears order, visibility, rail icons, workspace icons, floating offset and retracted state, leaving appearance, scales and typography alone.
+- **Reset everything** restores sidebar management to enabled, rail style/width/icon size/icon spacing, tree scale/row height, body and terminal typography, footer actions and account entry scales, icon and workspace-folder customisation, rainbow folders to Off, active-session follow to On, all workspace/rail custom colors to empty, footer fold, floating position and retracted state.
+- **Reset customisation only** clears order, visibility, rail icons, workspace icons, workspace/rail custom colors, turns rainbow folders Off and active-session follow back On, and resets floating offset and retracted state; rail appearance, scales, typography and the master switch stay unchanged.
 
 ## Installation and updates
 
@@ -192,6 +233,7 @@ When a newer stable version is published (e.g. `0.5.3`), the native manager read
 - The icon picker has no categories/recent/hover preview/explicit confirm yet; it has search, grid, keyboard navigation and two footer buttons.
 - Export/import and custom SVG upload are not offered.
 - Icon library names use curated Chinese labels for Simplified Chinese and the official English Lucide names (proper nouns) elsewhere; search still matches Chinese/English keywords and aliases.
+- Custom colors for workspaces and rail icons accept only six-digit `#rrggbb` hex values. Session rows have no separate per-session color: they inherit the owning workspace’s rainbow or custom tone, controlled by whether the row is active and by the active-session follow switch.
 
 ## FAQ
 
@@ -203,6 +245,8 @@ When a newer stable version is published (e.g. `0.5.3`), the native manager read
 | Right edge clipped after scaling | 0.5.0 contains the width-compensation and observer-scope fixes. Reload a fresh build and report if it persists. |
 | A scale or the master switch went back to default | State is stored in local `localStorage`; check that site data was not cleared and that the profile was not changed. If saving really fails, keep the state record for diagnosis. |
 | Who changed a workspace folder icon? | Right-click the folder → Change folder icon… → Native folder icon (default). Icons are stored locally per workspace id. |
+| Why is the active session title still native after picking a custom color? | Check Settings → `sidebar-tuner` → “Active session follows workspace color”. That switch affects only session rows; the workspace itself keeps its selected color. |
+| How do I remove one workspace or rail icon custom color? | Right-click that workspace or icon → change color → click **Automatic** at the top of the card (rainbow cycle for workspaces, theme accent for rail icons). Reset restores all custom colors at once. |
 | How do I change the plugin language? | Follow DSH Settings → General → Language. The settings page, icon rail, context menus, tooltips, icon library and legacy warning switch live without restart. |
 | What is the footer billing-card area called? What if no billing plugin is installed? | Natively it is `footerActions` (the `sidebar.footer.action` list slot); this plugin's UI calls it the footer actions area. Billing cards are merely what plugins such as `dsh-cost-meter` render in that slot. With none installed the slot is empty, the fold bar still works, and scaling neither errors nor affects other regions. |
 | My old copy did not update | Only copies installed from the plugin manager/registry update. Reinstall by package name to replace other installs. |
