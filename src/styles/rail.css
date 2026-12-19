@@ -375,6 +375,19 @@ body[data-dshst-ui] .dshst-setRow { display: flex; align-items: center; justify-
 body[data-dshst-ui] .dshst-setRowText { min-width: 0; flex: 1 1 260px; }
 body[data-dshst-ui] .dshst-setRowLabel { font-size: 13px; font-weight: 500; line-height: 20px; }
 body[data-dshst-ui] .dshst-setRowDesc { margin-top: 2px; font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-tertiary, #8a8a8a); }
+/* 0.5.3-alpha.3 — subordinate switch inside the rainbow-folder setting. */
+body[data-dshst-ui] .dshst-setRow--rainbowFollow {
+  margin-top: -4px;
+  padding: 6px 8px 8px 12px;
+  border-inline-start: 2px solid var(--dsw-alias-border-l3, rgba(127, 127, 127, 0.18));
+  border-radius: 0 6px 6px 0;
+}
+body[data-dshst-ui] .dshst-setRow--rainbowFollow .dshst-setRowLabel {
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+  color: var(--dsw-alias-label-secondary, #666666);
+}
 body[data-dshst-ui] .dshst-seg {
   display: inline-flex;
   flex: none;

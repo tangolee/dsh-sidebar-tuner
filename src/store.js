@@ -10,6 +10,7 @@
  *     letterSpacing:number(em,-0.05..0.08), fontWeight:number(0=follow native),
  *     fontFeatures:[...], terminalLigatures:boolean, rowHeight:number(24..40), railGap:number|null(0..12, null=style default),
  *     rainbowFolders:'off'|'icons'|'labels'|'surfaces' (workspace folder colours; off by default),
+ *     rainbowActiveSession:boolean (active session follows its workspace colour; default true),
  *     workspaceColors:{workspaceId:'#rrggbb'} (shows only while rainbowFolders != 'off'),
  *     railColors:{entryId|'home':'#rrggbb'} (custom rail glyph colour; absent = theme default),
  *     workspaceIcons:{workspaceId:key},
@@ -41,7 +42,7 @@ const dshstStateListeners = new Set();
 let dshstLegacyMigrationStarted = false;
 
 function dshstDefaultState() {
-  return { version: DSHST_STATE_VERSION, enabled: true, railWidth: 'comfortable', iconSize: 'medium', railStyle: 'default', qoderOffset: 0, footFolded: false, railFolded: false, listScale: 1, contentLineHeight: 0, letterSpacing: 0, fontWeight: 0, fontFeatures: [], terminalLigatures: false, rowHeight: 32, railGap: null, footerScale: 1, accountScale: 1, rainbowFolders: 'off', workspaceColors: {}, railColors: {}, workspaceIcons: {}, order: [], hidden: [], icons: {} };
+  return { version: DSHST_STATE_VERSION, enabled: true, railWidth: 'comfortable', iconSize: 'medium', railStyle: 'default', qoderOffset: 0, footFolded: false, railFolded: false, listScale: 1, contentLineHeight: 0, letterSpacing: 0, fontWeight: 0, fontFeatures: [], terminalLigatures: false, rowHeight: 32, railGap: null, footerScale: 1, accountScale: 1, rainbowFolders: 'off', rainbowActiveSession: true, workspaceColors: {}, railColors: {}, workspaceIcons: {}, order: [], hidden: [], icons: {} };
 }
 
 function dshstSanitizeState(raw) {
@@ -78,6 +79,7 @@ function dshstSanitizeState(raw) {
   if (typeof raw.rowHeight === 'number' && Number.isFinite(raw.rowHeight)) base.rowHeight = Math.round(Math.max(24, Math.min(40, raw.rowHeight)));
   if (typeof raw.railGap === 'number' && Number.isFinite(raw.railGap)) base.railGap = Math.round(Math.max(0, Math.min(12, raw.railGap)));
   if (DSHST_RAINBOW_MODES.includes(raw.rainbowFolders)) base.rainbowFolders = raw.rainbowFolders;
+  if (typeof raw.rainbowActiveSession === 'boolean') base.rainbowActiveSession = raw.rainbowActiveSession;
   for (const [id, value] of Object.entries(raw.workspaceColors && typeof raw.workspaceColors === 'object' && !Array.isArray(raw.workspaceColors) ? raw.workspaceColors : {})) {
     const color = dshstNormalizeColor(value);
     if (dshstSafeColorKey(id) && color !== null) base.workspaceColors[id] = color;
@@ -174,6 +176,7 @@ function dshstSetState(mutator) {
     rowHeight: prev.rowHeight,
     railGap: prev.railGap,
     rainbowFolders: prev.rainbowFolders,
+    rainbowActiveSession: prev.rainbowActiveSession,
     workspaceColors: Object.assign({}, prev.workspaceColors),
     railColors: Object.assign({}, prev.railColors),
     workspaceIcons: Object.assign({}, prev.workspaceIcons),

@@ -180,6 +180,46 @@ test('custom workspace colours: override only that workspace and its sessions; a
   stop();
 });
 
+test('active-session follow switch: off clears only session tints while workspaces and custom colours stay; re-enable restores live', () => {
+  const h = makeSandbox({ rainbowFolders: 'surfaces', workspaceColors: { w2: '#a1b2c3' } });
+  const stop = h.api.dshstInstallWorkspaceIcons();
+  assert.equal(h.sessionAttr(1, 0), '1');
+  assert.equal(h.toneColor(h.sessions[1][0]), '#a1b2c3');
+
+  h.change({ rainbowActiveSession: false });
+  h.pump();
+  assert.deepEqual(Array.from({ length: 8 }, (_, i) => h.attr(i)), ['0', '1', '2', '3', '4', '5', '0', '1']);
+  assert.equal(h.toneColor(h.rows[1]), '#a1b2c3', 'custom workspace colour stays while sessions stop following');
+  assert.equal(h.sessions.flat().every((r) => !r.hasAttribute('data-dshst-rainbow-index') && !r.hasAttribute('data-dshst-rainbow-custom') && r.style.getPropertyValue('--dshst-rainbow') === ''), true);
+
+  h.change({ workspaceColors: { w2: '#00aa55' } });
+  h.pump();
+  assert.equal(h.toneColor(h.rows[1]), '#00aa55', 'workspace colours keep updating live while follow is off');
+  assert.equal(h.sessions.flat().every((r) => !r.hasAttribute('data-dshst-rainbow-index')), true);
+
+  h.change({ rainbowActiveSession: true });
+  h.pump();
+  assert.equal(h.sessionAttr(1, 1), '1');
+  assert.equal(h.toneColor(h.sessions[1][1]), '#00aa55', 're-enabling restores custom colour on owned sessions');
+  assert.equal(h.sessionAttr(0, 0), '0');
+
+  h.change({ rainbowActiveSession: false, rainbowFolders: 'off' });
+  h.pump();
+  assert.equal(h.rows.concat(...h.sessions).every((r) => !r.hasAttribute('data-dshst-rainbow-index')), true);
+  h.change({ rainbowActiveSession: true });
+  h.pump();
+  assert.equal(h.rows.concat(...h.sessions).every((r) => !r.hasAttribute('data-dshst-rainbow-index')), true, 'follow alone never enables the folder mode');
+  h.change({ rainbowFolders: 'icons' });
+  h.pump();
+  assert.equal(h.sessionAttr(0, 1), '0');
+  assert.equal(h.toneColor(h.sessions[1][0]), '#00aa55');
+
+  h.change({ enabled: false });
+  h.pump();
+  assert.equal(h.rows.concat(...h.sessions).every((r) => !r.hasAttribute('data-dshst-rainbow-index')), true);
+  stop();
+});
+
 test('rail colour props: only normalised custom hex adds the marker and inline variable; absent/invalid returns empty', () => {
   const h = makeSandbox({});
   const api = h.api;

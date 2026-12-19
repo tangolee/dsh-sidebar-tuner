@@ -50,8 +50,8 @@ test('settings catalog: placeholders in every translation match the English temp
   }
 });
 
-test('rainbow folder settings: six keys in all eight locales with four distinct mode labels', () => {
-  const keys = ['rainbow.label', 'rainbow.desc', 'rainbow.off', 'rainbow.icons', 'rainbow.labels', 'rainbow.surfaces'];
+test('rainbow folder settings: colors, follow switch and reset copy cover all eight locales', () => {
+  const keys = ['rainbow.label', 'rainbow.desc', 'rainbow.off', 'rainbow.icons', 'rainbow.labels', 'rainbow.surfaces', 'rainbowActive.label', 'rainbowActive.desc', 'rainbowActive.on', 'rainbowActive.off'];
   for (const locale of LOCALES) {
     for (const key of keys) assert.equal(typeof settings[locale][key], 'string', `${locale} ${key}`);
     for (const key of keys) assert.ok(settings[locale][key].trim().length > 0, `${locale} ${key} empty`);
@@ -62,7 +62,13 @@ test('rainbow folder settings: six keys in all eight locales with four distinct 
   for (const locale of LOCALES) assert.ok(settings[locale]['reset.all.desc'].toLowerCase().includes(resetTerms[locale]), `${locale} reset describes rainbow folders`);
   assert.equal(settings.zh['rainbow.label'], '工作区彩虹文件夹');
   assert.equal(settings.en['rainbow.surfaces'], 'Add tint');
-  assert.match(settings.en['rainbow.desc'], /red, orange, yellow, green, blue and purple/);
+  assert.equal(settings.zh['rainbow.desc'], '按工作区在会话树里的顺序，循环使用彩虹颜色，三档由浅至深，右键工作区也可自定义颜色；实时生效并自动保存。');
+  assert.match(settings.en['rainbow.desc'], /Cycles rainbow colors across workspaces/);
+  assert.match(settings.en['rainbow.desc'], /Applies live and saves automatically\.$/);
+  assert.equal(settings.zh['rainbowActive.label'], '活动会话跟随工作区配色');
+  assert.equal(settings.zh['rainbowActive.on'], '已开启');
+  assert.equal(settings.zh['rainbowActive.off'], '已关闭');
+  assert.notEqual(settings.en['rainbowActive.on'], settings.en['rainbowActive.off']);
 });
 
 test('ui catalog: rail, menus, picker, workspace menu and legacy alert cover all 8 locales', () => {

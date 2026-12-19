@@ -33,6 +33,7 @@ test('defaults: new density/typography/migration-era fields and no custom map', 
   assert.equal(s.footerScale, 1);
   assert.equal(s.accountScale, 1);
   assert.equal(s.rainbowFolders, 'off');
+  assert.equal(s.rainbowActiveSession, true);
   assert.deepEqual({ ...s.railColors }, {});
   assert.deepEqual({ ...s.workspaceColors }, {});
   assert.equal(s.contentLineHeight, 0);
@@ -57,6 +58,17 @@ test('rainbow folders: default off, valid modes survive sanitize, invalid or old
     assert.equal(api.dshstSanitizeState({ rainbowFolders: invalid }).rainbowFolders, 'off');
   }
   assert.equal(api.dshstSanitizeState({}).rainbowFolders, 'off');
+});
+
+test('active-session follow switch: default on, explicit off/on preserved, non-boolean/old records stay on', () => {
+  assert.equal(api.dshstDefaultState().rainbowActiveSession, true);
+  assert.equal(api.dshstSanitizeState({ rainbowActiveSession: false }).rainbowActiveSession, false);
+  assert.equal(api.dshstSanitizeState({ rainbowActiveSession: true }).rainbowActiveSession, true);
+  for (const invalid of ['false', 0, 1, null, {}, []]) {
+    assert.equal(api.dshstSanitizeState({ rainbowActiveSession: invalid }).rainbowActiveSession, true);
+  }
+  const legacy = api.dshstSanitizeState({ rainbowFolders: 'surfaces', workspaceColors: { w1: '#112233' } });
+  assert.equal(legacy.rainbowActiveSession, true, 'older stored state adopts the current follow-on behaviour');
 });
 
 test('custom colors: only #rrggbb is kept; workspace and rail maps normalise case and drop invalid entries', () => {

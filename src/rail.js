@@ -335,6 +335,7 @@ function dshstInstallWorkspaceIcons() {
     frame = 0;
     let icons = {};
     let rainbow = false;
+    let followSessions = false;
     let workspaceColors = {};
     try {
       const state = dshstGetState();
@@ -343,9 +344,10 @@ function dshstInstallWorkspaceIcons() {
       if (state.enabled !== false) {
         icons = state.workspaceIcons || {};
         rainbow = DSHST_RAINBOW_MODES.includes(state.rainbowFolders) && state.rainbowFolders !== 'off';
+        followSessions = state.rainbowActiveSession !== false;
         workspaceColors = state.workspaceColors || {};
       }
-    } catch (e) { icons = {}; rainbow = false; }
+    } catch (e) { icons = {}; rainbow = false; followSessions = false; }
     const rows = document.querySelectorAll('[data-row-key^="workspace:"]');
     let tone = 0;
     for (const row of rows) {
@@ -366,7 +368,7 @@ function dshstInstallWorkspaceIcons() {
         group = group.parentElement;
       }
       for (const sessionRow of directSessionRows(group)) {
-        if (rainbow) markTone(sessionRow, toneIndex, custom);
+        if (rainbow && followSessions) markTone(sessionRow, toneIndex, custom);
         else clearTone(sessionRow);
       }
       const key = typeof icons[id] === 'string' ? icons[id] : null;
