@@ -33,7 +33,7 @@
 
 工作区按会话树顺序循环使用彩虹六色，活动会话跟随所属工作区的颜色；工作区文件夹和图标列都从各自的右键菜单打开色卡，可选 24 种预设色或输入任意自定义色。
 
-<img src="https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/custom-colors.png" width="760" alt="颜色自定义实机截图：工作区右键菜单的更改文件夹颜色…、图标列管理菜单的更改图标颜色…，以及带自动、24 色色块、原生取色器和十六进制输入的颜色卡片" />
+![颜色自定义实机截图：工作区右键菜单的更改文件夹颜色…、图标列管理菜单的更改图标颜色…，以及带自动、24 色色块、原生取色器和十六进制输入的颜色卡片](assets/screenshots/custom-colors.png)
 
 ### 整体拖动与手动排序
 

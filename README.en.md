@@ -32,7 +32,7 @@ The same DSH sidebar in four states, left to right: **Native (plugin off)**, **C
 
 Workspaces cycle through six rainbow colors in session-tree order, and the active session follows its workspace color. Right-click menus on workspace folders and rail icons open a color card with 24 preset swatches or any custom color.
 
-<img src="https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/custom-colors.png" width="760" alt="Live color customisation capture: Change folder color… in the workspace context menu, Change icon color… in the rail menu, and the color card with Automatic, 24 swatches, a native color well and hex input" />
+![Live color customization capture: Change folder color… in the workspace context menu, Change icon color… in the rail menu, and the color card with Automatic, 24 swatches, a native color well and hex input](assets/screenshots/custom-colors.png)
 
 ### Overall drag and manual reordering
 
