@@ -32,6 +32,7 @@ test('defaults: new density/typography/migration-era fields and no custom map', 
   assert.equal(s.listScale, 1);
   assert.equal(s.footerScale, 1);
   assert.equal(s.accountScale, 1);
+  assert.equal(s.rainbowFolders, 'off');
   assert.equal(s.contentLineHeight, 0);
   assert.deepEqual(Array.from(s.fontFeatures), []);
   assert.deepEqual({ ...s.workspaceIcons }, {});
@@ -43,6 +44,17 @@ test('master switch: enabled defaults true, accepts explicit false, ignores non-
   assert.equal(api.dshstSanitizeState({ enabled: true }).enabled, true);
   assert.equal(api.dshstSanitizeState({ enabled: 'off' }).enabled, true);
   assert.equal(api.dshstSanitizeState({}).enabled, true);
+});
+
+test('rainbow folders: default off, valid modes survive sanitize, invalid or older values fall back to off', () => {
+  assert.equal(api.dshstDefaultState().rainbowFolders, 'off');
+  for (const mode of ['off', 'icons', 'labels', 'surfaces']) {
+    assert.equal(api.dshstSanitizeState({ rainbowFolders: mode }).rainbowFolders, mode);
+  }
+  for (const invalid of [true, 1, 'rainbow', 'ICONS', '', null, {}, []]) {
+    assert.equal(api.dshstSanitizeState({ rainbowFolders: invalid }).rainbowFolders, 'off');
+  }
+  assert.equal(api.dshstSanitizeState({}).rainbowFolders, 'off');
 });
 
 test('sanitize: clamps numeric ranges, de-duplicates features, keeps valid icons only', () => {

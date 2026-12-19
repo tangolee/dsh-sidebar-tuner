@@ -50,6 +50,21 @@ test('settings catalog: placeholders in every translation match the English temp
   }
 });
 
+test('rainbow folder settings: six keys in all eight locales with four distinct mode labels', () => {
+  const keys = ['rainbow.label', 'rainbow.desc', 'rainbow.off', 'rainbow.icons', 'rainbow.labels', 'rainbow.surfaces'];
+  for (const locale of LOCALES) {
+    for (const key of keys) assert.equal(typeof settings[locale][key], 'string', `${locale} ${key}`);
+    for (const key of keys) assert.ok(settings[locale][key].trim().length > 0, `${locale} ${key} empty`);
+    const labels = ['off', 'icons', 'labels', 'surfaces'].map((mode) => settings[locale]['rainbow.' + mode]);
+    assert.equal(new Set(labels).size, 4, `${locale} rainbow mode labels must be distinct`);
+  }
+  const resetTerms = { en: 'rainbow workspace folders', zh: '工作区彩虹文件夹', ja: 'レインボーフォルダー', de: 'regenbogen-ordner', es: 'arcoíris', fr: 'arc-en-ciel', ru: 'радужные', pt: 'arco-íris' };
+  for (const locale of LOCALES) assert.ok(settings[locale]['reset.all.desc'].toLowerCase().includes(resetTerms[locale]), `${locale} reset describes rainbow folders`);
+  assert.equal(settings.zh['rainbow.label'], '工作区彩虹文件夹');
+  assert.equal(settings.en['rainbow.surfaces'], 'Add tint');
+  assert.match(settings.en['rainbow.desc'], /red, orange, yellow, green, blue and purple/);
+});
+
 test('ui catalog: rail, menus, picker, workspace menu and legacy alert cover all 8 locales', () => {
   assert.deepEqual(Object.keys(uiMessages).sort(), LOCALES.slice().sort());
   const englishKeys = Object.keys(uiMessages.en).sort();

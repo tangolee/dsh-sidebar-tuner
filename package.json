@@ -1,6 +1,6 @@
 {
   "name": "dsh-sidebar-tuner",
-  "version": "0.5.2",
+  "version": "0.5.3-alpha.0",
   "description": "DSH 侧栏专项插件（客户端插件）：自绘常驻图标列（官方槽位驱动、可管理、可换图标）、侧栏缩放与密度、计费卡折叠。 | Sidebar-focused client plugin for DeepSeek Harness: a model-driven persistent icon rail, sidebar scaling and density, collapsible footer card.",
   "type": "module",
   "main": "index.js",

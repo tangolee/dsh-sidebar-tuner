@@ -19,6 +19,7 @@ function SidebarTunerSettingsPage() {
   const setWidth = (name) => dshstSetState((s) => { if (DSHST_RAIL_WIDTH_KEYS.includes(name)) s.railWidth = name; return s; });
   const setIconSize = (name) => dshstSetState((s) => { if (DSHST_ICON_SIZE_KEYS.includes(name)) s.iconSize = name; return s; });
   const setStyle = (name) => dshstSetState((s) => { s.railStyle = name === 'qoder' ? 'qoder' : 'default'; return s; });
+  const setRainbow = (name) => dshstSetState((s) => { if (DSHST_RAINBOW_MODES.includes(name)) s.rainbowFolders = name; return s; });
   const setNum = (key, min, max, raw) => {
     const n = Number(raw);
     if (!Number.isFinite(n)) return;
@@ -30,7 +31,7 @@ function SidebarTunerSettingsPage() {
     return s;
   });
   const resetCustom = () => dshstSetState((s) => {
-    s.order = []; s.hidden = []; s.icons = {}; s.workspaceIcons = {}; s.qoderOffset = 0; s.railFolded = false;
+    s.order = []; s.hidden = []; s.icons = {}; s.workspaceIcons = {}; s.qoderOffset = 0; s.railFolded = false; s.rainbowFolders = 'off';
     return s;
   });
   const resetAll = () => dshstSetState((s) => {
@@ -40,11 +41,12 @@ function SidebarTunerSettingsPage() {
     s.listScale = 1; s.contentLineHeight = 0; s.letterSpacing = 0; s.fontWeight = 0; s.fontFeatures = []; s.terminalLigatures = false;
     s.footerScale = 1; s.accountScale = 1;
     s.rowHeight = 32; s.railGap = null;
+    s.rainbowFolders = 'off';
     s.workspaceIcons = {}; s.order = []; s.hidden = []; s.icons = {};
     return s;
   });
   const customized = state.order.length > 0 || state.hidden.length > 0 || Object.keys(state.icons).length > 0
-    || Object.keys(state.workspaceIcons || {}).length > 0
+    || Object.keys(state.workspaceIcons || {}).length > 0 || state.rainbowFolders !== 'off'
     || (typeof state.qoderOffset === 'number' && state.qoderOffset !== 0) || state.railFolded === true;
   const fmtWeight = (v) => (v > 0 ? dshstFmtNumber(v, { maximumFractionDigits: 0 }) : S('native'));
   const fmtLh = (v) => (v > 0 ? dshstFmtTimes(v) : S('native'));
@@ -139,6 +141,19 @@ function SidebarTunerSettingsPage() {
       h('div', { className: 'dshst-setGroupTitle' }, S('group.tree')),
       sliderRow('listScale', 'scale.label', 'scale.desc', 0.7, 1.6, 0.01, (v) => dshstFmtPercent(v)),
       sliderRow('rowHeight', 'rowHeight.label', 'rowHeight.desc', 24, 40, 1, (v) => dshstFmtPx(v)),
+      h('div', { className: 'dshst-setRow dshst-setRow--rainbow', key: 'rainbowFolders' },
+        h('div', { className: 'dshst-setRowText' },
+          h('div', { className: 'dshst-setRowLabel' }, S('rainbow.label')),
+          h('div', { className: 'dshst-setRowDesc' }, S('rainbow.desc')),
+        ),
+        h('div', { className: 'dshst-seg', role: 'radiogroup', 'aria-label': S('rainbow.label') },
+          DSHST_RAINBOW_MODES.map((name) => h('button', {
+            key: name, type: 'button', role: 'radio', 'aria-checked': state.rainbowFolders === name ? 'true' : 'false',
+            className: 'dshst-segBtn' + (state.rainbowFolders === name ? ' is-active' : ''),
+            onClick: () => setRainbow(name),
+          }, S('rainbow.' + name))),
+        ),
+      ),
       h('div', { className: 'dshst-setRow dshst-setRow--slider', key: 'railGap' },
         h('div', { className: 'dshst-setRowText' },
           h('div', { className: 'dshst-setRowLabel' }, S('iconGap.label')),

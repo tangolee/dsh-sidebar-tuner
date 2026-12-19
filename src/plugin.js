@@ -2,7 +2,7 @@
  * Plugin body (alpha.4). Concatenated last by build.mjs; runs inside the
  * module factory where `React`, `ReactDOM` and `CSS` are already in scope.
  * ------------------------------------------------------------------------- */
-const DSHST_VERSION = '0.5.2';
+const DSHST_VERSION = '0.5.3-alpha.0';
 
 function dshstLog() {
   try {
@@ -68,7 +68,7 @@ function dshstApply(ctx) {
       document.body.removeAttribute(DSHST_SKIN);
       document.body.removeAttribute('data-dshst-off');
       document.body.removeAttribute('data-dshst-foot-folded');
-      for (const name of ['data-dshst-tree-scaled', 'data-dshst-native-collapsed', 'data-dshst-row-height', 'data-dshst-footer-scaled', 'data-dshst-account-scaled', 'data-dshst-body-lh', 'data-dshst-body-track', 'data-dshst-body-weight-on', 'data-dshst-body-feats', 'data-dshst-terminal-ligatures']) document.body.removeAttribute(name);
+      for (const name of ['data-dshst-tree-scaled', 'data-dshst-native-collapsed', 'data-dshst-row-height', 'data-dshst-rainbow', 'data-dshst-footer-scaled', 'data-dshst-account-scaled', 'data-dshst-body-lh', 'data-dshst-body-track', 'data-dshst-body-weight-on', 'data-dshst-body-feats', 'data-dshst-terminal-ligatures']) document.body.removeAttribute(name);
       for (const name of ['--dshst-rail-w', '--dshst-row-height', '--dshst-list-scale', '--dshst-list-scale-inv', '--dshst-footer-scale', '--dshst-account-scale', '--dshst-content-lh', '--dshst-body-letter-spacing', '--dshst-body-weight', '--dshst-font-features']) document.body.style.removeProperty(name);
       for (const el of document.querySelectorAll('[' + DSHST_PART + ']')) el.removeAttribute(DSHST_PART);
       dshstLog('unmounted', DSHST_VERSION);

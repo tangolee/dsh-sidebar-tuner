@@ -9,6 +9,7 @@
  *     contentLineHeight:number(0=follow native),
  *     letterSpacing:number(em,-0.05..0.08), fontWeight:number(0=follow native),
  *     fontFeatures:[...], terminalLigatures:boolean, rowHeight:number(24..40), railGap:number|null(0..12, null=style default),
+ *     rainbowFolders:'off'|'icons'|'labels'|'surfaces' (workspace folder colours; off by default),
  *     workspaceIcons:{workspaceId:key},
  *     order:[id...], hidden:[id...], icons:{id:key} }
  * Legacy alpha.3 records carrying `buttonSize` are migrated on read.
@@ -21,12 +22,14 @@ const DSHST_ICON_SIZES = Object.freeze({ small: 14, medium: 16, large: 20 });
 const DSHST_RAIL_WIDTH_KEYS = Object.freeze(Object.keys(DSHST_RAIL_WIDTHS));
 const DSHST_ICON_SIZE_KEYS = Object.freeze(Object.keys(DSHST_ICON_SIZES));
 const DSHST_FONT_FEATURES = Object.freeze(['calt', 'case', 'tnum', 'ss01', 'cv11']);
+const DSHST_RAINBOW_MODES = Object.freeze(['off', 'icons', 'labels', 'surfaces']);
+const DSHST_RAINBOW_TONES = 6;
 let dshstStateCache = null;
 const dshstStateListeners = new Set();
 let dshstLegacyMigrationStarted = false;
 
 function dshstDefaultState() {
-  return { version: DSHST_STATE_VERSION, enabled: true, railWidth: 'comfortable', iconSize: 'medium', railStyle: 'default', qoderOffset: 0, footFolded: false, railFolded: false, listScale: 1, contentLineHeight: 0, letterSpacing: 0, fontWeight: 0, fontFeatures: [], terminalLigatures: false, rowHeight: 32, railGap: null, footerScale: 1, accountScale: 1, workspaceIcons: {}, order: [], hidden: [], icons: {} };
+  return { version: DSHST_STATE_VERSION, enabled: true, railWidth: 'comfortable', iconSize: 'medium', railStyle: 'default', qoderOffset: 0, footFolded: false, railFolded: false, listScale: 1, contentLineHeight: 0, letterSpacing: 0, fontWeight: 0, fontFeatures: [], terminalLigatures: false, rowHeight: 32, railGap: null, footerScale: 1, accountScale: 1, rainbowFolders: 'off', workspaceIcons: {}, order: [], hidden: [], icons: {} };
 }
 
 function dshstSanitizeState(raw) {
@@ -62,6 +65,7 @@ function dshstSanitizeState(raw) {
   if (typeof raw.terminalLigatures === 'boolean') base.terminalLigatures = raw.terminalLigatures;
   if (typeof raw.rowHeight === 'number' && Number.isFinite(raw.rowHeight)) base.rowHeight = Math.round(Math.max(24, Math.min(40, raw.rowHeight)));
   if (typeof raw.railGap === 'number' && Number.isFinite(raw.railGap)) base.railGap = Math.round(Math.max(0, Math.min(12, raw.railGap)));
+  if (DSHST_RAINBOW_MODES.includes(raw.rainbowFolders)) base.rainbowFolders = raw.rainbowFolders;
   if (Array.isArray(raw.order)) base.order = raw.order.filter((x) => typeof x === 'string');
   if (Array.isArray(raw.hidden)) base.hidden = raw.hidden.filter((x) => typeof x === 'string');
   if (raw.icons && typeof raw.icons === 'object') {
@@ -149,6 +153,7 @@ function dshstSetState(mutator) {
     terminalLigatures: prev.terminalLigatures,
     rowHeight: prev.rowHeight,
     railGap: prev.railGap,
+    rainbowFolders: prev.rainbowFolders,
     workspaceIcons: Object.assign({}, prev.workspaceIcons),
     order: prev.order.slice(),
     hidden: prev.hidden.slice(),

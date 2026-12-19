@@ -263,14 +263,22 @@ function dshstInstallWorkspaceIcons() {
   const applyAll = () => {
     frame = 0;
     let icons = {};
+    let rainbow = false;
     try {
       const state = dshstGetState();
       // While the master switch is off, strip any custom folder glyphs so the
       // native session tree is shown untouched (preferences stay in the store).
-      if (state.enabled !== false) icons = state.workspaceIcons || {};
-    } catch (e) { icons = {}; }
+      if (state.enabled !== false) {
+        icons = state.workspaceIcons || {};
+        rainbow = DSHST_RAINBOW_MODES.includes(state.rainbowFolders) && state.rainbowFolders !== 'off';
+      }
+    } catch (e) { icons = {}; rainbow = false; }
     const rows = document.querySelectorAll('[data-row-key^="workspace:"]');
+    let tone = 0;
     for (const row of rows) {
+      if (rainbow) row.setAttribute('data-dshst-rainbow-index', String(tone % DSHST_RAINBOW_TONES));
+      else if (row.hasAttribute('data-dshst-rainbow-index')) row.removeAttribute('data-dshst-rainbow-index');
+      tone += 1;
       const rowKey = row.getAttribute('data-row-key') || '';
       const id = rowKey.slice('workspace:'.length);
       const key = typeof icons[id] === 'string' ? icons[id] : null;
@@ -313,6 +321,7 @@ function dshstInstallWorkspaceIcons() {
       const glyph = folder.querySelector(':scope > .dshst-wsGlyphNode');
       if (glyph) glyph.remove();
     }
+    for (const row of document.querySelectorAll('[data-dshst-rainbow-index]')) row.removeAttribute('data-dshst-rainbow-index');
   };
 }
 
@@ -506,6 +515,17 @@ function SidebarRail(props) {
       b.style.removeProperty('--dshst-row-height');
     };
   }, [store.rowHeight, store.enabled]);
+
+  // Workspace rainbow folders (0.5.3-alpha.0). The mode gates the stylesheet;
+  // dshstInstallWorkspaceIcons tags each workspace row with its six-colour
+  // cycle position. Switching off removes both, leaving the native tree.
+  React.useEffect(() => {
+    const b = document.body;
+    const mode = DSHST_RAINBOW_MODES.includes(store.rainbowFolders) ? store.rainbowFolders : 'off';
+    if (store.enabled !== false && mode !== 'off') b.setAttribute('data-dshst-rainbow', mode);
+    else b.removeAttribute('data-dshst-rainbow');
+    return () => { try { b.removeAttribute('data-dshst-rainbow'); } catch (e) { /* ignore */ } };
+  }, [store.rainbowFolders, store.enabled]);
 
   // Footer scales: the generic footer actions area (sidebar.footer.action —
   // where plugins such as billing cards render; includes our fold bar) and the

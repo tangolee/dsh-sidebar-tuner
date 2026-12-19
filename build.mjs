@@ -95,7 +95,9 @@ function build() {
     mappings: mappingLines.join(';'),
   };
 
-  const js = outLines.join('\n') + '\n';
+  // The four-space source indentation above must not turn blank source lines
+  // into trailing whitespace in the checked-in artifact.
+  const js = outLines.join('\n').replace(/[ \t]+$/gm, '') + '\n';
   // syntax gate before touching the published artifact
   // eslint-disable-next-line no-new-func
   new Function('window', js);

@@ -711,6 +711,53 @@ body[data-dshst-ui][data-dshst-row-height] [data-dshst-part~="region-area"] [dat
   height: var(--dshst-row-height, 32px) !important;
 }
 
+/* ---------------------------------------------------------------------------
+ * 0.5.3-alpha.0 — rainbow workspace folders, modelled on Primary's colourful
+ * folders. Tone 0..5 follows workspace order and repeats: red, orange, yellow,
+ * green, blue, purple. The six hues use Primary's dark-theme values in dark
+ * mode; the light-mode orange/yellow text lightness is lowered slightly for
+ * readable folder names on DSH's white surface. Only workspace rows are
+ * touched, and every rule requires both the body mode token and the row tone
+ * token written by dshstInstallWorkspaceIcons. Master off gates restore native.
+ * ------------------------------------------------------------------------- */
+body[data-dshst-ui][data-dshst-rainbow]:not([data-dshst-off]) [data-row-key^="workspace:"][data-dshst-rainbow-index="0"] { --dshst-rainbow: hsl(4 56% 48%); }
+body[data-dshst-ui][data-dshst-rainbow]:not([data-dshst-off]) [data-row-key^="workspace:"][data-dshst-rainbow-index="1"] { --dshst-rainbow: hsl(18 69% 42%); }
+body[data-dshst-ui][data-dshst-rainbow]:not([data-dshst-off]) [data-row-key^="workspace:"][data-dshst-rainbow-index="2"] { --dshst-rainbow: hsl(40 98% 29%); }
+body[data-dshst-ui][data-dshst-rainbow]:not([data-dshst-off]) [data-row-key^="workspace:"][data-dshst-rainbow-index="3"] { --dshst-rainbow: hsl(153 65% 29%); }
+body[data-dshst-ui][data-dshst-rainbow]:not([data-dshst-off]) [data-row-key^="workspace:"][data-dshst-rainbow-index="4"] { --dshst-rainbow: hsl(200 64% 37%); }
+body[data-dshst-ui][data-dshst-rainbow]:not([data-dshst-off]) [data-row-key^="workspace:"][data-dshst-rainbow-index="5"] { --dshst-rainbow: hsl(275 37% 43%); }
+body[data-ds-dark-theme][data-dshst-ui][data-dshst-rainbow]:not([data-dshst-off]) [data-row-key^="workspace:"][data-dshst-rainbow-index="0"] { --dshst-rainbow: hsl(4 90% 61%); }
+body[data-ds-dark-theme][data-dshst-ui][data-dshst-rainbow]:not([data-dshst-off]) [data-row-key^="workspace:"][data-dshst-rainbow-index="1"] { --dshst-rainbow: hsl(24 84% 50%); }
+body[data-ds-dark-theme][data-dshst-ui][data-dshst-rainbow]:not([data-dshst-off]) [data-row-key^="workspace:"][data-dshst-rainbow-index="2"] { --dshst-rainbow: hsl(42 79% 51%); }
+body[data-ds-dark-theme][data-dshst-ui][data-dshst-rainbow]:not([data-dshst-off]) [data-row-key^="workspace:"][data-dshst-rainbow-index="3"] { --dshst-rainbow: hsl(154 57% 42%); }
+body[data-ds-dark-theme][data-dshst-ui][data-dshst-rainbow]:not([data-dshst-off]) [data-row-key^="workspace:"][data-dshst-rainbow-index="4"] { --dshst-rainbow: hsl(194 59% 56%); }
+body[data-ds-dark-theme][data-dshst-ui][data-dshst-rainbow]:not([data-dshst-off]) [data-row-key^="workspace:"][data-dshst-rainbow-index="5"] { --dshst-rainbow: hsl(242 52% 69%); }
+
+/* All three modes colour the folder glyph (or the hover chevron in the same
+ * slot); the plugin's custom workspace glyph inherits this colour as well. */
+body[data-dshst-ui][data-dshst-rainbow]:not([data-dshst-off]) [data-row-key^="workspace:"][data-dshst-rainbow-index] > span:nth-child(1),
+body[data-dshst-ui][data-dshst-rainbow]:not([data-dshst-off]) [data-row-key^="workspace:"][data-dshst-rainbow-index] > span:nth-child(2) {
+  color: var(--dshst-rainbow) !important;
+}
+
+/* Labels and tint modes also colour the workspace name's text container. */
+body[data-dshst-ui][data-dshst-rainbow="labels"]:not([data-dshst-off]) [data-row-key^="workspace:"][data-dshst-rainbow-index] > span:nth-child(3),
+body[data-dshst-ui][data-dshst-rainbow="surfaces"]:not([data-dshst-off]) [data-row-key^="workspace:"][data-dshst-rainbow-index] > span:nth-child(3) {
+  color: var(--dshst-rainbow) !important;
+}
+
+/* Surfaces mode adds a restrained same-hue wash; hover deepens it slightly.
+ * 6% / 10% keeps coloured names readable in both themes. */
+body[data-dshst-ui][data-dshst-rainbow="surfaces"]:not([data-dshst-off]) [data-row-key^="workspace:"][data-dshst-rainbow-index] {
+  background-color: color-mix(in srgb, var(--dshst-rainbow) 6%, transparent) !important;
+  transition: background-color 0.12s var(--ds-ease-in-out, ease);
+}
+@media (hover: hover) {
+  body[data-dshst-ui][data-dshst-rainbow="surfaces"]:not([data-dshst-off]) [data-row-key^="workspace:"][data-dshst-rainbow-index]:hover {
+    background-color: color-mix(in srgb, var(--dshst-rainbow) 10%, transparent) !important;
+  }
+}
+
 /* Native compact collapsed keeps our docked 40px rail at x=8..48, but the
  * host shrinks its own sidebar column to zero so centreCol would start at x=0
  * and the rail would paint over its title/tabs. Reserve the 48px rail column
