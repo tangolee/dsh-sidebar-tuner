@@ -18,7 +18,7 @@ const check = (name, ok, detail) => {
 };
 
 console.log('== 0.5.x 客户端插件检查 ==');
-check('版本号为 0.5.3（正式版）', /^0\.5\.3$/.test(pkg.version), pkg.version);
+check('版本号为 0.5.4-alpha.0（本地预览版）', /^0\.5\.4-alpha\.0$/.test(pkg.version), pkg.version);
 check('package.json 声明 client 入口', pkg.dsh && pkg.dsh.client && pkg.dsh.client.platform === 'web');
 check('exports 暴露 ./client', pkg.exports && pkg.exports['./client'] === './client.js');
 check('exports 暴露 .', pkg.exports && pkg.exports['.'] === './index.js');
@@ -98,6 +98,22 @@ check('0.5.3-alpha.2：自定义图标色覆盖基础、悬浮风格与紧凑折
   return custom > qoder && custom > collapsed && qoder > 0 && collapsed > 0
     && css.includes('body[data-dshst-ui] .dshst-railBtn[data-dshst-color]:active {')
     && css.includes('body[data-dshst-ui] .dshst-railBtn[data-dshst-color].is-active:hover {');
+})());
+check('0.5.4-alpha.0：图标列悬停高亮与灵动微动效（悬浮条 8% 柔光底、自定义色 10% 呼应底；真实鼠标悬停且未选中/未拖拽时缩放 1.1 倍并轻转 -6°，移开或选中归位，减弱动态模式关闭）', (() => {
+  const start = css.indexOf('body[data-dshst-ui] .dshst-rail--qoder .dshst-railBtn:hover {');
+  const qoderHover = start < 0 ? '' : css.slice(start, css.indexOf('}', start) + 1);
+  return qoderHover.includes('background: color-mix(in srgb, var(--dshst-qoder-ink) 8%, transparent);')
+    && !qoderHover.includes('background: transparent;')
+    && css.includes('body[data-dshst-ui] .dshst-railBtn[data-dshst-color]:not(.is-active):not(.is-dragging):hover {')
+    && css.includes('background: color-mix(in srgb, var(--dshst-rail-color) 10%, transparent);')
+    && css.includes('@media (hover: hover) and (pointer: fine) {')
+    && css.includes('.dshst-rail:not(.is-dragging) .dshst-railBtn:hover:not(.is-active):not(.is-dragging) svg {')
+    && css.includes('transform: scale(1.1) rotate(-6deg);')
+    && css.includes('transition: transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1);')
+    && css.includes('transform-origin: center;')
+    && css.includes('transition: transform 160ms cubic-bezier(0.22, 0.8, 0.3, 1);')
+    && css.includes('transform: none !important;')
+    && css.includes('transition: none !important;');
 })());
 check('左上角原生折叠按钮保持原始状态（不注入位移/样式）', !css.includes('[data-sidebar-toggle]') && !client.includes('[data-sidebar-toggle]'));
 check('展开态会话区显式让出图标列宽度（冷启动不重叠）', css.includes('[data-dshst-part~="region-area"]') && css.includes('margin-left: var(--dshst-rail-w, 40px)') && client.includes("setProperty('--dshst-rail-w'"));

@@ -88,6 +88,18 @@ body[data-dshst-ui] .dshst-railBtn:focus-visible {
 
 body[data-dshst-ui] .dshst-railBtn svg {
   display: block;
+  transform-origin: center;
+  transition: transform 160ms cubic-bezier(0.22, 0.8, 0.3, 1);
+}
+
+/* 0.5.4-alpha.0 — a small, one-shot "look up" on real mouse hover. Only the
+ * glyph moves; the hit target stays put so the tooltip and click geometry do
+ * not shift. Selected and dragged buttons return to their resting glyph. */
+@media (hover: hover) and (pointer: fine) {
+  body[data-dshst-ui] .dshst-rail:not(.is-dragging) .dshst-railBtn:hover:not(.is-active):not(.is-dragging) svg {
+    transform: scale(1.1) rotate(-6deg);
+    transition: transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
 }
 
 body[data-dshst-ui] .dshst-railSep {
@@ -123,6 +135,11 @@ body[data-dshst-ui]:has([data-sidebar-drawer]) .dshst-rail {
 @media (prefers-reduced-motion: reduce) {
   body[data-dshst-ui] .dshst-railBtn {
     transition: none;
+  }
+  body[data-dshst-ui] .dshst-railBtn svg {
+    transform: none !important;
+    transition: none !important;
+    animation: none;
   }
   body[data-dshst-ui] .dshst-railGrip {
     transition: none;
@@ -515,7 +532,7 @@ body[data-dshst-ui] .dshst-rail--qoder .dshst-railBtn {
 }
 
 body[data-dshst-ui] .dshst-rail--qoder .dshst-railBtn:hover {
-  background: transparent;
+  background: color-mix(in srgb, var(--dshst-qoder-ink) 8%, transparent);
   color: var(--dshst-qoder-ink);
 }
 
@@ -576,6 +593,10 @@ body[data-dshst-ui] .dshst-railBtn[data-dshst-color].is-active:hover {
 }
 body[data-dshst-ui] .dshst-railBtn[data-dshst-color].is-active:hover {
   background: color-mix(in srgb, var(--dshst-rail-color) 18%, transparent);
+}
+/* Non-selected custom-colour icons echo their own ink in the hover wash. */
+body[data-dshst-ui] .dshst-railBtn[data-dshst-color]:not(.is-active):not(.is-dragging):hover {
+  background: color-mix(in srgb, var(--dshst-rail-color) 10%, transparent);
 }
 
 /* alpha.6 — Qoder rail vertical move grip. Only rendered in Qoder style. */
