@@ -6,7 +6,7 @@ A client-side tuning plugin for the DSH desktop sidebar and body typography: a m
 
 ![dsh-sidebar-tuner: icon rail, session tree, footer actions area and typography](https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/hero-1280x640.png)
 
-**Current version: `0.5.3` (stable)**
+**Current version: `0.5.4` (stable)**
 
 ## Screenshots
 
@@ -72,6 +72,8 @@ The settings page is registered inside DSH's **native Settings** modal. Full lon
 - **Icon spacing**: `0–12px`; `Auto` follows the current style (Compact native `2px`, Floating bar `4px`); explicit values are saved.
 - **Model-driven**: entries come from the `sidebar.panellist` slot; by default each entry's own native icon component is rendered. Order, visibility and icon choices are remembered by `id`, so temporarily absent panels keep their configuration.
 - **Active highlight**: the active panel (or conversation home) uses the DSH theme color and tinted background in light/dark themes.
+- **Hover feedback**: an unselected icon reveals a soft wash while hovered. The Floating bar uses an 8% ink wash; an icon with its own custom color gets a matching 10% wash in every rail style instead of a generic gray.
+- **Subtle motion**: on real mouse hover, only an unselected, non-dragging icon glyph eases to 1.10× and rotates −6° (about 180ms in, 160ms back). The hit area and neighbouring icons stay put. Selecting the icon immediately restores its resting pose while keeping the selected highlight; drags and touch input do not animate, and `prefers-reduced-motion: reduce` removes the movement and transitions entirely.
 - **Tooltips**: ~340ms delay, switched immediately when another tooltip is open, portaled to body and following scroll/zoom.
 - **Accessibility**: `aria-label`, `aria-current`, `aria-expanded`, `aria-checked`, focus rings.
 
@@ -170,18 +172,18 @@ In DSH Plugin Manager → Add plugin → **Package name or address**, you can en
 
 ### Option 1: Direct GitHub Release tarball link (available now, recommended)
 
-Paste the v0.5.3 release asset URL into Plugin Manager:
+Paste the v0.5.4 release asset URL into Plugin Manager:
 
 ```text
-https://github.com/tangolee/dsh-sidebar-tuner/releases/download/v0.5.3/dsh-sidebar-tuner-0.5.3.tgz
+https://github.com/tangolee/dsh-sidebar-tuner/releases/download/v0.5.4/dsh-sidebar-tuner-0.5.4.tgz
 ```
 
-- Set to stable `0.5.3` (does not follow `main`). GitHub addresses and direct `.tgz` links bypass npm registries, so this machine must reach GitHub directly or through a configured proxy.
-- Release page: <https://github.com/tangolee/dsh-sidebar-tuner/releases/tag/v0.5.3>; the asset can also be downloaded manually for archival.
+- Set to stable `0.5.4` (does not follow `main`). GitHub addresses and direct `.tgz` links bypass npm registries, so this machine must reach GitHub directly or through a configured proxy.
+- Release page: <https://github.com/tangolee/dsh-sidebar-tuner/releases/tag/v0.5.4>; the asset can also be downloaded manually for archival.
 
 ### Option 2: Local directory / offline install
 
-Download and extract `dsh-sidebar-tuner-0.5.3.tgz` (an npm tarball extracts to a `package` directory), then enter that directory's absolute path in Plugin Manager, for example:
+Download and extract `dsh-sidebar-tuner-0.5.4.tgz` (an npm tarball extracts to a `package` directory), then enter that directory's absolute path in Plugin Manager, for example:
 
 ```text
 D:\plugins\sidebar-tuner\package
@@ -199,15 +201,15 @@ Installs from the repository and follows the latest commit on the default branch
 
 ### Option 4: npm package name
 
-Now that `0.5.3` is published to npm, install the stable release by package name in Plugin Manager:
+Now that `0.5.4` is published to npm, install the stable release by package name in Plugin Manager:
 
 ```text
-dsh-sidebar-tuner@0.5.3
+dsh-sidebar-tuner@0.5.4
 ```
 
-When a newer stable version is published (e.g. `0.5.4`), the native manager reads available versions from the configured npm registry and offers an update on the detail page. If `0.5.3` is not yet visible in the manager, use Option 1 or 2 (GitHub Release or local directory).
+When a newer stable version is published (e.g. `0.5.5`), the native manager reads available versions from the configured npm registry and offers an update on the detail page. If `0.5.4` is not yet visible in the manager, use Option 1 or 2 (GitHub Release or local directory).
 
-> Prereleases (such as `0.5.0-alpha.10`) are hidden behind “Show prerelease versions” in the native version list; stable `0.5.3` needs no checkbox.
+> Prereleases (such as `0.5.0-alpha.10`) are hidden behind “Show prerelease versions” in the native version list; stable `0.5.4` needs no checkbox.
 
 ### Requirements
 
@@ -217,7 +219,7 @@ When a newer stable version is published (e.g. `0.5.4`), the native manager read
 ## Upgrading from 0.4.x
 
 1. Uninstall the enabled 0.4.x plugin and restart DSH.
-2. Install `0.5.3`. If the old folder still has `override.json`, first launch read-only maps `listScale`, `railWidth→Compact/Comfortable/Wide`, `foldedGap→icon spacing`, `terminalLigatures` and restored body-typography fields. The old icon rowHeight is not mapped to the new session-tree rowHeight; retired fields are dropped and existing 0.5 state is never overwritten.
+2. Install `0.5.4`. If the old folder still has `override.json`, first launch read-only maps `listScale`, `railWidth→Compact/Comfortable/Wide`, `foldedGap→icon spacing`, `terminalLigatures` and restored body-typography fields. The old icon rowHeight is not mapped to the new session-tree rowHeight; retired fields are dropped and existing 0.5 state is never overwritten.
 3. The five-page custom panel is gone: use DSH **native Settings → sidebar-tuner**. State stays in local storage; `override.json` and `live.css` are no longer written.
 4. Font family/size now belong to native DSH font settings; the old sidebar font family and terminal tracking are no longer offered.
 

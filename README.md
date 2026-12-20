@@ -6,7 +6,7 @@
 
 ![dsh-sidebar-tuner：图标列、会话树、底部操作区与正文排版](https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/hero-1280x640.png)
 
-**当前版本：`0.5.3` 正式版**
+**当前版本：`0.5.4` 正式版**
 
 ## 界面预览
 
@@ -73,6 +73,8 @@
 - **图标间距**：`0–12px` 可调；「默认」跟随当前样式（紧凑原生 `2px`、悬浮条 `4px`），自定义值自动保存。
 - **模型驱动**：条目来自 `sidebar.panellist` 槽位，默认渲染条目自带原生图标组件；按 `id` 记住顺序、显隐和图标，面板暂时消失不丢配置。
 - **选中高亮**：当前活动面板（或对话首页）使用 DSH 主题色着色与同色浅底，亮/暗主题自动切换。
+- **悬停反馈**：未选中的图标悬停时浮出柔和浅底。悬浮条使用约 8% 的墨色柔光；单独选过颜色的图标会在所有风格下用自己的颜色调出约 10% 的同色浅底，和图标本体呼应。
+- **轻动效**：真实鼠标悬停未选中的图标时，只有图标本体平滑放大到 1.10 倍并轻转 -6°，进入约 180ms、移开约 160ms 平滑复位，按钮热区和邻居都不移动。选中后立即恢复正常图标姿态并保留选中高亮；拖拽中以及触屏环境不播放，`prefers-reduced-motion: reduce` 下完全关闭位移与过渡。
 - **悬停提示**：约 340ms 延迟，portal 到 body，跟随滚动/缩放。
 - **无障碍**：`aria-label` / `aria-current` / `aria-expanded` / `aria-checked`、焦点环。
 
@@ -171,18 +173,18 @@ DSH 插件管理页 → 添加插件 →「包名或地址」支持填写 **npm 
 
 ### 方式一：GitHub Release 压缩包直链（当前立即可用，推荐）
 
-把 v0.5.3 附件的直链粘贴到插件管理页：
+把 v0.5.4 附件的直链粘贴到插件管理页：
 
 ```text
-https://github.com/tangolee/dsh-sidebar-tuner/releases/download/v0.5.3/dsh-sidebar-tuner-0.5.3.tgz
+https://github.com/tangolee/dsh-sidebar-tuner/releases/download/v0.5.4/dsh-sidebar-tuner-0.5.4.tgz
 ```
 
-- 指定 `0.5.3` 正式版，不随 `main` 变化；GitHub 地址和 `.tgz` 直链不经过 npm 安装源，需要本机能直接访问 GitHub 或已配置代理。
-- 发布页：<https://github.com/tangolee/dsh-sidebar-tuner/releases/tag/v0.5.3>；附件也可手动下载留档。
+- 指定 `0.5.4` 正式版，不随 `main` 变化；GitHub 地址和 `.tgz` 直链不经过 npm 安装源，需要本机能直接访问 GitHub 或已配置代理。
+- 发布页：<https://github.com/tangolee/dsh-sidebar-tuner/releases/tag/v0.5.4>；附件也可手动下载留档。
 
 ### 方式二：本地目录 / 离线安装
 
-下载 `dsh-sidebar-tuner-0.5.3.tgz` 并解压（npm 压缩包解压后得到 `package` 目录），在插件管理页填写该目录的绝对路径，例如：
+下载 `dsh-sidebar-tuner-0.5.4.tgz` 并解压（npm 压缩包解压后得到 `package` 目录），在插件管理页填写该目录的绝对路径，例如：
 
 ```text
 D:\plugins\sidebar-tuner\package
@@ -200,15 +202,15 @@ https://github.com/tangolee/dsh-sidebar-tuner
 
 ### 方式四：npm 包名
 
-在 npm 上已发布 `0.5.3` 后，可在插件管理页按包名安装正式版：
+在 npm 上已发布 `0.5.4` 后，可在插件管理页按包名安装正式版：
 
 ```text
-dsh-sidebar-tuner@0.5.3
+dsh-sidebar-tuner@0.5.4
 ```
 
-后续发布更高的正式版本（如 `0.5.4`）时，原生插件管理页会从配置的 npm 安装源读取版本信息并显示可更新版本；在详情页更新即可。若管理页暂时搜不到 `0.5.3`，请使用方式一/二（GitHub Release 或本地目录）。
+后续发布更高的正式版本（如 `0.5.5`）时，原生插件管理页会从配置的 npm 安装源读取版本信息并显示可更新版本；在详情页更新即可。若管理页暂时搜不到 `0.5.4`，请使用方式一/二（GitHub Release 或本地目录）。
 
-> 预发布版本（如 `0.5.0-alpha.10`）在原生版本列表中默认归入「显示预发布版本」，正式版 `0.5.3` 不需要勾选。
+> 预发布版本（如 `0.5.0-alpha.10`）在原生版本列表中默认归入「显示预发布版本」，正式版 `0.5.4` 不需要勾选。
 
 ### 环境要求
 
@@ -218,7 +220,7 @@ dsh-sidebar-tuner@0.5.3
 ## 从旧版 0.4.x 升级
 
 1. 先卸载仍启用的 0.4.x 插件并重启 DSH，避免同时加载。
-2. 安装 `0.5.3`；若旧目录仍有 `override.json`，首次启动会只读映射 `listScale`、`railWidth→紧凑/舒适/宽松`、`foldedGap→图标间距`、`terminalLigatures` 及已恢复的正文排版字段。旧图标行高不映射到新会话树行高；退役字段丢弃，已有新状态不会被覆盖。
+2. 安装 `0.5.4`；若旧目录仍有 `override.json`，首次启动会只读映射 `listScale`、`railWidth→紧凑/舒适/宽松`、`foldedGap→图标间距`、`terminalLigatures` 及已恢复的正文排版字段。旧图标行高不映射到新会话树行高；退役字段丢弃，已有新状态不会被覆盖。
 3. 旧版五页自绘面板已移除：现在使用 DSH **原生设置 → sidebar-tuner**，改动保存到本机 state，不再写 `override.json` 或注入 `live.css`。
 4. 字体族与字号改用 DSH 原生字体设置；旧版侧栏字体族、终端字距等不再提供。
 

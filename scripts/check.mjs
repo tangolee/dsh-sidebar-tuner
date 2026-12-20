@@ -18,7 +18,7 @@ const check = (name, ok, detail) => {
 };
 
 console.log('== 0.5.x 客户端插件检查 ==');
-check('版本号为 0.5.4-alpha.0（本地预览版）', /^0\.5\.4-alpha\.0$/.test(pkg.version), pkg.version);
+check('版本号为 0.5.4（正式版）', /^0\.5\.4$/.test(pkg.version), pkg.version);
 check('package.json 声明 client 入口', pkg.dsh && pkg.dsh.client && pkg.dsh.client.platform === 'web');
 check('exports 暴露 ./client', pkg.exports && pkg.exports['./client'] === './client.js');
 check('exports 暴露 .', pkg.exports && pkg.exports['.'] === './index.js');
