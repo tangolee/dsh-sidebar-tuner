@@ -46,6 +46,7 @@ const DSHST_LOCAL_PARTS = Object.freeze({
   footerActions: 'footer-actions',
   settingsArea: 'settings-area',
   centerCol: 'center-col',
+  frame: 'app-frame',
 });
 
 /** Extract the local segment from `<hash>_<local>` or `_<hash>_<local>`. */
@@ -106,11 +107,22 @@ function dshstInstallParts() {
   // Conversation center column lives outside the sidebar slot. Tag it (and
   // remounts) with its own token so typography rules never depend on a
   // CSS-module hash; tag() removes our attribute when the class is gone.
+  // The enclosing AppFrame is tagged too: the optional frosted material puts
+  // its glass + tint on that one shell and leaves the centre column opaque.
+  const tagFrame = (center) => {
+    let parent = center && center.parentElement;
+    for (let depth = 0; parent && depth < 4; depth += 1, parent = parent.parentElement) {
+      if (!parent.classList) continue;
+      for (const token of parent.classList) {
+        if (dshstLocalName(token) === 'frame') { tag(parent); return; }
+      }
+    }
+  };
   const walkCenters = (root) => {
     if (!root || root.nodeType !== 1) return;
-    if (root.matches && root.matches('[class*="centerCol"]')) tag(root);
+    if (root.matches && root.matches('[class*="centerCol"]')) { tag(root); tagFrame(root); }
     if (!root.querySelectorAll) return;
-    for (const el of root.querySelectorAll('[class*="centerCol"]')) tag(el);
+    for (const el of root.querySelectorAll('[class*="centerCol"]')) { tag(el); tagFrame(el); }
   };
 
   const flush = () => {

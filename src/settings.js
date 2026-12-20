@@ -19,6 +19,7 @@ function SidebarTunerSettingsPage() {
   const setWidth = (name) => dshstSetState((s) => { if (DSHST_RAIL_WIDTH_KEYS.includes(name)) s.railWidth = name; return s; });
   const setIconSize = (name) => dshstSetState((s) => { if (DSHST_ICON_SIZE_KEYS.includes(name)) s.iconSize = name; return s; });
   const setStyle = (name) => dshstSetState((s) => { s.railStyle = name === 'qoder' ? 'qoder' : 'default'; return s; });
+  const setMaterial = (name) => dshstSetState((s) => { s.sidebarMaterial = name === 'mint' ? 'mint' : 'native'; return s; });
   const setRainbow = (name) => dshstSetState((s) => { if (DSHST_RAINBOW_MODES.includes(name)) s.rainbowFolders = name; return s; });
   const setNum = (key, min, max, raw) => {
     const n = Number(raw);
@@ -38,6 +39,7 @@ function SidebarTunerSettingsPage() {
   const resetAll = () => dshstSetState((s) => {
     s.enabled = true;
     s.railWidth = 'comfortable'; s.iconSize = 'medium'; s.railStyle = 'default';
+    s.sidebarMaterial = 'native';
     s.qoderOffset = 0; s.footFolded = false; s.railFolded = false;
     s.listScale = 1; s.contentLineHeight = 0; s.letterSpacing = 0; s.fontWeight = 0; s.fontFeatures = []; s.terminalLigatures = false;
     s.footerScale = 1; s.accountScale = 1;
@@ -100,6 +102,19 @@ function SidebarTunerSettingsPage() {
     ),
     h('section', { className: 'dshst-setGroup' },
       h('div', { className: 'dshst-setGroupTitle' }, S('group.rail')),
+      h('div', { className: 'dshst-setRow dshst-setRow--material', key: 'sidebarMaterial' },
+        h('div', { className: 'dshst-setRowText' },
+          h('div', { className: 'dshst-setRowLabel' }, S('material.label')),
+          h('div', { className: 'dshst-setRowDesc' }, S('material.desc')),
+        ),
+        h('div', { className: 'dshst-seg', role: 'radiogroup', 'aria-label': S('material.label') },
+          [['native', S('material.native')], ['mint', S('material.mint')]].map(([name, label]) => h('button', {
+            key: name, type: 'button', role: 'radio', 'aria-checked': (state.sidebarMaterial === 'mint' ? 'mint' : 'native') === name ? 'true' : 'false',
+            className: 'dshst-segBtn' + ((state.sidebarMaterial === 'mint' ? 'mint' : 'native') === name ? ' is-active' : ''),
+            onClick: () => setMaterial(name),
+          }, label)),
+        ),
+      ),
       h('div', { className: 'dshst-setRow' },
         h('div', { className: 'dshst-setRowText' },
           h('div', { className: 'dshst-setRowLabel' }, S('style.label')),

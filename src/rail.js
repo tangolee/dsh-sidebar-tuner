@@ -606,6 +606,17 @@ function SidebarRail(props) {
     return () => { try { b.removeAttribute('data-dshst-off'); } catch (e) { /* ignore */ } };
   }, [store.enabled]);
 
+  // 0.5.5-alpha.0 — experimental frosted sidebar material. Presence of this
+  // attribute opts into the stylesheet's scoped glass layer; the master off
+  // switch and returning to Native remove it immediately and restore stock.
+  React.useEffect(() => {
+    const b = document.body;
+    const on = store.enabled !== false && store.sidebarMaterial === 'mint';
+    if (on) b.setAttribute('data-dshst-material', 'mint');
+    else b.removeAttribute('data-dshst-material');
+    return () => { try { b.removeAttribute('data-dshst-material'); } catch (e) { /* ignore */ } };
+  }, [store.enabled, store.sidebarMaterial]);
+
   // Publish the chosen rail width to the sidebar subtree so the expanded
   // workspace/session area reserves exactly this left gutter (cold-start safe:
   // the shipped region area starts at the sidebar's own inset, not at ours).

@@ -1145,3 +1145,47 @@ body[data-dshst-ui] .dshst-colorApply:disabled { opacity: 0.45; cursor: default;
 body[data-dshst-ui] .dshst-colorApply:focus-visible,
 body[data-dshst-ui] .dshst-colorAuto:focus-visible,
 body[data-dshst-ui] .dshst-colorWell:focus-visible { outline: 2px solid var(--dshst-accent); outline-offset: 1px; }
+
+/* ---------------------------------------------------------------------------
+ * 0.5.5-alpha.0 — experimental Mint mist material (off by default).
+ *
+ * Studied from Qoder's public interactive desktop demo: the shell gets one
+ * translucent warm-neutral tint over backdrop blur(24px) saturate(0.7); the
+ * sidebar stays transparent so a colourful ambient scene shows through as a
+ * soft mint wash, while the conversation column remains opaque. All of this is
+ * internal web composition, not OS window vibrancy. The data attribute is
+ * removed when Native is selected or the master switch is off.
+ * ------------------------------------------------------------------------- */
+body[data-dshst-ui][data-dshst-material="mint"]:not([data-dshst-off]) {
+  --dshst-mint-tint: rgba(242, 241, 241, 0.75);
+  --dsw-specific-sidebar-fill: transparent !important;
+  background-color: rgb(128, 199, 118) !important;
+  background-image:
+    radial-gradient(120% 58% at -8% 18%, rgba(18, 124, 46, 0.82) 0%, rgba(18, 124, 46, 0.82) 20%, transparent 20.7%),
+    radial-gradient(135% 62% at 6% 111%, rgba(9, 112, 40, 0.72) 0%, rgba(9, 112, 40, 0.72) 24%, transparent 24.8%),
+    radial-gradient(80% 42% at 105% 18%, rgba(173, 228, 155, 0.65) 0%, transparent 70%),
+    linear-gradient(140deg, #89cf83 0%, #75c374 42%, #8ad087 70%, #6dbb73 100%) !important;
+  background-attachment: fixed !important;
+  background-repeat: no-repeat !important;
+  background-size: cover !important;
+}
+
+body[data-dshst-ui][data-dshst-material="mint"]:not([data-dshst-off]) [data-dshst-part~="app-frame"] {
+  background: var(--dshst-mint-tint) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(0.7);
+  backdrop-filter: blur(24px) saturate(0.7);
+}
+
+body[data-dshst-ui][data-dshst-material="mint"]:not([data-dshst-off]) [data-dshst-part~="sidebar-root"] {
+  background: transparent !important;
+}
+
+body[data-ds-dark-theme][data-dshst-ui][data-dshst-material="mint"]:not([data-dshst-off]) {
+  --dshst-mint-tint: rgba(25, 36, 32, 0.66);
+  background-color: rgb(32, 92, 71) !important;
+  background-image:
+    radial-gradient(120% 58% at -8% 18%, rgba(10, 75, 53, 0.9) 0%, rgba(10, 75, 53, 0.9) 20%, transparent 20.7%),
+    radial-gradient(135% 62% at 6% 111%, rgba(10, 61, 55, 0.78) 0%, rgba(10, 61, 55, 0.78) 24%, transparent 24.8%),
+    radial-gradient(80% 42% at 105% 18%, rgba(80, 145, 125, 0.42) 0%, transparent 70%),
+    linear-gradient(140deg, #2b715a 0%, #275f51 42%, #2d715e 70%, #214f49 100%) !important;
+}

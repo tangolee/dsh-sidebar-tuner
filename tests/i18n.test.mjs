@@ -71,6 +71,21 @@ test('rainbow folder settings: colors, follow switch and reset copy cover all ei
   assert.notEqual(settings.en['rainbowActive.on'], settings.en['rainbowActive.off']);
 });
 
+test('experimental sidebar material: label, description and two native/mint choices cover all eight locales', () => {
+  const keys = ['material.label', 'material.desc', 'material.native', 'material.mint'];
+  for (const locale of LOCALES) {
+    for (const key of keys) {
+      assert.equal(typeof settings[locale][key], 'string', `${locale} ${key}`);
+      assert.ok(settings[locale][key].trim().length > 0, `${locale} ${key} empty`);
+    }
+    assert.notEqual(settings[locale]['material.native'], settings[locale]['material.mint']);
+    assert.ok(settings[locale]['reset.all.desc'].toLowerCase().includes(settings[locale]['material.label'].toLowerCase()), `${locale} reset copy mentions sidebar material`);
+  }
+  assert.equal(settings.zh['material.label'], '侧栏材质');
+  assert.equal(settings.zh['material.mint'], '薄荷雾面');
+  assert.equal(settings.en['material.mint'], 'Mint mist');
+});
+
 test('ui catalog: rail, menus, picker, workspace menu and legacy alert cover all 8 locales', () => {
   assert.deepEqual(Object.keys(uiMessages).sort(), LOCALES.slice().sort());
   const englishKeys = Object.keys(uiMessages.en).sort();

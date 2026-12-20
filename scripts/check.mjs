@@ -18,7 +18,7 @@ const check = (name, ok, detail) => {
 };
 
 console.log('== 0.5.x 客户端插件检查 ==');
-check('版本号为 0.5.4（正式版）', /^0\.5\.4$/.test(pkg.version), pkg.version);
+check('版本号为 0.5.5-alpha.0（本地预览版）', /^0\.5\.5-alpha\.0$/.test(pkg.version), pkg.version);
 check('package.json 声明 client 入口', pkg.dsh && pkg.dsh.client && pkg.dsh.client.platform === 'web');
 check('exports 暴露 ./client', pkg.exports && pkg.exports['./client'] === './client.js');
 check('exports 暴露 .', pkg.exports && pkg.exports['.'] === './index.js');
@@ -55,7 +55,11 @@ check('alpha.3：原生设置页注册到 settings.section（非自绘弹层）'
 check('alpha.3：右键管理 / 逐个换图标 / 拖拽排序 / 本地持久化', client.includes('onContextMenu') && client.includes('IconPicker') && client.includes('setPointerCapture') && client.includes("'dsh-sidebar-tuner:state'"));
 check('alpha.4：Qoder 样式为可选档（默认不变），仅 railStyle=qoder 时启用', client.includes("store.railStyle === 'qoder'") && css.includes('.dshst-rail--qoder') && client.includes("railStyle: 'default'"));
 check('alpha.4：折叠态继承展开态（原生→原生折叠方案，Qoder→悬浮方案）；两态均由自绘 rail 接管，右键/换图标可用，drawer 保留原生', client.includes('const nativeCollapsed = collapsed && !qoderStyle;') && !client.includes('collapsedStyle') && css.includes('.dshst-rail--collapsed-native') && css.includes(':not(:has([data-sidebar-drawer]))') && !css.includes(':has([data-dshst-part~="sidebar-collapsed"]) .dshst-rail'));
-check('Qoder 样式不使用 backdrop-filter（折叠动画无实时模糊开销）', !/backdrop-filter\s*:/.test(css) && css.includes('80%, transparent'));
+check('常规图标列与 Qoder 悬停样式不使用 backdrop-filter（折叠动画无实时模糊开销；仅默认关闭的薄荷雾面材质实验块例外）', (() => {
+  const materialStart = css.indexOf('0.5.5-alpha.0 — experimental Mint mist material');
+  const regularCss = materialStart < 0 ? css : css.slice(0, materialStart);
+  return !/backdrop-filter\s*:/.test(regularCss) && css.includes('80%, transparent') && materialStart > 0;
+})());
 check('alpha.6：Qoder 模式支持拖动顶部握把上下移动图标列（位置持久化 + 方向键微调）', client.includes("className: 'dshst-railGrip'") && client.includes('onGripDown') && client.includes('onGripKey') && client.includes('qoderOffset: 0') && css.includes('.dshst-railGrip') && css.includes('cursor: ns-resize') && client.includes('dshstGlyph(\'ellipsis\', 12)'));
 check('alpha.6：悬浮条拖动有上下限（上=默认锚点，下=计费卡区域上方 8px）且越界旧偏移会被回写夹紧', client.includes('const maxTop = Math.max(minTop, Math.round(bottomLimit - 8 - railHeight));') && client.includes('bottomLimit = footerTop !== null ? footerTop : window.innerHeight') && client.includes('store.qoderOffset !== effectiveOffset') && client.includes("displayOffsetRef.current = effectiveOffset"));
 check('alpha.6：底部操作区折叠条（注入 footArea 顶部；只隐藏 footer-actions、保留头像；展开↓/折叠 180°↑；状态持久化并兼容 dst-foot-folded）', client.includes('function dshstInstallFootToggle()') && client.includes("button.className = 'dshst-footToggle'") && css.includes('body[data-dshst-ui][data-dshst-foot-folded] [data-dshst-part~="footer-actions"]') && css.includes('transform: rotate(180deg);') && client.includes('footFolded: false') && client.includes("setItem('dst-foot-folded'") && client.includes('dshstInstallFootToggle()'));
@@ -114,6 +118,17 @@ check('0.5.4-alpha.0：图标列悬停高亮与灵动微动效（悬浮条 8% �
     && css.includes('transition: transform 160ms cubic-bezier(0.22, 0.8, 0.3, 1);')
     && css.includes('transform: none !important;')
     && css.includes('transition: none !important;');
+})());
+check('0.5.5-alpha.0：实验性薄荷雾面侧栏（默认 native/mint 白名单；AppFrame 标记、整壳 blur24 saturate.7 + 75% 暖中性染色、透明侧栏与主区不透明；切换/总开关/重置可撤销；八语言文案与 Store 单测）', (() => {
+  const bridge = fs.readFileSync(path.join(root, 'src', 'bridge.js'), 'utf8');
+  return client.includes("sidebarMaterial: 'native'") && client.includes("raw.sidebarMaterial === 'mint'") && client.includes('sidebarMaterial: prev.sidebarMaterial')
+    && client.includes("store.enabled !== false && store.sidebarMaterial === 'mint'") && client.includes("b.setAttribute('data-dshst-material', 'mint')") && client.includes("b.removeAttribute('data-dshst-material')")
+    && client.includes('s.sidebarMaterial = \'native\';')
+    && bridge.includes("frame: 'app-frame'") && bridge.includes('const tagFrame = (center) =>') && bridge.includes("dshstLocalName(token) === 'frame'")
+    && css.includes('body[data-dshst-ui][data-dshst-material="mint"]:not([data-dshst-off]) {') && css.includes('--dsw-specific-sidebar-fill: transparent !important;')
+    && css.includes('--dshst-mint-tint: rgba(242, 241, 241, 0.75);') && css.includes('[data-dshst-part~="app-frame"] {') && css.includes('backdrop-filter: blur(24px) saturate(0.7);')
+    && css.includes('[data-dshst-part~="sidebar-root"] {') && css.includes('body[data-ds-dark-theme][data-dshst-ui][data-dshst-material="mint"]:not([data-dshst-off])')
+    && client.includes("'material.label': '侧栏材质'") && client.includes("'material.mint': '薄荷雾面'") && client.includes("'material.mint': 'Mint mist'");
 })());
 check('左上角原生折叠按钮保持原始状态（不注入位移/样式）', !css.includes('[data-sidebar-toggle]') && !client.includes('[data-sidebar-toggle]'));
 check('展开态会话区显式让出图标列宽度（冷启动不重叠）', css.includes('[data-dshst-part~="region-area"]') && css.includes('margin-left: var(--dshst-rail-w, 40px)') && client.includes("setProperty('--dshst-rail-w'"));

@@ -34,6 +34,7 @@ test('defaults: new density/typography/migration-era fields and no custom map', 
   assert.equal(s.accountScale, 1);
   assert.equal(s.rainbowFolders, 'off');
   assert.equal(s.rainbowActiveSession, true);
+  assert.equal(s.sidebarMaterial, 'native');
   assert.deepEqual({ ...s.railColors }, {});
   assert.deepEqual({ ...s.workspaceColors }, {});
   assert.equal(s.contentLineHeight, 0);
@@ -69,6 +70,16 @@ test('active-session follow switch: default on, explicit off/on preserved, non-b
   }
   const legacy = api.dshstSanitizeState({ rainbowFolders: 'surfaces', workspaceColors: { w1: '#112233' } });
   assert.equal(legacy.rainbowActiveSession, true, 'older stored state adopts the current follow-on behaviour');
+});
+
+test('sidebar material: native default, mint opt-in survives sanitize, invalid/legacy values fall back to native', () => {
+  assert.equal(api.dshstDefaultState().sidebarMaterial, 'native');
+  assert.equal(api.dshstSanitizeState({ sidebarMaterial: 'mint' }).sidebarMaterial, 'mint');
+  assert.equal(api.dshstSanitizeState({ sidebarMaterial: 'native' }).sidebarMaterial, 'native');
+  for (const invalid of ['MINT', 'frost', 'glass', true, 1, null, {}, []]) {
+    assert.equal(api.dshstSanitizeState({ sidebarMaterial: invalid }).sidebarMaterial, 'native');
+  }
+  assert.equal(api.dshstSanitizeState({ rainbowFolders: 'surfaces', railWidth: 'wide' }).sidebarMaterial, 'native');
 });
 
 test('custom colors: only #rrggbb is kept; workspace and rail maps normalise case and drop invalid entries', () => {

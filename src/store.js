@@ -4,6 +4,7 @@
  *   { version:1, enabled:boolean (master switch; false = native DSH sidebar),
  *     railWidth:'compact'|'comfortable'|'wide', iconSize:'small'|'medium'|'large',
  *     railStyle:'default'|'qoder', qoderOffset:number(px, 0 = default anchor),
+ *     sidebarMaterial:'native'|'mint' (experimental frosted sidebar; native by default),
  *     footFolded:boolean, railFolded:boolean (collapsed Qoder rail retracted),
  *     listScale:number(0.70..1.60), footerScale:number(0.70..1.60), accountScale:number(0.70..1.60),
  *     contentLineHeight:number(0=follow native),
@@ -42,7 +43,7 @@ const dshstStateListeners = new Set();
 let dshstLegacyMigrationStarted = false;
 
 function dshstDefaultState() {
-  return { version: DSHST_STATE_VERSION, enabled: true, railWidth: 'comfortable', iconSize: 'medium', railStyle: 'default', qoderOffset: 0, footFolded: false, railFolded: false, listScale: 1, contentLineHeight: 0, letterSpacing: 0, fontWeight: 0, fontFeatures: [], terminalLigatures: false, rowHeight: 32, railGap: null, footerScale: 1, accountScale: 1, rainbowFolders: 'off', rainbowActiveSession: true, workspaceColors: {}, railColors: {}, workspaceIcons: {}, order: [], hidden: [], icons: {} };
+  return { version: DSHST_STATE_VERSION, enabled: true, railWidth: 'comfortable', iconSize: 'medium', railStyle: 'default', sidebarMaterial: 'native', qoderOffset: 0, footFolded: false, railFolded: false, listScale: 1, contentLineHeight: 0, letterSpacing: 0, fontWeight: 0, fontFeatures: [], terminalLigatures: false, rowHeight: 32, railGap: null, footerScale: 1, accountScale: 1, rainbowFolders: 'off', rainbowActiveSession: true, workspaceColors: {}, railColors: {}, workspaceIcons: {}, order: [], hidden: [], icons: {} };
 }
 
 function dshstSanitizeState(raw) {
@@ -59,6 +60,7 @@ function dshstSanitizeState(raw) {
   }
   if (DSHST_ICON_SIZE_KEYS.includes(raw.iconSize)) base.iconSize = raw.iconSize;
   if (raw.railStyle === 'qoder') base.railStyle = 'qoder';
+  if (raw.sidebarMaterial === 'mint') base.sidebarMaterial = 'mint';
   if (typeof raw.qoderOffset === 'number' && Number.isFinite(raw.qoderOffset)) base.qoderOffset = Math.round(Math.max(-4000, Math.min(4000, raw.qoderOffset)));
   if (typeof raw.footFolded === 'boolean') base.footFolded = raw.footFolded;
   else {
@@ -162,6 +164,7 @@ function dshstSetState(mutator) {
     railWidth: prev.railWidth,
     iconSize: prev.iconSize,
     railStyle: prev.railStyle,
+    sidebarMaterial: prev.sidebarMaterial,
     qoderOffset: prev.qoderOffset,
     footFolded: prev.footFolded,
     railFolded: prev.railFolded,
