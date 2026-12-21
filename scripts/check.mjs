@@ -141,6 +141,12 @@ check('0.5.5-alpha.0 侧栏微交互：工作区头部三按钮（search/filter/
   const hasRows = css.includes('[data-dshst-part~="region-area"] [data-row-key^="session:"]') && css.includes('[data-dshst-part~="region-area"] [data-row-key^="workspace:"]') && css.includes('background-clip: border-box !important;') && css.includes('translate: 0 -1px;') && css.includes('translate: 0 -1.5px;') && css.includes('translate: 0 -0.5px;') && css.includes('translate 180ms cubic-bezier(0.22, 0.8, 0.3, 1),') && css.includes('inset 0 1px 0 rgba(255, 255, 255, 0.26);') && css.includes('inset 0 1px 0 rgba(255, 255, 255, 0.28);') && css.includes('@media (prefers-reduced-motion: reduce) {') && css.includes('translate: none !important;');
   return hasBridge && hasHeader && hasNewSession && hasRows;
 })());
+check('alpha dev 设置页「开启调试面板」按钮：红框标题区右上显示，仅 dev 构建出现；点击切换 Dev Lab 显示/隐藏并与面板关闭按钮双向同步，面板状态持久化；生产 client.js 不含面板实现', (() => {
+  const dev = fs.readFileSync(path.join(root, 'src', 'dev.js'), 'utf8');
+  const ui = fs.readFileSync(path.join(root, 'src', 'settings.js'), 'utf8');
+  const i18n = fs.readFileSync(path.join(root, 'src', 'i18n.js'), 'utf8');
+  return ui.includes("typeof dshstDevPanelIsOpen === 'function'") && ui.includes('dshstDevPanelSubscribe(setDevPanelOpen)') && ui.includes("className: 'dshst-devOpenBtn' + (devPanelOpen ? ' is-open' : '')") && ui.includes("S(devPanelOpen ? 'devPanel.close' : 'devPanel.open')") && ui.includes('dshstDevPanelSetOpen(!devPanelOpen)') && ui.includes("className: 'dshst-setHeadText'") && css.includes('body[data-dshst-ui] .dshst-setHead { display: flex;') && css.includes('body[data-dshst-ui] .dshst-devOpenBtn {') && css.includes('body[data-dshst-ui] .dshst-devOpenBtn.is-open {') && dev.includes('function dshstDevPanelSetOpen(open)') && dev.includes('function dshstDevPanelIsOpen()') && dev.includes('function dshstDevPanelSubscribe(listener)') && dev.includes('open: saved.open === true') && dev.includes(".dshst-devlab.is-hidden { display: none; }") && dev.includes("mk('button', 'dshst-devlabToggle dshst-devlabClose', '×')") && dev.includes("closeBtn.addEventListener('click', () => dshstDevPanelSetOpen(false))") && i18n.includes("'devPanel.open': '开启调试面板', 'devPanel.close': '关闭调试面板'") && (i18n.match(/'devPanel\.open'/g) || []).length === 8 && !client.includes('function dshstStartDevPanel') && !client.includes('function dshstDevPanelSetOpen');
+})());
 
 if (failed > 0) {
   console.log('\n' + failed + ' 项未通过');

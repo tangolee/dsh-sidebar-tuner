@@ -384,6 +384,39 @@ body[data-dshst-ui] .dshst-pickerCellName { font-size: 11px; line-height: 14px; 
 
 /* Settings page inside DSH's native settings modal. */
 body[data-dshst-ui] .dshst-set { display: flex; flex-direction: column; gap: 14px; padding: 4px 2px 12px; color: var(--dsw-alias-label-primary, #222222); font-size: 13px; text-align: start; }
+body[data-dshst-ui] .dshst-setHead { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+body[data-dshst-ui] .dshst-setHeadText { min-width: 0; flex: 1 1 auto; }
+body[data-dshst-ui] .dshst-devOpenBtn {
+  flex: none;
+  min-height: 30px;
+  padding-block: 4px;
+  padding-inline: 12px;
+  border: 1px solid color-mix(in srgb, var(--dshst-accent) 34%, transparent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--dshst-accent) 9%, transparent);
+  color: var(--dshst-accent);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.35;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.15s var(--ds-ease-in-out, ease),
+    border-color 0.15s var(--ds-ease-in-out, ease),
+    color 0.15s var(--ds-ease-in-out, ease),
+    transform 160ms cubic-bezier(0.22, 0.8, 0.3, 1),
+    box-shadow 160ms var(--ds-ease-in-out, ease);
+}
+body[data-dshst-ui] .dshst-devOpenBtn:hover {
+  background: color-mix(in srgb, var(--dshst-accent) 16%, transparent);
+  border-color: color-mix(in srgb, var(--dshst-accent) 52%, transparent);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px -6px color-mix(in srgb, var(--dshst-accent) 45%, transparent);
+}
+body[data-dshst-ui] .dshst-devOpenBtn:active { transform: translateY(0) scale(0.98); transition-duration: 80ms; }
+body[data-dshst-ui] .dshst-devOpenBtn.is-open { background: var(--dshst-accent); border-color: var(--dshst-accent); color: #ffffff; }
+body[data-dshst-ui] .dshst-devOpenBtn:focus-visible { outline: 2px solid var(--dshst-accent); outline-offset: 2px; }
 body[data-dshst-ui] .dshst-setTitle { font-size: 18px; font-weight: 600; line-height: 26px; }
 body[data-dshst-ui] .dshst-setSub { margin-top: 2px; font-size: 12px; color: var(--dsw-alias-label-tertiary, #8a8a8a); }
 body[data-dshst-ui] .dshst-setGroup { border-top: 1px solid var(--dsw-alias-border-l3, rgba(127, 127, 127, 0.18)); padding-top: 12px; }
@@ -994,6 +1027,9 @@ body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="region-area"] [data
   body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="new-session-button"]:hover svg {
     transform: none !important;
   }
+  body[data-dshst-ui] .dshst-devOpenBtn { transition: none !important; }
+  body[data-dshst-ui] .dshst-devOpenBtn:hover,
+  body[data-dshst-ui] .dshst-devOpenBtn:active { transform: none !important; }
 }
 
 /* Floating main-session card — lift the conversation column with rounded

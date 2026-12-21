@@ -72,6 +72,7 @@ const CSS = `
   text-align: left; user-select: none;
 }
 .dshst-devlab * { box-sizing: border-box; }
+.dshst-devlab.is-hidden { display: none; }
 .dshst-devlab.is-collapsed { width: auto; }
 .dshst-devlab.is-collapsed .dshst-devlabBody { display: none; }
 .dshst-devlabHead {
@@ -92,6 +93,7 @@ const CSS = `
   display: inline-flex; align-items: center; justify-content: center; padding: 0;
 }
 .dshst-devlabToggle:hover { background: rgba(148, 163, 184, 0.26); }
+.dshst-devlabClose { font-size: 15px; font-weight: 500; }
 .dshst-devlabBody {
   padding: 9px 12px 11px; max-height: calc(100vh - 132px); overflow: auto;
   overscroll-behavior: contain;
@@ -147,6 +149,33 @@ function dshstDevPanelLoad(key) {
   } catch (e) { return {}; }
 }
 
+/* Shared controller between the settings-page button (src/settings.js) and the
+ * mounted Dev Lab. Kept on window because this file is concatenated after the
+ * plugin factory's return statement; only function declarations are hoisted. */
+function dshstDevPanelStore() {
+  if (typeof window === 'undefined') return null;
+  if (!window.__dshstDevPanelState) window.__dshstDevPanelState = { open: false, listeners: new Set(), api: null };
+  return window.__dshstDevPanelState;
+}
+function dshstDevPanelIsOpen() {
+  const store = dshstDevPanelStore();
+  return !!(store && store.open);
+}
+function dshstDevPanelSubscribe(listener) {
+  const store = dshstDevPanelStore();
+  if (!store || typeof listener !== 'function') return () => {};
+  store.listeners.add(listener);
+  return () => { try { store.listeners.delete(listener); } catch (e) { /* ignore */ } };
+}
+function dshstDevPanelSetOpen(open) {
+  const store = dshstDevPanelStore();
+  if (!store) return;
+  const next = !!open;
+  store.open = next;
+  try { if (store.api && typeof store.api.setOpen === 'function') store.api.setOpen(next); } catch (e) { /* ignore */ }
+  try { store.listeners.forEach((listener) => { try { listener(next); } catch (e) { /* ignore */ } }); } catch (e) { /* ignore */ }
+}
+
 function dshstStartDevPanel() {
   if (typeof document === 'undefined' || !document.body || typeof window === 'undefined') return () => {};
   try { if (document.getElementById('dshst-devlab')) return () => {}; } catch (e) { /* mount */ }
@@ -158,6 +187,7 @@ function dshstStartDevPanel() {
   const state = {
     vars: saved.vars && typeof saved.vars === 'object' ? Object.assign({}, saved.vars) : {},
     custom: typeof saved.custom === 'string' ? saved.custom : '',
+    open: saved.open === true,
     collapsed: saved.collapsed === true,
     pos: saved.pos && Number.isFinite(saved.pos.left) && Number.isFinite(saved.pos.top) ? saved.pos : null,
   };
@@ -189,7 +219,7 @@ function dshstStartDevPanel() {
   customTag.textContent = state.custom;
   document.head.appendChild(customTag);
 
-  const panel = mk('div', 'dshst-devlab' + (state.collapsed ? ' is-collapsed' : ''));
+  const panel = mk('div', 'dshst-devlab' + (state.collapsed ? ' is-collapsed' : '') + (state.open ? '' : ' is-hidden'));
   panel.id = 'dshst-devlab';
   panel.setAttribute('data-dshst-devlab', '');
   const head = mk('div', 'dshst-devlabHead');
@@ -201,6 +231,11 @@ function dshstStartDevPanel() {
   toggleBtn.title = '折叠 / 展开调试面板';
   toggleBtn.setAttribute('aria-label', '折叠或展开 sidebar-tuner 调试面板');
   head.appendChild(toggleBtn);
+  const closeBtn = mk('button', 'dshst-devlabToggle dshst-devlabClose', '×');
+  closeBtn.type = 'button';
+  closeBtn.title = '关闭调试面板';
+  closeBtn.setAttribute('aria-label', '关闭 sidebar-tuner 调试面板');
+  head.appendChild(closeBtn);
   panel.appendChild(head);
 
   const body = mk('div', 'dshst-devlabBody');
@@ -285,6 +320,19 @@ function dshstStartDevPanel() {
   body.appendChild(foot);
   panel.appendChild(body);
   document.body.appendChild(panel);
+
+  const store = dshstDevPanelStore();
+  const setOpen = (open) => {
+    state.open = !!open;
+    panel.classList.toggle('is-hidden', !state.open);
+    save();
+  };
+  const api = { setOpen: setOpen };
+  if (store) {
+    store.open = state.open;
+    store.api = api;
+  }
+  closeBtn.addEventListener('click', () => dshstDevPanelSetOpen(false));
 
   // Restore preview values from the previous lab session.
   for (const spec of DSHST_DEVLAB_SPECS) {
@@ -380,6 +428,11 @@ function dshstStartDevPanel() {
     if (panel.parentNode) panel.parentNode.removeChild(panel);
     if (styleTag.parentNode) styleTag.parentNode.removeChild(styleTag);
     if (customTag.parentNode) customTag.parentNode.removeChild(customTag);
+    if (store && store.api === api) {
+      store.api = null;
+      store.open = false;
+      try { store.listeners.forEach((listener) => { try { listener(false); } catch (e) { /* ignore */ } }); } catch (e) { /* ignore */ }
+    }
     for (const spec of DSHST_DEVLAB_SPECS) {
       try { document.body.style.removeProperty(spec.key); } catch (e) { /* ignore */ }
     }

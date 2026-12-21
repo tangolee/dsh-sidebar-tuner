@@ -14,6 +14,12 @@ function SidebarTunerSettingsPage() {
   const [state, setState] = React.useState(() => dshstGetState());
   React.useEffect(() => dshstSubscribeState(setState), []);
   dshstUseLocaleRevision();
+  const devPanelAvailable = typeof dshstDevPanelIsOpen === 'function';
+  const [devPanelOpen, setDevPanelOpen] = React.useState(() => (devPanelAvailable ? dshstDevPanelIsOpen() : false));
+  React.useEffect(() => {
+    if (typeof dshstDevPanelSubscribe !== 'function') return undefined;
+    return dshstDevPanelSubscribe(setDevPanelOpen);
+  }, []);
   const S = (key, params) => dshstT('settings', key, params);
   const version = typeof DSHST_VERSION === 'string' ? DSHST_VERSION : '';
   const setWidth = (name) => dshstSetState((s) => { if (DSHST_RAIL_WIDTH_KEYS.includes(name)) s.railWidth = name; return s; });
@@ -78,8 +84,16 @@ function SidebarTunerSettingsPage() {
 
   return h('div', { className: 'dshst-set', lang: dshstLocaleId(), dir: 'auto' },
     h('div', { className: 'dshst-setHead' },
-      h('div', { className: 'dshst-setTitle' }, S('title')),
-      h('div', { className: 'dshst-setSub' }, S('subtitle', { version })),
+      h('div', { className: 'dshst-setHeadText' },
+        h('div', { className: 'dshst-setTitle' }, S('title')),
+        h('div', { className: 'dshst-setSub' }, S('subtitle', { version })),
+      ),
+      devPanelAvailable ? h('button', {
+        type: 'button',
+        className: 'dshst-devOpenBtn' + (devPanelOpen ? ' is-open' : ''),
+        'aria-pressed': devPanelOpen ? 'true' : 'false',
+        onClick: () => { if (typeof dshstDevPanelSetOpen === 'function') dshstDevPanelSetOpen(!devPanelOpen); },
+      }, S(devPanelOpen ? 'devPanel.close' : 'devPanel.open')) : null,
     ),
     h('section', { className: 'dshst-setGroup dshst-setMaster' },
       h('div', { className: 'dshst-setGroupTitle' }, S('group.master')),
