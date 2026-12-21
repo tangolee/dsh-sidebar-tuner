@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.5.5-alpha.0 — 2026-12-21
+## 0.5.5 — 2026-12-21
 
 ### 新视觉：侧栏与主会话区之间增加悬浮卡片效果
 
@@ -9,7 +9,7 @@
 - **展开/折叠左间隙分开设置**：展开态 `--dshst-float-gap-start` 默认 `0px`（紧贴侧栏无留白）；折叠态单独使用 `--dshst-float-gap-collapsed` 默认 `10px`，避免展开间隙为 0 时主会话区折叠后贴死视口左缘。悬浮风格折叠时卡片从 10px 处开始、图标列叠在左缘上方；紧凑原生折叠时左边距为 `calc(48px + var(--dshst-float-gap-collapsed, 10px))`（默认 58px = 48px rail + 10px 间隙），仍不遮挡标题与标签页。窄窗 drawer 模式保持宿主原生布局。
 - **主题与性能**：描边随主题前景色自动适配明暗；投影为静态 box-shadow，无新增 observer、动画或网络请求。
 - **开发调试面板（仅 dev）**：`src/dev.js` 新增可拖动/折叠的「sidebar-tuner · Dev Lab」浮层，仅在 `node build.mjs --dev` / `--watch` 构建中内联，生产包不包含。提供 12 项悬浮卡片变量实时滑块+数值输入（含独立的展开左间隙/折叠左间隙）、重置外观、复制当前变量 CSS、自由自定义 CSS 即时预览、`localStorage` 记住上次调参；`plugin.js` 仅在函数存在时挂载并在卸载时清理。
-- **设置页「开启调试面板」按钮（仅 dev）**：alpha 的 dev 构建在原生设置页 `sidebar-tuner` 标题区右上（红框位置）显示按钮；默认面板隐藏，点击后变为「关闭调试面板」并即时显示 Dev Lab。面板标题栏新增 `×` 关闭按钮，与设置页按钮状态双向同步；开关状态随调参值一起存入 `localStorage['dshst:dev-lab:v1']`。按钮文案按设置页 8 语言字典 key `devPanel.open` / `devPanel.close` 本地化；生产构建不渲染按钮也不包含面板代码。
+- **设置页「开启调试面板」按钮（仅 dev）**：dev 构建在原生设置页 `sidebar-tuner` 标题区右上（红框位置）显示按钮；默认面板隐藏，点击后变为「关闭调试面板」并即时显示 Dev Lab。面板标题栏新增 `×` 关闭按钮，与设置页按钮状态双向同步；开关状态随调参值一起存入 `localStorage['dshst:dev-lab:v1']`。按钮文案按设置页 8 语言字典 key `devPanel.open` / `devPanel.close` 本地化；生产构建不渲染按钮也不包含面板代码。
 - **回归断言**：`scripts/check.mjs` 覆盖展开左间隙 0px、折叠左间隙 10px 的独立规则、顶/右/底 10px、18px 圆角、变量化描边/投影、原生折叠 `calc(48px + collapsed gap)` 让位、drawer 例外以及调试面板存在/生产包排除。
 
 ### 新交互：侧栏按钮与会话树悬浮微动效
