@@ -18,7 +18,7 @@ const check = (name, ok, detail) => {
 };
 
 console.log('== 0.5.x 客户端插件检查 ==');
-check('版本号为 0.5.6（正式版）', /^0\.5\.6$/.test(pkg.version), pkg.version);
+check('版本号为 0.5.7-alpha.0（轻纸浮光试验版）', /^0\.5\.7-alpha\.0$/.test(pkg.version), pkg.version);
 check('package.json 声明 client 入口', pkg.dsh && pkg.dsh.client && pkg.dsh.client.platform === 'web');
 check('exports 暴露 ./client', pkg.exports && pkg.exports['./client'] === './client.js');
 check('exports 暴露 .', pkg.exports && pkg.exports['.'] === './index.js');
@@ -146,6 +146,42 @@ check('右栏悬浮卡片：push 展开时在真正被 Dockkit 平移的 docked 
     && !/transition\s*:/.test(block)
     && !/animation\s*:/.test(block)
     && !css.includes('TEMP-ANIMATION-PROBE');
+})());
+check('0.5.7-alpha.0 轻纸浮光：仅主会话，使用宿主稳定锚点；静态内光/气泡/代码纸片/淡分隔线与标签、输入卡焦点环；无模糊滤镜、关键帧、逐 token 动画或大阴影过渡；动态只限小控件的缩放和颜色淡变并尊重减弱动态', (() => {
+  const a = css.indexOf('* 0.5.7-alpha.0 — Quiet Paper');
+  if (a < 0) return false;
+  const block = css.slice(a);
+  const transitions = [...block.matchAll(/transition\s*:\s*([^;]+);/g)].map(m => m[1].trim());
+  return block.includes('--dshst-paper-edge-light: rgb(255 255 255 / 0.78);')
+    && block.includes('body[data-ds-dark-theme][data-dshst-ui]:not([data-dshst-off]) {')
+    && block.includes('--dshst-paper-edge-light: rgb(255 255 255 / 0.075);')
+    && block.includes('[data-dshst-part~="center-col"]::after {')
+    && block.includes('inset 0 1px 0 var(--dshst-paper-edge-light),')
+    && block.includes('inset 0 -1px 0 var(--dshst-paper-edge-shade);')
+    && block.includes('[data-dshst-part~="center-col"] [data-message-bubble] {')
+    && block.includes('linear-gradient(140deg, var(--dshst-paper-bubble-glow) 0%, transparent 62%) !important;')
+    && block.includes('[data-dshst-part~="center-col"] .md-code-block {')
+    && block.includes('--dsl-code-block-border-radius: 12px;')
+    && block.includes('--dsl-code-block-background: var(--dshst-paper-code-fill);')
+    && block.includes('--dsw-alias-markdown-inline-code: var(--dshst-paper-code-inline);')
+    && block.includes('[data-dshst-part~="center-col"] header[data-window-drag] {')
+    && block.includes('background-image: linear-gradient(90deg, transparent 0%, var(--dshst-paper-divider) 9%, var(--dshst-paper-divider) 91%, transparent 100%);')
+    && block.includes('[data-conversation-tabs] [role="tab"] {')
+    && block.includes('[role="tab"][aria-selected="true"]::after {')
+    && block.includes('[data-composer-card]:focus-within {')
+    && block.includes('button[aria-haspopup="listbox"] {')
+    && block.includes('button[aria-busy] {')
+    && block.includes('transform: scale(1.035);')
+    && block.includes('transform: scale(0.97);')
+    && block.includes('@media (prefers-reduced-motion: reduce) {')
+    && transitions.includes('background-color 140ms ease')
+    && transitions.includes('background-color 140ms ease, color 140ms ease')
+    && transitions.includes('transform 120ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 100ms ease')
+    && transitions.every(t => t === 'none !important' || /^(background-color|color|transform)( \d+ms (ease|cubic-bezier\([^)]*\)))(, (background-color|color|transform)( \d+ms (ease|cubic-bezier\([^)]*\))))?$/.test(t))
+    && !transitions.some(t => /box-shadow|filter|width|height|grid/.test(t))
+    && !/backdrop-filter|\bfilter\s*:|@keyframes|\banimation\s*:/.test(block)
+    && !/button:not\(\[aria-busy\]\)/.test(block)
+    && !block.includes('[class*=');
 })());
 check('开发调试面板仅存在于 dev 构建：实时浮层含 12 项悬浮卡片 CSS 变量（含独立展开/折叠左间隙）、自定义 CSS、重置/复制、localStorage 记忆、可拖动/折叠；生产 client.js 不含面板实现', (() => {
   const dev = fs.readFileSync(path.join(root, 'src', 'dev.js'), 'utf8');
