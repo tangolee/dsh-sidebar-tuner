@@ -996,6 +996,59 @@ body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="region-area"] [data
   }
 }
 
+/* Running session slot — two lightweight layers:
+ * 1) ::before is a breathing tinted halo/rim (opacity + tiny scale, composited)
+ *    behind the row content but above its background (isolation:isolate lets
+ *    the negative z-index pseudo paint above the row wash only).
+ * 2) ::after is a diagonal highlight band sliding left → right once per
+ *    breathing cycle, animated with background-position on a small gradient
+ *    confined to the row's rounded box (no pseudo overflow, no neon filter).
+ * Drop-indicator pseudo-elements used by the host while dragging are excluded. */
+body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="region-area"] [data-row-key^="session:"]:has([data-state="ongoing"]):not([data-dshst-part~="drop-before"]):not([data-dshst-part~="drop-after"]) {
+  --dshst-running-tint: var(--dshst-rainbow, var(--dshst-accent));
+  isolation: isolate;
+}
+body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="region-area"] [data-row-key^="session:"]:has([data-state="ongoing"]):not([data-dshst-part~="drop-before"]):not([data-dshst-part~="drop-after"])::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--dshst-running-tint) 58%, transparent),
+    0 0 10px 0 color-mix(in srgb, var(--dshst-running-tint) 38%, transparent);
+  opacity: 0.42;
+  transform: scale(0.996);
+  animation: dshst-running-breathe 3.2s ease-in-out infinite;
+  will-change: opacity, transform;
+}
+body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="region-area"] [data-row-key^="session:"]:has([data-state="ongoing"]):not([data-dshst-part~="drop-before"]):not([data-dshst-part~="drop-after"])::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: inherit;
+  pointer-events: none;
+  background-image: linear-gradient(115deg, transparent 34%, color-mix(in srgb, var(--dshst-running-tint) 30%, white) 44%, rgba(255, 255, 255, 0.88) 50%, color-mix(in srgb, var(--dshst-running-tint) 30%, white) 56%, transparent 66%);
+  background-size: 260% 100%;
+  background-position: 100% 0;
+  background-repeat: no-repeat;
+  opacity: 0;
+  animation: dshst-running-sheen 3.2s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+  will-change: background-position, opacity;
+}
+@keyframes dshst-running-breathe {
+  0%, 100% { opacity: 0.4; transform: scale(0.994); }
+  50% { opacity: 0.92; transform: scale(1.012); }
+}
+@keyframes dshst-running-sheen {
+  0% { background-position: 100% 0; opacity: 0; }
+  10% { opacity: 0.82; }
+  58% { background-position: 0% 0; opacity: 0.82; }
+  70%, 100% { background-position: 0% 0; opacity: 0; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="section-header"] [data-dshst-part~="section-search-button"],
   body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="section-header"] [data-dshst-part~="section-icon-button"],
@@ -1030,6 +1083,16 @@ body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="region-area"] [data
   body[data-dshst-ui] .dshst-devOpenBtn { transition: none !important; }
   body[data-dshst-ui] .dshst-devOpenBtn:hover,
   body[data-dshst-ui] .dshst-devOpenBtn:active { transform: none !important; }
+  body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="region-area"] [data-row-key^="session:"]:has([data-state="ongoing"])::before {
+    animation: none !important;
+    opacity: 0.62 !important;
+    transform: none !important;
+    will-change: auto;
+  }
+  body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="region-area"] [data-row-key^="session:"]:has([data-state="ongoing"])::after {
+    animation: none !important;
+    display: none !important;
+  }
 }
 
 /* Floating main-session card — lift the conversation column with rounded

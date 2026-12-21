@@ -82,6 +82,7 @@ The settings page is registered inside DSH's **native Settings** modal. Full lon
 - **Workspace header actions** (search, filter, add workspace): use the same hover wash as the icon rail, nudge the button up `1px`, and spring the glyph to `scale(1.1) rotate(-6deg)`; pressing settles it back.
 - **New-session button**: carries a faint resting shadow; on hover it rises `1.5px` with a deeper soft shadow and slightly crisper border, while the glyph nudges up and scales; pressing settles it down.
 - **Session tree**: session rows lift `1px` on hover with a soft shadow; the active session and workspace folder rows keep a `-0.5px` resting elevation, and the active session rises to `-1.5px` on hover. Works alongside the 0.5.3 rainbow folders and custom colours.
+- **Running session**: the running session slot carries a 3.2s breathing glow in its workspace colour (or the theme accent) plus a diagonal highlight band sweeping left to right once per cycle. Drag insert indicators keep priority, and reduced-motion mode swaps the animation for a static tinted halo.
 - Micro-motion only runs on fine-pointer hover devices; `prefers-reduced-motion: reduce` removes movement and transitions, keeping only static washes/shadows.
 
 ### Collapse, retract and drag

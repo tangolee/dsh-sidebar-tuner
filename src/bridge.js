@@ -45,6 +45,8 @@ const DSHST_LOCAL_PARTS = Object.freeze({
   sectionHeader: 'section-header',
   searchButton: 'section-search-button',
   iconButton: 'section-icon-button',
+  dropBefore: 'drop-before',
+  dropAfter: 'drop-after',
   list: 'workspace-list',
   footArea: 'foot-area',
   footerActions: 'footer-actions',

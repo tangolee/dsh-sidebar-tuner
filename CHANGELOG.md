@@ -20,6 +20,7 @@
 - **会话槽**：所有会话行悬停上浮 `1px` 并叠加柔和投影；活动会话（`aria-selected="true"`）常驻 `-0.5px` 轻微悬浮与轻投影，悬停加深到 `-1.5px`；工作区文件夹行常驻 `-0.5px` 与轻投影，悬停上浮 `1px`。与 0.5.3 彩虹背景/自定义色并存，仅过渡 `translate`、`box-shadow`、`background-color`，不动宽高。
 - **可达性**：全部微动效只在 `(hover: hover) and (pointer: fine)` 生效；`prefers-reduced-motion: reduce` 下关闭 transform/translate/transition，仅保留静态底色与阴影。新增静态回归断言覆盖四个 DOM 标记、三组动效数值与减弱动态规则。
 - **修复会话行左右白边**：宿主行自带 `border-inline: 3px solid transparent` 且 `background-clip: padding-box`，阴影会从透明边框透出形成一圈突兀的浅色边缘。会话树行启用 `background-clip: border-box !important`，让行底色铺满整个圆角边界、颜色与投影直接相接，不再出现脱色描边；悬浮抬升、投影强度、彩虹底色与减弱动态规则保持不变。
+- **运行中会话槽：呼吸光晕 + 斜向高光扫过（方案二）**：通过 `:has([data-state="ongoing"])` 精确命中运行中的会话行，使用当前工作区彩虹色/主题强调色作为 `--dshst-running-tint`。`::before` 提供 3.2s 呼吸光晕（仅动画 `opacity` 与 `scale`，`isolation:isolate` 让它位于行内容下方、行底色上方）；`::after` 提供 115° 渐变高光带，用 `background-position` 从左向右每 3.2s 扫过一次（仅一个行内小渐变层，不用霓虹滤镜或旋转 conic 描边，开销更低）。拖拽时宿主使用的 `dropBefore/dropAfter` 伪元素已用桥接标记排除；`prefers-reduced-motion: reduce` 下关闭扫光、呼吸改为静态着色光环。
 
 ## 0.5.4 — 2026-12-20
 
