@@ -439,6 +439,10 @@ const DSHST_MESSAGES = {
   },
   settings: {
     en: {
+      'thread.label': 'Conversation thread dots',
+      'thread.desc': 'Adds a quiet line with a dot at the start of each assistant reply. The latest reply uses the theme accent. Place it to the left or right of the message column, or hide it with Off.',
+      'thread.off': 'Off', 'thread.left': 'Left', 'thread.right': 'Right',
+      'group.conversation': 'Main conversation',
       'rainbowActive.label': 'Active session follows workspace color',
       'rainbowActive.desc': 'Independently controls whether the active session follows its workspace’s color. When off, its title and row tint return to native; workspace colors and other custom colors are unaffected.',
       'rainbowActive.on': 'On',
@@ -484,6 +488,10 @@ const DSHST_MESSAGES = {
       'enabled.on': 'On', 'enabled.off': 'Off',
     },
     zh: {
+      'thread.label': '会话串线',
+      'thread.desc': '在助手每轮答复的开头放一个小圆点，用极淡的细线串起整段对话；最近一条答复使用主题强调色。可放在正文左侧或右侧，关闭后恢复原生。',
+      'thread.off': '关闭', 'thread.left': '左侧', 'thread.right': '右侧',
+      'group.conversation': '主会话',
       'rainbowActive.label': '活动会话跟随工作区配色',
       'rainbowActive.desc': '单独控制活动会话是否跟随所属工作区的颜色；关闭后，活动会话的标题和底色恢复原生，工作区与其他自定义颜色不受影响。',
       'rainbowActive.on': '已开启',
@@ -529,6 +537,10 @@ const DSHST_MESSAGES = {
       'enabled.on': '已启用', 'enabled.off': '已停用',
     },
     ja: {
+      'thread.label': '会話スレッドのドット',
+      'thread.desc': 'アシスタントの各返信の先頭に小さなドットを置き、ごく淡い線で会話をつなぎます。最新の返信にはテーマのアクセントカラーを使います。本文の左または右に置けます。オフで元に戻ります。',
+      'thread.off': 'オフ', 'thread.left': '左', 'thread.right': '右',
+      'group.conversation': 'メイン会話',
       'rainbowActive.label': 'アクティブセッションをワークスペースの色に追従',
       'rainbowActive.desc': 'アクティブなセッションが所属ワークスペースの色に従うかを個別に切り替えます。オフにするとタイトルと行の背景は元に戻り、ワークスペースやその他のカスタム色には影響しません。',
       'rainbowActive.on': 'オン',
@@ -559,6 +571,10 @@ const DSHST_MESSAGES = {
       'enabled.on': '有効', 'enabled.off': '無効',
     },
     de: {
+      'thread.label': 'Gesprächsfaden-Punkte',
+      'thread.desc': 'Setzt den Anfang jeder Assistentenantwort mit einem dezenten Punkt und verbindet den Gesprächsverlauf mit einer feinen Linie. Die neueste Antwort erhält die Themenakzentfarbe. Der Faden kann links oder rechts neben der Nachrichtenspalte liegen; Aus blendet ihn aus.',
+      'thread.off': 'Aus', 'thread.left': 'Links', 'thread.right': 'Rechts',
+      'group.conversation': 'Hauptgespräch',
       'rainbowActive.label': 'Aktive Sitzung folgt der Arbeitsbereichsfarbe',
       'rainbowActive.desc': 'Steuert unabhängig, ob die aktive Sitzung die Farbe ihres Arbeitsbereichs übernimmt. Aus: Titel und Zeilenhintergrund werden wieder nativ; Farben von Arbeitsbereichen und andere eigene Farben bleiben unberührt.',
       'rainbowActive.on': 'Ein',
@@ -589,6 +605,10 @@ const DSHST_MESSAGES = {
       'enabled.on': 'Ein', 'enabled.off': 'Aus',
     },
     es: {
+      'thread.label': 'Puntos del hilo de conversación',
+      'thread.desc': 'Añade un punto discreto al inicio de cada respuesta del asistente y enlaza la conversación con una línea muy tenue. La respuesta más reciente usa el color de acento del tema. Puedes colocar el hilo a la izquierda o a la derecha de la columna de mensajes; Desactivado lo oculta.',
+      'thread.off': 'Desactivado', 'thread.left': 'Izquierda', 'thread.right': 'Derecha',
+      'group.conversation': 'Conversación principal',
       'rainbowActive.label': 'La sesión activa sigue el color del área de trabajo',
       'rainbowActive.desc': 'Controla de forma independiente si la sesión activa sigue el color de su área de trabajo. Si se desactiva, su título y fondo de fila vuelven a los nativos; los colores de áreas de trabajo y otros colores personalizados no cambian.',
       'rainbowActive.on': 'Activado',
@@ -619,6 +639,10 @@ const DSHST_MESSAGES = {
       'enabled.on': 'Activado', 'enabled.off': 'Desactivado',
     },
     fr: {
+      'thread.label': 'Points du fil de conversation',
+      'thread.desc': 'Ajoute un point discret au début de chaque réponse de l’assistant et relie la conversation par une ligne très légère. La réponse la plus récente reprend la couleur d’accent du thème. Le fil peut se placer à gauche ou à droite de la colonne des messages ; Désactivé le masque.',
+      'thread.off': 'Désactivé', 'thread.left': 'Gauche', 'thread.right': 'Droite',
+      'group.conversation': 'Conversation principale',
       'rainbowActive.label': 'La session active suit la couleur de l’espace de travail',
       'rainbowActive.desc': 'Contrôle indépendamment si la session active suit la couleur de son espace de travail. Désactivé, son titre et le fond de ligne redeviennent natifs ; les couleurs des espaces de travail et les autres couleurs personnalisées restent inchangées.',
       'rainbowActive.on': 'Activé',
@@ -649,6 +673,10 @@ const DSHST_MESSAGES = {
       'enabled.on': 'Activé', 'enabled.off': 'Désactivé',
     },
     ru: {
+      'thread.label': 'Точки нити беседы',
+      'thread.desc': 'Добавляет ненавязчивую точку в начале каждого ответа ассистента и соединяет ход беседы тонкой едва заметной линией. Последний ответ выделяется акцентным цветом темы. Нить можно разместить слева или справа от колонки сообщений; «Выкл» скрывает её.',
+      'thread.off': 'Выкл', 'thread.left': 'Слева', 'thread.right': 'Справа',
+      'group.conversation': 'Основная беседа',
       'rainbowActive.label': 'Активная сессия следует цвету рабочей области',
       'rainbowActive.desc': 'Отдельно управляет тем, следует ли активная сессия цвету своей рабочей области. Если выключено, её заголовок и фон строки возвращаются к исходным; цвета рабочих областей и другие свои цвета не меняются.',
       'rainbowActive.on': 'Вкл',
@@ -679,6 +707,10 @@ const DSHST_MESSAGES = {
       'enabled.on': 'Вкл', 'enabled.off': 'Выкл',
     },
     pt: {
+      'thread.label': 'Pontos do fio da conversa',
+      'thread.desc': 'Adiciona um ponto discreto ao início de cada resposta do assistente e liga a conversa com uma linha muito suave. A resposta mais recente usa a cor de destaque do tema. O fio pode ficar à esquerda ou à direita da coluna de mensagens; Desligado o oculta.',
+      'thread.off': 'Desligado', 'thread.left': 'Esquerda', 'thread.right': 'Direita',
+      'group.conversation': 'Conversa principal',
       'rainbowActive.label': 'A sessão ativa segue a cor do espaço de trabalho',
       'rainbowActive.desc': 'Controla de forma independente se a sessão ativa segue a cor do seu espaço de trabalho. Quando desligado, o título e o fundo da linha voltam ao nativo; as cores dos espaços de trabalho e outras cores personalizadas mantêm-se.',
       'rainbowActive.on': 'Ligado',

@@ -26,6 +26,7 @@ function SidebarTunerSettingsPage() {
   const setIconSize = (name) => dshstSetState((s) => { if (DSHST_ICON_SIZE_KEYS.includes(name)) s.iconSize = name; return s; });
   const setStyle = (name) => dshstSetState((s) => { s.railStyle = name === 'qoder' ? 'qoder' : 'default'; return s; });
   const setRainbow = (name) => dshstSetState((s) => { if (DSHST_RAINBOW_MODES.includes(name)) s.rainbowFolders = name; return s; });
+  const setThreadRail = (name) => dshstSetState((s) => { if (DSHST_THREAD_RAIL_MODES.includes(name)) s.threadRail = name; return s; });
   const setNum = (key, min, max, raw) => {
     const n = Number(raw);
     if (!Number.isFinite(n)) return;
@@ -50,6 +51,7 @@ function SidebarTunerSettingsPage() {
     s.rowHeight = 32; s.railGap = null;
     s.rainbowFolders = 'off';
     s.rainbowActiveSession = true;
+    s.threadRail = 'left';
     s.railColors = {}; s.workspaceColors = {};
     s.workspaceIcons = {}; s.order = []; s.hidden = []; s.icons = {};
     return s;
@@ -202,6 +204,22 @@ function SidebarTunerSettingsPage() {
           }),
           h('span', { className: 'dshst-sliderVal' }, state.railGap === null ? S('iconGap.auto') : dshstFmtPx(state.railGap)),
           h('button', { type: 'button', className: 'dshst-miniBtn', disabled: state.railGap === null, onClick: () => dshstSetState((s) => { s.railGap = null; return s; }) }, S('iconGap.auto')),
+        ),
+      ),
+    ),
+    h('section', { className: 'dshst-setGroup dshst-setThread' },
+      h('div', { className: 'dshst-setGroupTitle' }, S('group.conversation')),
+      h('div', { className: 'dshst-setRow dshst-setRow--thread' },
+        h('div', { className: 'dshst-setRowText' },
+          h('div', { className: 'dshst-setRowLabel' }, S('thread.label')),
+          h('div', { className: 'dshst-setRowDesc' }, S('thread.desc')),
+        ),
+        h('div', { className: 'dshst-seg', role: 'radiogroup', 'aria-label': S('thread.label') },
+          DSHST_THREAD_RAIL_MODES.map((name) => h('button', {
+            key: name, type: 'button', role: 'radio', 'aria-checked': state.threadRail === name ? 'true' : 'false',
+            className: 'dshst-segBtn' + (state.threadRail === name ? ' is-active' : ''),
+            onClick: () => setThreadRail(name),
+          }, S('thread.' + name))),
         ),
       ),
     ),

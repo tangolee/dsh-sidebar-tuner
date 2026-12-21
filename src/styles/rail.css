@@ -1509,6 +1509,13 @@ body[data-dshst-ui]:not([data-dshst-off]) {
   --dshst-paper-code-border: color-mix(in srgb, var(--dshst-paper-accent) 15%, transparent);
   --dshst-paper-code-shadow: rgb(31 61 120 / 0.18);
   --dshst-paper-composer-shadow: rgb(31 61 120 / 0.16);
+  --dshst-thread-offset: 24px;
+  --dshst-thread-size: 6px;
+  --dshst-thread-half: 3px;
+  --dshst-thread-line: color-mix(in srgb, var(--dsw-alias-label-primary, #222222) 11%, transparent);
+  --dshst-thread-dot: color-mix(in srgb, var(--dsw-alias-label-primary, #222222) 32%, transparent);
+  --dshst-thread-halo: var(--dsw-alias-bg-base, #ffffff);
+  --dshst-thread-ring: color-mix(in srgb, var(--dshst-paper-accent) 22%, transparent);
 }
 body[data-ds-dark-theme][data-dshst-ui]:not([data-dshst-off]) {
   --dshst-paper-edge-light: rgb(255 255 255 / 0.075);
@@ -1529,6 +1536,9 @@ body[data-ds-dark-theme][data-dshst-ui]:not([data-dshst-off]) {
   --dshst-paper-code-border: color-mix(in srgb, var(--dshst-paper-accent) 24%, transparent);
   --dshst-paper-code-shadow: rgb(0 0 0 / 0.38);
   --dshst-paper-composer-shadow: rgb(0 0 0 / 0.34);
+  --dshst-thread-line: color-mix(in srgb, var(--dsw-alias-label-primary, #f4f4f5) 12%, transparent);
+  --dshst-thread-dot: color-mix(in srgb, var(--dsw-alias-label-primary, #f4f4f5) 36%, transparent);
+  --dshst-thread-ring: color-mix(in srgb, var(--dshst-paper-accent) 32%, transparent);
 }
 
 /* A1 — inner rim light on the main floating card. It is a sibling overlay,
@@ -1648,4 +1658,62 @@ body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="center-col"] [data-
   body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="center-col"] [data-composer-card] button[aria-busy]:not(:disabled):active {
     transform: none !important;
   }
+}
+
+/* 0.5.7-alpha.1 — Conversation thread dots (P1, optional).
+ *
+ * A pure-CSS timeline in the white gutter beside the message column, not at
+ * the outer window edges. Anchors are the host's stable data attributes on
+ * the transcript and its final answers: [data-chat-flow] is the centred
+ * column; every assistant-step[data-chat-group-part=response] is a final
+ * answer row. Reasoning, tool groups, user bubbles and turn tails never
+ * receive dots. The column's ::before is the faint spine; each answer's
+ * ::before is a small bead aligned with its first text line. The last answer
+ * sibling uses the business accent. Everything is static: no observer,
+ * timers, selectors over tool internals, transitions or animation. */
+body[data-dshst-ui]:not([data-dshst-off]):is([data-dshst-thread="left"], [data-dshst-thread="right"]) [data-dshst-part~="center-col"] [data-chat-flow]:has([data-chat-flow-kind="assistant-step"][data-chat-group-part="response"]:not([hidden]))::before {
+  content: '';
+  position: absolute;
+  top: 12px;
+  bottom: 18px;
+  width: 1px;
+  pointer-events: none;
+  background: linear-gradient(180deg, transparent 0, var(--dshst-thread-line) 16px, var(--dshst-thread-line) calc(100% - 32px), transparent 100%);
+}
+body[data-dshst-ui]:not([data-dshst-off])[data-dshst-thread="left"] [data-dshst-part~="center-col"] [data-chat-flow]:has([data-chat-flow-kind="assistant-step"][data-chat-group-part="response"]:not([hidden]))::before {
+  right: auto;
+  left: calc(-1 * var(--dshst-thread-offset));
+}
+body[data-dshst-ui]:not([data-dshst-off])[data-dshst-thread="right"] [data-dshst-part~="center-col"] [data-chat-flow]:has([data-chat-flow-kind="assistant-step"][data-chat-group-part="response"]:not([hidden]))::before {
+  right: calc(-1 * var(--dshst-thread-offset));
+  left: auto;
+}
+body[data-dshst-ui]:not([data-dshst-off]):is([data-dshst-thread="left"], [data-dshst-thread="right"]) [data-dshst-part~="center-col"] [data-chat-flow] [data-chat-flow-kind="assistant-step"][data-chat-group-part="response"]:not([hidden]) {
+  position: relative;
+}
+body[data-dshst-ui]:not([data-dshst-off]):is([data-dshst-thread="left"], [data-dshst-thread="right"]) [data-dshst-part~="center-col"] [data-chat-flow] [data-chat-flow-kind="assistant-step"][data-chat-group-part="response"]:not([hidden])::before {
+  content: '';
+  position: absolute;
+  top: calc(12px - var(--dshst-thread-half));
+  width: var(--dshst-thread-size);
+  height: var(--dshst-thread-size);
+  box-sizing: border-box;
+  border-radius: 999px;
+  background-color: var(--dshst-thread-dot);
+  box-shadow: 0 0 0 3px var(--dshst-thread-halo);
+  pointer-events: none;
+}
+body[data-dshst-ui]:not([data-dshst-off])[data-dshst-thread="left"] [data-dshst-part~="center-col"] [data-chat-flow] [data-chat-flow-kind="assistant-step"][data-chat-group-part="response"]:not([hidden])::before {
+  right: auto;
+  left: calc(-1 * var(--dshst-thread-offset) - var(--dshst-thread-half));
+}
+body[data-dshst-ui]:not([data-dshst-off])[data-dshst-thread="right"] [data-dshst-part~="center-col"] [data-chat-flow] [data-chat-flow-kind="assistant-step"][data-chat-group-part="response"]:not([hidden])::before {
+  right: calc(-1 * var(--dshst-thread-offset) - var(--dshst-thread-half));
+  left: auto;
+}
+body[data-dshst-ui]:not([data-dshst-off]):is([data-dshst-thread="left"], [data-dshst-thread="right"]) [data-dshst-part~="center-col"] [data-chat-flow] [data-chat-flow-kind="assistant-step"][data-chat-group-part="response"]:not([hidden]):not(:has(~ [data-chat-flow-kind="assistant-step"][data-chat-group-part="response"]))::before {
+  background-color: var(--dshst-paper-accent);
+  box-shadow:
+    0 0 0 3px var(--dshst-thread-halo),
+    0 0 0 4px var(--dshst-thread-ring);
 }

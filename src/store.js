@@ -11,6 +11,7 @@
  *     fontFeatures:[...], terminalLigatures:boolean, rowHeight:number(24..40), railGap:number|null(0..12, null=style default),
  *     rainbowFolders:'off'|'icons'|'labels'|'surfaces' (workspace folder colours; off by default),
  *     rainbowActiveSession:boolean (active session follows its workspace colour; default true),
+ *     threadRail:'off'|'left'|'right' (quiet dots at each assistant reply; default left),
  *     workspaceColors:{workspaceId:'#rrggbb'} (shows only while rainbowFolders != 'off'),
  *     railColors:{entryId|'home':'#rrggbb'} (custom rail glyph colour; absent = theme default),
  *     workspaceIcons:{workspaceId:key},
@@ -26,6 +27,7 @@ const DSHST_RAIL_WIDTH_KEYS = Object.freeze(Object.keys(DSHST_RAIL_WIDTHS));
 const DSHST_ICON_SIZE_KEYS = Object.freeze(Object.keys(DSHST_ICON_SIZES));
 const DSHST_FONT_FEATURES = Object.freeze(['calt', 'case', 'tnum', 'ss01', 'cv11']);
 const DSHST_RAINBOW_MODES = Object.freeze(['off', 'icons', 'labels', 'surfaces']);
+const DSHST_THREAD_RAIL_MODES = Object.freeze(['off', 'left', 'right']);
 const DSHST_RAINBOW_TONES = 6;
 const DSHST_HEX_COLOR = /^#[0-9a-f]{6}$/i;
 /** Trimmed lower-case #rrggbb for persisted custom colours, or null. */
@@ -42,7 +44,7 @@ const dshstStateListeners = new Set();
 let dshstLegacyMigrationStarted = false;
 
 function dshstDefaultState() {
-  return { version: DSHST_STATE_VERSION, enabled: true, railWidth: 'comfortable', iconSize: 'medium', railStyle: 'default', qoderOffset: 0, footFolded: false, railFolded: false, listScale: 1, contentLineHeight: 0, letterSpacing: 0, fontWeight: 0, fontFeatures: [], terminalLigatures: false, rowHeight: 32, railGap: null, footerScale: 1, accountScale: 1, rainbowFolders: 'off', rainbowActiveSession: true, workspaceColors: {}, railColors: {}, workspaceIcons: {}, order: [], hidden: [], icons: {} };
+  return { version: DSHST_STATE_VERSION, enabled: true, railWidth: 'comfortable', iconSize: 'medium', railStyle: 'default', qoderOffset: 0, footFolded: false, railFolded: false, listScale: 1, contentLineHeight: 0, letterSpacing: 0, fontWeight: 0, fontFeatures: [], terminalLigatures: false, rowHeight: 32, railGap: null, footerScale: 1, accountScale: 1, rainbowFolders: 'off', rainbowActiveSession: true, threadRail: 'left', workspaceColors: {}, railColors: {}, workspaceIcons: {}, order: [], hidden: [], icons: {} };
 }
 
 function dshstSanitizeState(raw) {
@@ -80,6 +82,7 @@ function dshstSanitizeState(raw) {
   if (typeof raw.railGap === 'number' && Number.isFinite(raw.railGap)) base.railGap = Math.round(Math.max(0, Math.min(12, raw.railGap)));
   if (DSHST_RAINBOW_MODES.includes(raw.rainbowFolders)) base.rainbowFolders = raw.rainbowFolders;
   if (typeof raw.rainbowActiveSession === 'boolean') base.rainbowActiveSession = raw.rainbowActiveSession;
+  if (DSHST_THREAD_RAIL_MODES.includes(raw.threadRail)) base.threadRail = raw.threadRail;
   for (const [id, value] of Object.entries(raw.workspaceColors && typeof raw.workspaceColors === 'object' && !Array.isArray(raw.workspaceColors) ? raw.workspaceColors : {})) {
     const color = dshstNormalizeColor(value);
     if (dshstSafeColorKey(id) && color !== null) base.workspaceColors[id] = color;
@@ -177,6 +180,7 @@ function dshstSetState(mutator) {
     railGap: prev.railGap,
     rainbowFolders: prev.rainbowFolders,
     rainbowActiveSession: prev.rainbowActiveSession,
+    threadRail: prev.threadRail,
     workspaceColors: Object.assign({}, prev.workspaceColors),
     railColors: Object.assign({}, prev.railColors),
     workspaceIcons: Object.assign({}, prev.workspaceIcons),

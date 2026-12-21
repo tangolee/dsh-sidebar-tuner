@@ -684,6 +684,17 @@ function SidebarRail(props) {
     return () => { try { b.removeAttribute('data-dshst-rainbow'); } catch (e) { /* ignore */ } };
   }, [store.rainbowFolders, store.enabled]);
 
+  // Conversation thread dots (0.5.7-alpha.1): a pure-CSS decoration anchored
+  // on the host's final assistant replies. The body attribute selects Off /
+  // Left / Right; removing it returns the transcript to its native look.
+  React.useEffect(() => {
+    const b = document.body;
+    const mode = DSHST_THREAD_RAIL_MODES.includes(store.threadRail) ? store.threadRail : 'off';
+    if (store.enabled !== false && mode !== 'off') b.setAttribute('data-dshst-thread', mode);
+    else b.removeAttribute('data-dshst-thread');
+    return () => { try { b.removeAttribute('data-dshst-thread'); } catch (e) { /* ignore */ } };
+  }, [store.threadRail, store.enabled]);
+
   // Footer scales: the generic footer actions area (sidebar.footer.action —
   // where plugins such as billing cards render; includes our fold bar) and the
   // account entry are zoomed independently. Only those two regions are touched;

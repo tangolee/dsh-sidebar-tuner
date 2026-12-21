@@ -108,3 +108,13 @@
 - **A5 已做**：`[data-composer-card]` 常态内光与柔影、`:focus-within` 静态蓝环在浅色实机可见；主按钮规则仅命中 `button[aria-busy]`，命令添加按钮仅命中 `[aria-haspopup="listbox"]` 并只淡变背景。中间复核时发现泛化 `button:not([aria-busy])` 会覆盖槽位按钮已有 `transition`，已收窄，避免吞掉宿主微交互。hover/press 状态本轮未在用户占用窗口时强测，留待用户试用/后续稳定前复核。
 - **验证现状**：生产 `client.js` 394073 bytes；`npm test` 29/29；`node scripts/check.mjs` 全部通过（新增轻纸浮光静态断言：稳定锚点、静态层、仅允许的少量 transition、无 backdrop-filter/filter/@keyframes/animation/box-shadow transition）；`git diff --check` 与生成文件语法通过。
 - **尚未验证**：深色主题实机对照、可见代码块截图、hover/press 手感、长流式/快速滚动体感。用户本轮激活的是浅色会话，未擅自切主题或继续抢占窗口。验收前保持 alpha，不发 npm、不改 README 当前正式版本。
+
+## 9. P1 首版执行记录：会话串线（0.5.7-alpha.1）
+
+- 用户确认 alpha.0 后选择尝试 P1「会话串线」，并要求加入设置、支持放在会话区右侧。已实现为 **`0.5.7-alpha.1`**，仍为本地 link alpha，未 push、未发 npm。
+- **锚点**：宿主源码确认 `[data-chat-flow]` 是居中正文列；最终可见答复是 `[data-chat-flow-kind="assistant-step"][data-chat-group-part="response"]`。`.flowItem` 是 CSS Modules 局部类，运行时已哈希化，不能用于选择器；已全部改为同节点上的稳定 data 属性。推理、工具、用户、turn-tail 不命中。
+- **绘制**：列的 `::before` 是 1px 静态细线，仅当列内已有至少一个未隐藏的最终答复节点时显示；每个最终答复的 `::before` 是 6px 圆点，位于正文列外 24px 的留白中，与行首对齐。普通点为中性灰+卡片底色隔离环，同父级最后一个最终答复为主题蓝+淡光环。全部静态，无动画、无 JS 观察器。
+- **设置**：原生状态新增 `threadRail: 'off' | 'left' | 'right'`，默认 `left`；旧记录/非法值回退 `left`，`dshstSetState` 草稿会保存，恢复默认复位 `left`。设置页新增「主会话 → 会话串线」分段单选；八语言文案补齐。启用/切换/关闭由 rail effect 发布或移除 `data-dshst-thread`，管理总开关关闭与卸载清理同步。
+- **验证**：实机已见正文左侧串线出现；当前可见回合是流式运行中的过程，最近已完成答复的圆点位于该答复顶部，可能已滚出视口，因此未以当前截屏声称实机看到了圆点。另用 Edge 无头离线加载真实 `rail.css` 与稳定 data 属性夹具，核对左/右两种位置、浅/深色、两只普通/最新点以及不误画到用户/推理/工具/尾行的排除规则，渲染正常。未在用户占用窗口时强行点击设置切到右侧；设置逻辑由状态单测与静态断言覆盖。
+- **自动化**：`npm test` 31/31（新增默认/回退/订阅持久化测试）；`node scripts/check.mjs` 全部通过；`git diff --check` 干净。生产 `client.js` 404832 bytes。临时 DOM 探针与离线夹具均不进入源码/构建。
+- **尚未验证**：设置页新分段在真机上的点击手感与右模式实机切换、最终答复圆点的真机近景（需要会话完成或滚动到答复顶部）、长历史多圆点的滚动体感。下一步可让用户直接验收；如需发布正式版，再升 `0.5.7`、更新 README/package description/npm 与 GitHub Release。

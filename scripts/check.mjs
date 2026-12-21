@@ -18,7 +18,7 @@ const check = (name, ok, detail) => {
 };
 
 console.log('== 0.5.x 客户端插件检查 ==');
-check('版本号为 0.5.7-alpha.0（轻纸浮光试验版）', /^0\.5\.7-alpha\.0$/.test(pkg.version), pkg.version);
+check('版本号为 0.5.7-alpha.1（会话串线试验版）', /^0\.5\.7-alpha\.1$/.test(pkg.version), pkg.version);
 check('package.json 声明 client 入口', pkg.dsh && pkg.dsh.client && pkg.dsh.client.platform === 'web');
 check('exports 暴露 ./client', pkg.exports && pkg.exports['./client'] === './client.js');
 check('exports 暴露 .', pkg.exports && pkg.exports['.'] === './index.js');
@@ -174,6 +174,19 @@ check('0.5.7-alpha.0 轻纸浮光：仅主会话，使用宿主稳定锚点；�
     && block.includes('transform: scale(1.035);')
     && block.includes('transform: scale(0.97);')
     && block.includes('@media (prefers-reduced-motion: reduce) {')
+    && block.includes('--dshst-thread-offset: 24px;')
+    && block.includes('--dshst-thread-size: 6px;')
+    && block.includes('--dshst-thread-line: color-mix(in srgb, var(--dsw-alias-label-primary, #222222) 11%, transparent);')
+    && block.includes('[data-chat-flow]:has([data-chat-flow-kind="assistant-step"][data-chat-group-part="response"]:not([hidden]))::before {')
+    && block.includes('[data-dshst-thread="left"] [data-dshst-part~="center-col"] [data-chat-flow]:has([data-chat-flow-kind="assistant-step"][data-chat-group-part="response"]:not([hidden]))::before {')
+    && block.includes('[data-dshst-thread="right"] [data-dshst-part~="center-col"] [data-chat-flow]:has([data-chat-flow-kind="assistant-step"][data-chat-group-part="response"]:not([hidden]))::before {')
+    && block.includes('[data-chat-flow-kind="assistant-step"][data-chat-group-part="response"]:not([hidden]) {')
+    && block.includes(':not(:has(~ [data-chat-flow-kind="assistant-step"][data-chat-group-part="response"]))::before {')
+    && block.includes('background-color: var(--dshst-paper-accent);')
+    && block.includes('0 0 0 3px var(--dshst-thread-halo),')
+    && !block.includes('[data-chat-running]')
+    && !block.includes('THREAD-PROBE')
+    && !block.includes('.flowItem')
     && transitions.includes('background-color 140ms ease')
     && transitions.includes('background-color 140ms ease, color 140ms ease')
     && transitions.includes('transform 120ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 100ms ease')
@@ -182,6 +195,30 @@ check('0.5.7-alpha.0 轻纸浮光：仅主会话，使用宿主稳定锚点；�
     && !/backdrop-filter|\bfilter\s*:|@keyframes|\banimation\s*:/.test(block)
     && !/button:not\(\[aria-busy\]\)/.test(block)
     && !block.includes('[class*=');
+})());
+check('0.5.7-alpha.1 会话串线设置：threadRail 默认 left、支持 off/left/right 并写入状态草稿；原生设置页有分段单选、恢复默认回到 left、关闭主开关时移除 body 属性；八种语言均有完整文案', (() => {
+  const storeSrc = fs.readFileSync(path.join(root, 'src', 'store.js'), 'utf8');
+  const railSrc = fs.readFileSync(path.join(root, 'src', 'rail.js'), 'utf8');
+  const settingsSrc = fs.readFileSync(path.join(root, 'src', 'settings.js'), 'utf8');
+  const i18nSrc = fs.readFileSync(path.join(root, 'src', 'i18n.js'), 'utf8');
+  return storeSrc.includes("const DSHST_THREAD_RAIL_MODES = Object.freeze(['off', 'left', 'right']);")
+    && storeSrc.includes("threadRail: 'left', workspaceColors")
+    && storeSrc.includes('if (DSHST_THREAD_RAIL_MODES.includes(raw.threadRail)) base.threadRail = raw.threadRail;')
+    && storeSrc.includes('threadRail: prev.threadRail,')
+    && railSrc.includes("const mode = DSHST_THREAD_RAIL_MODES.includes(store.threadRail) ? store.threadRail : 'off';")
+    && railSrc.includes('if (store.enabled !== false && mode !== \'off\') b.setAttribute(\'data-dshst-thread\', mode);')
+    && railSrc.includes('else b.removeAttribute(\'data-dshst-thread\');')
+    && settingsSrc.includes('const setThreadRail = (name) => dshstSetState')
+    && settingsSrc.includes("className: 'dshst-setGroup dshst-setThread'")
+    && settingsSrc.includes("S('group.conversation')")
+    && settingsSrc.includes('DSHST_THREAD_RAIL_MODES.map((name)')
+    && settingsSrc.includes('setThreadRail(name)')
+    && settingsSrc.includes("s.threadRail = 'left';")
+    && i18nSrc.includes("'data-dshst-thread'") === false
+    && (i18nSrc.match(/'thread\.label':/g) || []).length === 8
+    && (i18nSrc.match(/'thread\.desc':/g) || []).length === 8
+    && (i18nSrc.match(/'thread\.off':/g) || []).length === 8
+    && (i18nSrc.match(/'group\.conversation':/g) || []).length === 8;
 })());
 check('开发调试面板仅存在于 dev 构建：实时浮层含 12 项悬浮卡片 CSS 变量（含独立展开/折叠左间隙）、自定义 CSS、重置/复制、localStorage 记忆、可拖动/折叠；生产 client.js 不含面板实现', (() => {
   const dev = fs.readFileSync(path.join(root, 'src', 'dev.js'), 'utf8');

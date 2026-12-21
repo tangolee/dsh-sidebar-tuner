@@ -19,7 +19,7 @@ const sandbox = {
   console,
 };
 vm.createContext(sandbox);
-vm.runInContext(source + '\nthis.__api = { dshstDefaultState, dshstSanitizeState, dshstMapLegacyOverride, dshstOrderEntries, dshstNormalizeColor };', sandbox);
+vm.runInContext(source + '\nthis.__api = { dshstDefaultState, dshstSanitizeState, dshstMapLegacyOverride, dshstOrderEntries, dshstNormalizeColor, dshstGetState, dshstSetState, dshstSubscribeState };', sandbox);
 const api = sandbox.__api;
 
 test('defaults: new density/typography/migration-era fields and no custom map', () => {
@@ -69,6 +69,33 @@ test('active-session follow switch: default on, explicit off/on preserved, non-b
   }
   const legacy = api.dshstSanitizeState({ rainbowFolders: 'surfaces', workspaceColors: { w1: '#112233' } });
   assert.equal(legacy.rainbowActiveSession, true, 'older stored state adopts the current follow-on behaviour');
+});
+
+test('conversation thread rail: default left, off/left/right survive sanitize, invalid or older records fall back to left', () => {
+  assert.equal(api.dshstDefaultState().threadRail, 'left');
+  for (const mode of ['off', 'left', 'right']) {
+    assert.equal(api.dshstSanitizeState({ threadRail: mode }).threadRail, mode);
+  }
+  for (const invalid of [true, false, 0, 1, 'center', 'LEFT', '', null, {}, []]) {
+    assert.equal(api.dshstSanitizeState({ threadRail: invalid }).threadRail, 'left');
+  }
+  assert.equal(api.dshstSanitizeState({}).threadRail, 'left');
+  const older = api.dshstSanitizeState({ rainbowFolders: 'surfaces', rowHeight: 30 });
+  assert.equal(older.threadRail, 'left', 'older stored state without threadRail adopts the default placement');
+  assert.equal(api.dshstSanitizeState({ threadRail: 'right', rainbowFolders: 'off' }).threadRail, 'right');
+});
+
+test('conversation thread rail: state updates persist off/left/right and notify subscribers', () => {
+  const seen = [];
+  const off = api.dshstSubscribeState((state) => seen.push(state.threadRail));
+  for (const mode of ['right', 'off', 'left']) {
+    const next = api.dshstSetState((s) => { s.threadRail = mode; return s; });
+    assert.equal(next.threadRail, mode);
+    assert.equal(api.dshstGetState().threadRail, mode);
+    assert.equal(JSON.parse(memory.get('dsh-sidebar-tuner:state')).threadRail, mode);
+  }
+  assert.deepEqual(seen, ['right', 'off', 'left']);
+  off();
 });
 
 test('custom colors: only #rrggbb is kept; workspace and rail maps normalise case and drop invalid entries', () => {
