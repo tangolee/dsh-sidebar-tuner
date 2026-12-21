@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.5.5-alpha.0 — 2026-12-21
+
+### 新视觉：侧栏与主会话区之间增加悬浮卡片效果
+
+- **连接处悬浮分层**：主会话区变成一张悬浮卡片，与侧栏之间默认 0px 间隙（去掉留白条，直接从侧栏边缘开始），顶部/右侧/底部保留 10px 呼吸边距，四角 18px 圆角、1px 清晰描边（主题 `label-primary` 9% 混色）加两层柔和投影。悬浮感来自圆角、边缘和投影层次而不是间隙；不使用 blur 滤镜。
+- **CSS 变量驱动**：悬浮卡片的间隙（左/顶/底/右）、圆角、描边宽度/强度、投影 Y/模糊/扩散/浓度全部改为 `--dshst-float-*` 自定义属性，带原默认值，便于实时调参与回归。
+- **展开/折叠左间隙分开设置**：展开态 `--dshst-float-gap-start` 默认 `0px`（紧贴侧栏无留白）；折叠态单独使用 `--dshst-float-gap-collapsed` 默认 `10px`，避免展开间隙为 0 时主会话区折叠后贴死视口左缘。悬浮风格折叠时卡片从 10px 处开始、图标列叠在左缘上方；紧凑原生折叠时左边距为 `calc(48px + var(--dshst-float-gap-collapsed, 10px))`（默认 58px = 48px rail + 10px 间隙），仍不遮挡标题与标签页。窄窗 drawer 模式保持宿主原生布局。
+- **主题与性能**：描边随主题前景色自动适配明暗；投影为静态 box-shadow，无新增 observer、动画或网络请求。
+- **开发调试面板（仅 dev）**：`src/dev.js` 新增可拖动/折叠的「sidebar-tuner · Dev Lab」浮层，仅在 `node build.mjs --dev` / `--watch` 构建中内联，生产包不包含。提供 12 项悬浮卡片变量实时滑块+数值输入（含独立的展开左间隙/折叠左间隙）、重置外观、复制当前变量 CSS、自由自定义 CSS 即时预览、`localStorage` 记住上次调参；`plugin.js` 仅在函数存在时挂载并在卸载时清理。
+- **回归断言**：`scripts/check.mjs` 覆盖展开左间隙 0px、折叠左间隙 10px 的独立规则、顶/右/底 10px、18px 圆角、变量化描边/投影、原生折叠 `calc(48px + collapsed gap)` 让位、drawer 例外以及调试面板存在/生产包排除。
+
+### 新交互：侧栏按钮与会话树悬浮微动效
+
+- **稳定 DOM 标记**：`bridge.js` 增加 `newSession → new-session-button`、`sectionHeader → section-header`、`searchButton → section-search-button`、`iconButton → section-icon-button`，仍只映射 sidebar 槽内已观察到的 CSS Module 局部名，不写哈希类名。
+- **工作区标题栏三按钮（搜索 / 筛选 / 添加工作区）**：获得与图标列一致的 `--dshst-hover` 悬停底色；悬停时按钮轻抬 `translateY(-1px)`，内部 SVG 以 180ms 弹性曲线 `scale(1.1) rotate(-6deg)` 抬头；按下回落 `translateY(0) scale(0.96)`。
+- **新会话按钮**：常驻 `0 1px 2px / 0 3px 8px -5px` 轻投影；悬停上浮 `translateY(-1.5px)`、描边略清晰、投影加深到 `0 8px 18px -7px` 并带内侧顶部高光，图标伴随 `translateY(-0.5px) scale(1.06)`；按下回落 `scale(0.985)`。
+- **会话槽**：所有会话行悬停上浮 `1px` 并叠加柔和投影；活动会话（`aria-selected="true"`）常驻 `-0.5px` 轻微悬浮与轻投影，悬停加深到 `-1.5px`；工作区文件夹行常驻 `-0.5px` 与轻投影，悬停上浮 `1px`。与 0.5.3 彩虹背景/自定义色并存，仅过渡 `translate`、`box-shadow`、`background-color`，不动宽高。
+- **可达性**：全部微动效只在 `(hover: hover) and (pointer: fine)` 生效；`prefers-reduced-motion: reduce` 下关闭 transform/translate/transition，仅保留静态底色与阴影。新增静态回归断言覆盖四个 DOM 标记、三组动效数值与减弱动态规则。
+- **修复会话行左右白边**：宿主行自带 `border-inline: 3px solid transparent` 且 `background-clip: padding-box`，阴影会从透明边框透出形成一圈突兀的浅色边缘。会话树行启用 `background-clip: border-box !important`，让行底色铺满整个圆角边界、颜色与投影直接相接，不再出现脱色描边；悬浮抬升、投影强度、彩虹底色与减弱动态规则保持不变。
+
 ## 0.5.4 — 2026-12-20
 
 ### 新交互：图标列悬停高亮与轻动效

@@ -829,12 +829,203 @@ body[data-dshst-ui][data-dshst-rainbow="surfaces"]:not([data-dshst-off]) [data-r
   }
 }
 
+/* ---------------------------------------------------------------------------
+ * 0.5.5-alpha.0 — sidebar micro-interactions.
+ * 1) Workspace toolbar actions (search / filter / add workspace) borrow the
+ *    rail's hover wash and glyph "head-lift": the 28px hit target stays put,
+ *    the button nudges up 1px and its glyph springs to 1.10 / -6°.
+ * 2) New-session button: a gentle resting shadow, rising 1.5px on hover with
+ *    a deeper soft shadow and a small glyph nudge; presses settle back down.
+ * 3) Tree rows: session slots lift on hover; workspace folders and the active
+ *    session keep a faint resting elevation. Only translate/box-shadow are
+ *    animated (no width/height), and transforms are disabled for reduced motion.
+ * ------------------------------------------------------------------------- */
+body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="section-header"] [data-dshst-part~="section-search-button"],
+body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="section-header"] [data-dshst-part~="section-icon-button"] {
+  transform: translateY(0);
+  transform-origin: center;
+  transition:
+    background-color 0.15s var(--ds-ease-in-out, ease),
+    color 0.15s var(--ds-ease-in-out, ease),
+    transform 160ms cubic-bezier(0.22, 0.8, 0.3, 1);
+}
+body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="section-header"] [data-dshst-part~="section-search-button"] svg,
+body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="section-header"] [data-dshst-part~="section-icon-button"] svg {
+  display: block;
+  transform-origin: center;
+  transition: transform 160ms cubic-bezier(0.22, 0.8, 0.3, 1);
+}
+@media (hover: hover) and (pointer: fine) {
+  body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="section-header"] [data-dshst-part~="section-search-button"]:hover,
+  body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="section-header"] [data-dshst-part~="section-icon-button"]:hover {
+    background-color: var(--dshst-hover);
+    color: var(--dsw-alias-label-primary, #222222);
+    transform: translateY(-1px);
+  }
+  body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="section-header"] [data-dshst-part~="section-search-button"]:hover svg,
+  body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="section-header"] [data-dshst-part~="section-icon-button"]:hover svg {
+    transform: scale(1.1) rotate(-6deg);
+    transition: transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="section-header"] [data-dshst-part~="section-search-button"]:active,
+  body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="section-header"] [data-dshst-part~="section-icon-button"]:active {
+    transform: translateY(0) scale(0.96);
+    transition-duration: 80ms;
+  }
+  body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="section-header"] [data-dshst-part~="section-search-button"]:active svg,
+  body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="section-header"] [data-dshst-part~="section-icon-button"]:active svg {
+    transform: scale(0.94);
+    transition-duration: 80ms;
+  }
+}
+
+body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="new-session-button"] {
+  transform: translateY(0);
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.05),
+    0 3px 8px -5px rgba(15, 23, 42, 0.12);
+  transition:
+    transform 180ms cubic-bezier(0.22, 0.8, 0.3, 1),
+    box-shadow 180ms var(--ds-ease-in-out, ease),
+    background-color 0.15s var(--ds-ease-in-out, ease),
+    border-color 0.15s var(--ds-ease-in-out, ease);
+}
+body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="new-session-button"] svg {
+  display: block;
+  transform-origin: center;
+  transition: transform 160ms cubic-bezier(0.22, 0.8, 0.3, 1);
+}
+@media (hover: hover) and (pointer: fine) {
+  body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="new-session-button"]:hover {
+    transform: translateY(-1.5px);
+    border-color: color-mix(in srgb, var(--dsw-alias-label-primary, #222222) 14%, transparent);
+    box-shadow:
+      0 2px 4px rgba(15, 23, 42, 0.06),
+      0 8px 18px -7px rgba(15, 23, 42, 0.22),
+      inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  }
+  body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="new-session-button"]:hover svg {
+    transform: translateY(-0.5px) scale(1.06);
+    transition: transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="new-session-button"]:active {
+    transform: translateY(0) scale(0.985);
+    box-shadow:
+      0 1px 2px rgba(15, 23, 42, 0.06),
+      0 2px 5px -3px rgba(15, 23, 42, 0.12);
+    transition-duration: 90ms;
+  }
+}
+
+body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="region-area"] [data-row-key^="session:"],
+body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="region-area"] [data-row-key^="workspace:"] {
+  translate: 0 0;
+  /* Host rows reserve a 3px transparent border-inline and clip the native
+   * background to padding-box. With our outer box-shadow that transparent
+   * strip showed the shadow as a desaturated rim beside every tinted row.
+   * Let the row wash fill its full rounded box so colour meets the shadow
+   * directly and no pale edge remains. */
+  background-clip: border-box !important;
+  transition:
+    translate 180ms cubic-bezier(0.22, 0.8, 0.3, 1),
+    box-shadow 180ms var(--ds-ease-in-out, ease),
+    background-color 0.12s var(--ds-ease-in-out, ease);
+}
+body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="region-area"] [data-row-key^="workspace:"] {
+  translate: 0 -0.5px;
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.05),
+    0 3px 8px -5px rgba(15, 23, 42, 0.13),
+    inset 0 1px 0 rgba(255, 255, 255, 0.26);
+}
+body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="region-area"] [data-row-key^="session:"][aria-selected="true"] {
+  translate: 0 -0.5px;
+  box-shadow:
+    0 1px 2px rgba(15, 23, 42, 0.06),
+    0 4px 10px -6px rgba(15, 23, 42, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+@media (hover: hover) and (pointer: fine) {
+  body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="region-area"] [data-row-key^="session:"]:hover,
+  body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="region-area"] [data-row-key^="workspace:"]:hover {
+    translate: 0 -1px;
+    box-shadow:
+      0 2px 4px rgba(15, 23, 42, 0.06),
+      0 7px 16px -8px rgba(15, 23, 42, 0.22),
+      inset 0 1px 0 rgba(255, 255, 255, 0.3);
+  }
+  body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="region-area"] [data-row-key^="session:"][aria-selected="true"]:hover {
+    translate: 0 -1.5px;
+    box-shadow:
+      0 2px 4px rgba(15, 23, 42, 0.07),
+      0 9px 20px -9px rgba(15, 23, 42, 0.24),
+      inset 0 1px 0 rgba(255, 255, 255, 0.32);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="section-header"] [data-dshst-part~="section-search-button"],
+  body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="section-header"] [data-dshst-part~="section-icon-button"],
+  body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="new-session-button"],
+  body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="region-area"] [data-row-key^="session:"],
+  body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="region-area"] [data-row-key^="workspace:"] {
+    transition: none !important;
+    translate: none !important;
+  }
+  body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="section-header"] [data-dshst-part~="section-search-button"],
+  body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="section-header"] [data-dshst-part~="section-icon-button"],
+  body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="new-session-button"] {
+    transform: none !important;
+  }
+  body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="section-header"] [data-dshst-part~="section-search-button"]:hover,
+  body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="section-header"] [data-dshst-part~="section-icon-button"]:hover,
+  body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="new-session-button"]:hover,
+  body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="new-session-button"]:active {
+    transform: none !important;
+  }
+  body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="section-header"] [data-dshst-part~="section-search-button"] svg,
+  body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="section-header"] [data-dshst-part~="section-icon-button"] svg,
+  body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="new-session-button"] svg {
+    transform: none !important;
+    transition: none !important;
+  }
+  body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="section-header"] [data-dshst-part~="section-search-button"]:hover svg,
+  body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="section-header"] [data-dshst-part~="section-icon-button"]:hover svg,
+  body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="new-session-button"]:hover svg {
+    transform: none !important;
+  }
+}
+
+/* Floating main-session card — lift the conversation column with rounded
+ * corners, a crisp 1px rim and layered soft shadows. In the expanded state the
+ * seam against the sidebar starts at 0px so there is no strip between them;
+ * the elevation comes from the rim, shadows and the rounded outer corners.
+ * Every metric is a custom property so the dev-only debug panel (src/dev.js)
+ * can preview changes live without rebuilding the bundle. */
+body[data-dshst-ui]:not([data-dshst-off]):not(:has([data-sidebar-drawer])) [data-dshst-part~="center-col"] {
+  margin: var(--dshst-float-gap-top, 10px) var(--dshst-float-gap-end, 10px) var(--dshst-float-gap-bottom, 10px) var(--dshst-float-gap-start, 0px);
+  border-radius: var(--dshst-float-radius, 18px);
+  box-shadow:
+    0 0 0 var(--dshst-float-rim-width, 1px) color-mix(in srgb, var(--dsw-alias-label-primary, #222222) var(--dshst-float-rim-opacity, 9%), transparent),
+    0 var(--dshst-float-shadow-y, 20px) var(--dshst-float-shadow-blur, 42px) var(--dshst-float-shadow-spread, -20px) rgb(15 23 42 / var(--dshst-float-shadow-alpha, 0.32)),
+    0 6px 16px -8px rgba(15, 23, 42, 0.16);
+}
+
+/* Collapsed states get their own left gap: a 0px expanded seam must not glue
+ * the floating card to the viewport edge once the sidebar tree is hidden.
+ * Qoder/Floating keeps the card inset by this gap under the floating rail;
+ * native compact adds its docked 48px rail column in the rule below. */
+body[data-dshst-ui]:not([data-dshst-off]):not(:has([data-sidebar-drawer])):has([data-dshst-part~="sidebar-root"][data-dshst-part~="sidebar-collapsed"]) [data-dshst-part~="center-col"] {
+  margin-left: var(--dshst-float-gap-collapsed, 10px);
+}
+
 /* Native compact collapsed keeps our docked 40px rail at x=8..48, but the
  * host shrinks its own sidebar column to zero so centreCol would start at x=0
  * and the rail would paint over its title/tabs. Reserve the 48px rail column
- * on the centre column; drawer mode keeps the shipped native layout. */
+ * on the centre column and add the collapsed left gap the dev panel asks for;
+ * drawer mode keeps the shipped native layout. */
 body[data-dshst-ui][data-dshst-native-collapsed]:not(:has([data-sidebar-drawer])) [data-dshst-part~="center-col"] {
-  margin-left: 48px;
+  margin-left: calc(48px + var(--dshst-float-gap-collapsed, 10px));
 }
 
 /* Body typography: conversation text blocks only; code blocks and terminal

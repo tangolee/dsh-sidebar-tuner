@@ -2,7 +2,7 @@
  * Plugin body (alpha.4). Concatenated last by build.mjs; runs inside the
  * module factory where `React`, `ReactDOM` and `CSS` are already in scope.
  * ------------------------------------------------------------------------- */
-const DSHST_VERSION = '0.5.4';
+const DSHST_VERSION = '0.5.5-alpha.0';
 
 function dshstLog() {
   try {
@@ -24,6 +24,8 @@ function dshstApply(ctx) {
   if (localeAtMount) dshstBindLocaleService(localeAtMount);
   // Present only in dev builds (src/dev.js); production has no poller at all.
   const stopDev = typeof dshstStartDevReload === 'function' ? dshstStartDevReload() : () => {};
+  // Dev-only live visual lab (src/dev.js). Absent from production bundles.
+  const stopDevPanel = typeof dshstStartDevPanel === 'function' ? dshstStartDevPanel() : () => {};
 
   const legacyHostActive = () => {
     try {
@@ -61,6 +63,7 @@ function dshstApply(ctx) {
     const cleanup = () => {
       window.clearTimeout(conflictTimer);
       try { stopDev(); } catch (e) {}
+      try { stopDevPanel(); } catch (e) {}
       try { stopParts(); } catch (e) {}
       try { stopFootToggle(); } catch (e) {}
       try { stopWorkspaceIcons(); } catch (e) {}
