@@ -1110,6 +1110,46 @@ body[data-dshst-ui]:not([data-dshst-off]):not(:has([data-sidebar-drawer])) [data
     0 6px 16px -8px rgba(15, 23, 42, 0.16);
 }
 
+/* Floating right sidebar — when the normal (push) right panel is expanded,
+ * treat it as the second floating card. It shares the main card's metrics so
+ * the Dev Lab sliders retune both, while track width, slide timing and centre
+ * column math stay owned by the host.
+ *
+ * The card styling must ride the element the HOST translates during its
+ * open/close slide: the docked tab cell (or the empty host), never the
+ * stationary .panel wrapper. Painting a card on .panel made its white plate
+ * and shadow appear in place while the real content was still sliding in from
+ * the right, which crossed the still-moving conversation card and looked like
+ * a ghost/double image. Here margins only inset the moving cell, so its left
+ * edge and attached shadow travel on the host's own transform curve. We do
+ * not redeclare transition on this element at all: an earlier shadow-only
+ * transition replaced the host's transition list, making the card jump while
+ * the conversation still eased. The static shadow needs no fade; hiding it
+ * only after opening would also add a second, unrelated timing. With no CSS
+ * animation here there is nothing that can drift out of sync with the host.
+ *
+ * .panel keeps its native overflow:clip. overflow-clip-margin only widens the
+ * paint clip while open so the moving cell's shadow can fall into the 10px
+ * gutter; it does not turn the panel into a scroll container. Closed cells
+ * and fullscreen keep the normal clip. */
+body[data-dshst-ui]:not([data-dshst-off]) [data-rightbar-col] [data-sidebar-right-panel="push"][data-sidebar-right-open] {
+  overflow-clip-margin: 64px;
+}
+body[data-dshst-ui]:not([data-dshst-off]) [data-rightbar-col] [data-sidebar-right-panel="push"] :is([data-dockkit-host="dock"], [data-dockkit-empty]) {
+  margin: var(--dshst-float-gap-top, 10px) var(--dshst-float-gap-end, 10px) var(--dshst-float-gap-bottom, 10px) 0;
+  border-radius: var(--dshst-float-radius, 18px);
+  background-color: var(--dsw-alias-bg-base);
+  overflow: hidden;
+  box-shadow:
+    0 0 0 var(--dshst-float-rim-width, 1px) color-mix(in srgb, var(--dsw-alias-label-primary, #222222) var(--dshst-float-rim-opacity, 9%), transparent),
+    0 var(--dshst-float-shadow-y, 20px) var(--dshst-float-shadow-blur, 42px) var(--dshst-float-shadow-spread, -20px) rgb(15 23 42 / var(--dshst-float-shadow-alpha, 0.32)),
+    0 6px 16px -8px rgba(15, 23, 42, 0.16);
+}
+/* The dock kit draws a hairline on the first column's own left edge. The
+ * floating rim above already supplies one outline around the whole card. */
+body[data-dshst-ui]:not([data-dshst-off]) [data-rightbar-col] [data-sidebar-right-panel="push"] [data-dockkit-host="dock"][data-dockkit-column="0"] > [data-dockkit-pane] {
+  border-left-color: transparent;
+}
 /* Collapsed states get their own left gap: a 0px expanded seam must not glue
  * the floating card to the viewport edge once the sidebar tree is hidden.
  * Qoder/Floating keeps the card inset by this gap under the floating rail;

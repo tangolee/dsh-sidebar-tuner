@@ -18,7 +18,7 @@ const check = (name, ok, detail) => {
 };
 
 console.log('== 0.5.x 客户端插件检查 ==');
-check('版本号为 0.5.5（正式版）', /^0\.5\.5$/.test(pkg.version), pkg.version);
+check('版本号为 0.5.6-alpha.0（右栏悬浮卡片试验版）', /^0\.5\.6-alpha\.0$/.test(pkg.version), pkg.version);
 check('package.json 声明 client 入口', pkg.dsh && pkg.dsh.client && pkg.dsh.client.platform === 'web');
 check('exports 暴露 ./client', pkg.exports && pkg.exports['./client'] === './client.js');
 check('exports 暴露 .', pkg.exports && pkg.exports['.'] === './index.js');
@@ -130,6 +130,23 @@ check('正式 client.js 不含 dev 轮询（热重载不进生产）', !client.i
 check('CSS 关闭即恢复：规则受 body[data-dshst-ui] 门控', css.includes('body[data-dshst-ui] .dshst-rail') && css.includes('.dshst-rail {\n  display: none;'));
 check('只有 hover/active 过渡，不动 width/height', !/transition:[^;]*(width|height|grid)/.test(css.replace(/\s+/g, ' ')));
 check('主会话悬浮卡片：展开态与侧栏间隙默认 0px、顶/右/底 10px、18px 圆角、可调描边与层叠软阴影；折叠态使用独立左间隙默认 10px（悬浮风格贴视口留白、原生折叠 = 48px rail + 折叠左间隙），drawer 保持原生布局', css.includes('margin: var(--dshst-float-gap-top, 10px) var(--dshst-float-gap-end, 10px) var(--dshst-float-gap-bottom, 10px) var(--dshst-float-gap-start, 0px);') && css.includes('border-radius: var(--dshst-float-radius, 18px);') && css.includes('0 0 0 var(--dshst-float-rim-width, 1px) color-mix(in srgb, var(--dsw-alias-label-primary, #222222) var(--dshst-float-rim-opacity, 9%), transparent),') && css.includes('0 var(--dshst-float-shadow-y, 20px) var(--dshst-float-shadow-blur, 42px) var(--dshst-float-shadow-spread, -20px) rgb(15 23 42 / var(--dshst-float-shadow-alpha, 0.32)),') && css.includes(':has([data-dshst-part~="sidebar-root"][data-dshst-part~="sidebar-collapsed"]) [data-dshst-part~="center-col"] {\n  margin-left: var(--dshst-float-gap-collapsed, 10px);') && css.includes('margin-left: calc(48px + var(--dshst-float-gap-collapsed, 10px));'));
+check('右栏悬浮卡片：push 展开时在真正被 Dockkit 平移的 docked 单元/空宿主上绘制圆角、主题底色、同款描边与投影；不造型静止的 .panel，不改全屏，不覆盖宿主 transform/visibility 过渡或添加第二套几何/阴影动画', (() => {
+  const a = css.indexOf('/* Floating right sidebar');
+  const b = css.indexOf('/* Collapsed states get their own left gap', a);
+  if (a < 0 || b < 0) return false;
+  const block = css.slice(a, b);
+  return block.includes('[data-rightbar-col] [data-sidebar-right-panel="push"][data-sidebar-right-open] {\n  overflow-clip-margin: 64px;')
+    && block.includes('[data-sidebar-right-panel="push"] :is([data-dockkit-host="dock"], [data-dockkit-empty]) {')
+    && block.includes('margin: var(--dshst-float-gap-top, 10px) var(--dshst-float-gap-end, 10px) var(--dshst-float-gap-bottom, 10px) 0;')
+    && block.includes('border-radius: var(--dshst-float-radius, 18px);')
+    && block.includes('background-color: var(--dsw-alias-bg-base);')
+    && block.includes('overflow: hidden;')
+    && block.includes('0 var(--dshst-float-shadow-y, 20px) var(--dshst-float-shadow-blur, 42px) var(--dshst-float-shadow-spread, -20px) rgb(15 23 42 / var(--dshst-float-shadow-alpha, 0.32)),')
+    && block.includes('border-left-color: transparent;')
+    && !/transition\s*:/.test(block)
+    && !/animation\s*:/.test(block)
+    && !css.includes('TEMP-ANIMATION-PROBE');
+})());
 check('开发调试面板仅存在于 dev 构建：实时浮层含 12 项悬浮卡片 CSS 变量（含独立展开/折叠左间隙）、自定义 CSS、重置/复制、localStorage 记忆、可拖动/折叠；生产 client.js 不含面板实现', (() => {
   const dev = fs.readFileSync(path.join(root, 'src', 'dev.js'), 'utf8');
   return client.includes("typeof dshstStartDevPanel === 'function' ? dshstStartDevPanel() : () => {}") && !client.includes('function dshstStartDevPanel') && !client.includes('dshst:dev-lab:v1') && !client.includes('dshst-devlab') && dev.includes('function dshstStartDevPanel()') && dev.includes("const KEY = 'dshst:dev-lab:v1'") && dev.includes("'--dshst-float-gap-start', label: '展开左间隙', def: 0") && dev.includes("'--dshst-float-gap-collapsed', label: '折叠左间隙', def: 10") && dev.includes("'--dshst-float-shadow-alpha'") && dev.includes("'自定义 CSS（即时预览 · 仅本机调试）'") && dev.includes("'复制当前变量'") && dev.includes("'重置外观'") && dev.includes('window.localStorage.setItem(DSHST_DEVLAB_KEY') && dev.includes("head.addEventListener('pointerdown'") && dev.includes("toggleBtn.addEventListener('click'");
