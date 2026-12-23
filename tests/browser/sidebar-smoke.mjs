@@ -115,8 +115,27 @@ try {
   assert.deepEqual(await page.evaluate(() => window.__sidebarFixture.layout.selectedPanels), ['automation', null]);
   assert.equal(await page.evaluate(() => window.__sidebarFixture.layout.toggleSidebarCalls), 0);
 
+  // Overlay lifecycle: menu focus enters the first action, arrows roam, Escape closes all and restores the trigger; scrim click dismisses.
+  const filesButton = rail.locator('[data-dshst-id="files"]');
+  await filesButton.focus();
+  await filesButton.click({ button: 'right' });
+  await page.waitForSelector('.dshst-menu[role="menu"]');
+  await page.waitForFunction(() => document.activeElement?.classList.contains('dshst-menuAction'));
+  assert.match(await page.evaluate(() => document.activeElement?.textContent || ''), /更改图标…/);
+  await page.keyboard.press('ArrowDown');
+  assert.match(await page.evaluate(() => document.activeElement?.textContent || ''), /更改图标颜色…/);
+  await page.keyboard.press('Home');
+  assert.match(await page.evaluate(() => document.activeElement?.textContent || ''), /更改图标…/);
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('.dshst-menu', { state: 'detached' });
+  assert.equal(await filesButton.evaluate((node) => document.activeElement === node), true, 'Escape restores focus to the trigger');
+  await filesButton.click({ button: 'right' });
+  await page.waitForSelector('.dshst-menu[role="menu"]');
+  await page.mouse.click(4, 4);
+  await page.waitForSelector('.dshst-menu', { state: 'detached' });
+
   // Right-click menu: real icon picker replaces only the picked entry and persists the library key.
-  await rail.locator('[data-dshst-id="files"]').click({ button: 'right' });
+  await filesButton.click({ button: 'right' });
   await page.waitForSelector('.dshst-menu[role="menu"]');
   assert.equal(await page.locator('.dshst-menu [role="menuitemcheckbox"]').count(), 3);
   await page.locator('.dshst-menu [role="menuitem"]').filter({ hasText: '更改图标…' }).click();

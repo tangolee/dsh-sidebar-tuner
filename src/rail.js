@@ -561,26 +561,14 @@ function SidebarRail(props) {
   const active = usePanelInfo((info) => (info && info.activePanelId != null ? info.activePanelId : null));
   const [entries, setEntries] = React.useState(() => dshstReadEntries());
   const [store, setStore] = React.useState(() => dshstGetState());
-  const [menu, setMenu] = React.useState(null);
-  const [picker, setPicker] = React.useState(null);
-  const [wsPicker, setWsPicker] = React.useState(null);
-  const [colorPicker, setColorPicker] = React.useState(null);
   const navRef = React.useRef(null);
   const { geom, collapsed: collapsedState, collapsedBox, footerTop, railHeight } = useDshstRailGeometry(navRef, store.footFolded);
   useDshstTimelineAppearance(store);
   const tip = useRailTip();
-  const menuRef = React.useRef(null);
-  const menuReturnFocusRef = React.useRef(null);
+  const overlays = useDshstRailOverlays(tip);
+  const { menu, picker, wsPicker, colorPicker, menuRef } = overlays;
 
   React.useEffect(() => dshstSubscribeState(setStore), []);
-  React.useEffect(() => dshstSubscribeWorkspacePicker(setWsPicker), []);
-  React.useEffect(() => dshstSubscribeWorkspaceColorPicker((request) => {
-    tip.hide();
-    setMenu(null);
-    setPicker(null);
-    setWsPicker(null);
-    setColorPicker({ kind: 'workspace', id: request.id, label: request.label });
-  }), []);
 
   // Master switch (0.5.2). data-dshst-ui stays on so this plugin's own settings
   // page keeps its styling while management is off; data-dshst-off suppresses
@@ -716,46 +704,6 @@ function SidebarRail(props) {
     return () => { if (off) { try { off(); } catch (e) {} } };
   }, []);
 
-  React.useEffect(() => {
-    if (menu === null && picker === null && wsPicker === null && colorPicker === null) return undefined;
-    const onKey = (event) => {
-      if (event.key === 'Escape') { setMenu(null); setPicker(null); setWsPicker(null); setColorPicker(null); }
-    };
-    document.addEventListener('keydown', onKey, true);
-    return () => document.removeEventListener('keydown', onKey, true);
-  }, [menu, picker, wsPicker, colorPicker]);
-
-  // Right-click menu focus: move focus in on open, restore it on close, and
-  // support Arrow/Home/End navigation (Esc/Tab close through existing paths).
-  React.useEffect(() => {
-    if (menu === null) {
-      const prev = menuReturnFocusRef.current;
-      menuReturnFocusRef.current = null;
-      if (prev && prev.isConnected && typeof prev.focus === 'function') { try { prev.focus(); } catch (e) {} }
-      return undefined;
-    }
-    menuReturnFocusRef.current = document.activeElement;
-    const frame = window.requestAnimationFrame(() => {
-      const root = menuRef.current;
-      if (!root) return;
-      const first = root.querySelector('button:not(:disabled)');
-      if (first) { try { first.focus(); } catch (e) {} }
-    });
-    return () => window.cancelAnimationFrame(frame);
-  }, [menu]);
-
-  const onMenuKey = (event) => {
-    const root = event.currentTarget;
-    const items = Array.from(root.querySelectorAll('button:not(:disabled)'));
-    if (items.length === 0) return;
-    const at = items.indexOf(document.activeElement);
-    if (event.key === 'ArrowDown') { event.preventDefault(); items[(at + 1 + items.length) % items.length].focus(); }
-    else if (event.key === 'ArrowUp') { event.preventDefault(); items[(at - 1 + items.length) % items.length].focus(); }
-    else if (event.key === 'Home') { event.preventDefault(); items[0].focus(); }
-    else if (event.key === 'End') { event.preventDefault(); items[items.length - 1].focus(); }
-    else if (event.key === 'Tab') { setMenu(null); }
-  };
-
   const ordered = dshstOrderEntries(entries, store.order);
   const hiddenSet = new Set(store.hidden);
   const visibleAll = ordered.filter((entry) => !hiddenSet.has(entry.id));
@@ -764,7 +712,7 @@ function SidebarRail(props) {
     ordered,
     visibleAll,
     hideTip: tip.hide,
-    blocked: menu !== null || picker !== null || wsPicker !== null || colorPicker !== null,
+    blocked: overlays.anyOpen,
     commitOrder: (order) => dshstSetState((s) => { s.order = order; return s; }),
   });
   const { visible, dragId, dragRef, ghostRef, itemRefs } = drag;
@@ -796,7 +744,7 @@ function SidebarRail(props) {
       else s.icons[id] = key;
       return s;
     });
-    setPicker(null);
+    overlays.closePicker();
   };
   const pickWorkspaceIcon = (id, key) => {
     dshstSetState((s) => {
@@ -805,7 +753,7 @@ function SidebarRail(props) {
       else s.workspaceIcons[id] = key;
       return s;
     });
-    setWsPicker(null);
+    overlays.closeWsPicker();
   };
   const pickColor = (choice) => {
     if (colorPicker === null) return;
@@ -826,17 +774,7 @@ function SidebarRail(props) {
       }
       return s;
     });
-    setColorPicker(null);
-  };
-
-  const openMenuAt = (x, y, id) => {
-    tip.hide();
-    const maxX = Math.max(8, window.innerWidth - 280);
-    const maxY = Math.max(8, window.innerHeight - 420);
-    setMenu({ x: Math.min(Math.max(8, x), maxX), y: Math.min(Math.max(8, y), maxY), id });
-    setPicker(null);
-    setWsPicker(null);
-    setColorPicker(null);
+    overlays.closeColorPicker();
   };
 
   const homeLabel = dshstUI('home');
@@ -864,7 +802,7 @@ function SidebarRail(props) {
   });
   const { railLeftPx, railTopPx, railMaxHeightPx } = grip.placement;
   const foldRail = () => {
-    tip.hide(); setMenu(null); setPicker(null); setWsPicker(null); setColorPicker(null);
+    tip.hide(); overlays.closeAll();
     dshstSetState((s) => { s.railFolded = true; return s; });
   };
   const unfoldRail = () => {
@@ -914,7 +852,7 @@ function SidebarRail(props) {
       key: 'home', type: 'button', className: 'dshst-railBtn dshst-home' + (homeSelected ? ' is-active' : ''), 'aria-label': homeLabel, 'data-dshst-id': 'home',
       'aria-current': homeSelected ? 'page' : undefined,
       onClick: () => { tip.hide(); select(null); },
-      onContextMenu: (event) => { event.preventDefault(); event.stopPropagation(); openMenuAt(event.clientX, event.clientY, 'home'); },
+      onContextMenu: (event) => { event.preventDefault(); event.stopPropagation(); overlays.openMenuAt(event.clientX, event.clientY, 'home'); },
     }, dshstRailColorProps(railColors, 'home'), tipBind(homeLabel)), dshstGlyph('home', iconPx)),
     h('div', { key: 'sep', className: 'dshst-railSep', 'aria-hidden': 'true' }),
   );
@@ -935,7 +873,7 @@ function SidebarRail(props) {
       onPointerMove: drag.onDragMove,
       onPointerUp: (event) => drag.endDrag(event, true),
       onPointerCancel: (event) => drag.endDrag(event, false),
-      onContextMenu: (event) => { event.preventDefault(); event.stopPropagation(); openMenuAt(event.clientX, event.clientY, entry.id); },
+      onContextMenu: (event) => { event.preventDefault(); event.stopPropagation(); overlays.openMenuAt(event.clientX, event.clientY, entry.id); },
     }, dshstRailColorProps(railColors, entry.id), tipBind(label)), dshstEntryGlyph(entry, selected, store, iconPx)));
   }
 
@@ -975,7 +913,7 @@ function SidebarRail(props) {
     ),
     onContextMenu: (event) => {
       event.preventDefault();
-      openMenuAt(event.clientX || (geom ? geom.left + 40 : 40), event.clientY || (geom ? geom.top : 140), null);
+      overlays.openMenuAt(event.clientX || (geom ? geom.left + 40 : 40), event.clientY || (geom ? geom.top : 140), null);
     },
   }, children);
 
@@ -988,12 +926,12 @@ function SidebarRail(props) {
     if (selectedEntryId !== null) {
       const entry = ordered.find((e) => e.id === selectedEntryId);
       if (entry) {
-        rows.push(h('button', { key: 'change', type: 'button', role: 'menuitem', className: 'dshst-menuAction', onClick: () => { setMenu(null); setPicker({ id: entry.id, label: entry.label || entry.id }); } },
+        rows.push(h('button', { key: 'change', type: 'button', role: 'menuitem', className: 'dshst-menuAction', onClick: () => overlays.openIconPicker(entry.id, entry.label || entry.id) },
         dshstGlyph('palette', 16), h('span', null, dshstUI('menu.change'))));
       }
       if (entry || selectedEntryId === 'home') {
         const colorTarget = entry ? { id: entry.id, label: entry.label || entry.id } : { id: 'home', label: homeLabel };
-        rows.push(h('button', { key: 'color', type: 'button', role: 'menuitem', className: 'dshst-menuAction', onClick: () => { tip.hide(); setMenu(null); setPicker(null); setWsPicker(null); setColorPicker({ kind: 'rail', id: colorTarget.id, label: colorTarget.label }); } },
+        rows.push(h('button', { key: 'color', type: 'button', role: 'menuitem', className: 'dshst-menuAction', onClick: () => { tip.hide(); overlays.openRailColorPicker(colorTarget); } },
           dshstGlyph('swatchBook', 16), h('span', null, dshstUI('menu.color'))));
         rows.push(h('div', { key: 'sepA', className: 'dshst-menuSep' }));
       }
@@ -1012,19 +950,19 @@ function SidebarRail(props) {
       rows.push(row);
     }
     rows.push(h('div', { key: 'sepB', className: 'dshst-menuSep' }));
-    rows.push(h('button', { key: 'reset', type: 'button', role: 'menuitem', className: 'dshst-menuAction', onClick: () => { resetState(); setMenu(null); } },
+    rows.push(h('button', { key: 'reset', type: 'button', role: 'menuitem', className: 'dshst-menuAction', onClick: () => { resetState(); overlays.closeMenu(); } },
       dshstGlyph('refresh', 16), h('span', null, dshstUI('menu.reset'))));
     menuNode = ReactDOM.createPortal(
       h(React.Fragment, null,
-        h('div', { className: 'dshst-scrim', onPointerDown: () => setMenu(null), onContextMenu: (event) => { event.preventDefault(); setMenu(null); } }),
-        h('div', { className: 'dshst-menu', ref: menuRef, role: 'menu', tabIndex: -1, style: { left: menu.x + 'px', top: menu.y + 'px' }, onContextMenu: (event) => event.preventDefault(), onKeyDown: onMenuKey }, rows),
+        h('div', { className: 'dshst-scrim', onPointerDown: () => overlays.closeMenu(), onContextMenu: (event) => { event.preventDefault(); overlays.closeMenu(); } }),
+        h('div', { className: 'dshst-menu', ref: menuRef, role: 'menu', tabIndex: -1, style: { left: menu.x + 'px', top: menu.y + 'px' }, onContextMenu: (event) => event.preventDefault(), onKeyDown: overlays.onMenuKey }, rows),
       ), document.body);
   }
 
   let pickerNode = null;
   if (picker !== null) {
     const entry = ordered.find((e) => e.id === picker.id);
-    if (entry) pickerNode = h(IconPicker, { entry, current: store.icons[entry.id], onPick: (key) => pickIcon(entry.id, key), onClose: () => setPicker(null) });
+    if (entry) pickerNode = h(IconPicker, { entry, current: store.icons[entry.id], onPick: (key) => pickIcon(entry.id, key), onClose: () => overlays.closePicker() });
   }
   if (wsPicker !== null) {
     const wsEntry = { id: 'workspace:' + wsPicker.id, label: wsPicker.label, fallback: 'folder', component: null };
@@ -1032,7 +970,7 @@ function SidebarRail(props) {
       entry: wsEntry, current: store.workspaceIcons[wsPicker.id],
       nativeLabel: dshstUI('workspace.native'),
       note: dshstUI('workspace.note'),
-      onPick: (key) => pickWorkspaceIcon(wsPicker.id, key), onClose: () => setWsPicker(null),
+      onPick: (key) => pickWorkspaceIcon(wsPicker.id, key), onClose: () => overlays.closeWsPicker(),
     });
   }
   if (colorPicker !== null) {
@@ -1042,7 +980,7 @@ function SidebarRail(props) {
       note: dshstUI('color.note.' + colorPicker.kind),
       kind: colorPicker.kind,
       current: dshstNormalizeColor(palette[colorPicker.id]),
-      onPick: pickColor, onClose: () => setColorPicker(null),
+      onPick: pickColor, onClose: () => overlays.closeColorPicker(),
     });
   }
 

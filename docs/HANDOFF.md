@@ -250,7 +250,7 @@ someField: {
 
 ### 6.1 代码边界
 
-- **新功能先建新模块**：如 `timeline.js` + `timeline.css`、`rail-geometry.js`（几何/拖拽纯计算与几何 hook）、`rail-drag.js`（条目拖拽状态机）、`rail-grip.js`（Qoder 握把移动状态机）；不要把所有东西塞进 `SidebarRail`（已从约 786 行降到 513 行，仍大）或 1400 行 `rail.css`。
+- **新功能先建新模块**：如 `timeline.js` + `timeline.css`、`rail-geometry.js`（几何/拖拽纯计算与几何 hook）、`rail-drag.js`（条目拖拽状态机）、`rail-grip.js`（Qoder 握把移动状态机）、`rail-overlays.js`（overlays 状态/焦点/Esc/请求订阅）；不要把所有东西塞进 `SidebarRail`（已从约 786 行降到 451 行，仍大）或 1400 行 `rail.css`。
 - 主会话区后续美化使用独立 `conversation` 模块/样式；侧栏设置页把新分组作为独立 React 组件，挂到 `settings.section` 所在页面。
 - 样式与行为分离：优先纯 CSS + body 属性门控；必须接管 DOM 时才写最小、可清理、按 rAF 合并的观察器/监听器。
 - 任何监听器/定时器/观察器都必须成对 cleanup，并在 plugin.js 的 cleanup/effect cleanup 覆盖；异常用带意图的 try/catch 兜住，但不能吞掉测量错误而悄悄坏掉。
@@ -306,7 +306,7 @@ someField: {
 | ✅ 已完成 | `store.js`（还债 `bee7ee0`） | 字段默认/清洗/克隆/重置/自定义检测手工重复 | 已改为 `DSHST_STATE_FIELDS` 声明式字段表 + 生成 helpers；`settings.js` 只保留一行接入；store 单测 14 项，全套 44 项覆盖 |
 | ✅ 已完成 | `scripts/check.mjs`（还债 `27b42fe`） | 75 条超长源码子串断言脆弱、重构易误报 | 已收敛至14条发布/架构不变量（5.8KB）；行为由 44 项单测 + 两套浏览器 smoke 承担。历史 rail 视觉细节暂无逐项像素自动化 |
 | ✅ 已完成 | 通用侧栏浏览器行为网（本次还债） | 静态门禁收敛后，老侧栏交互缺少行为覆盖 | 新增 `sidebar-smoke`：真实构建 client.js 在 fixture 中跑原生/Qoder/折叠/菜单/图标取色/自定义色/鼠标拖拽/彩虹/底栏折叠/reload 持久化/总开关。见第 12 节 |
-| 🟡 进行中 | `rail.js` + `rail-geometry.js` + `rail-drag.js` + `rail-grip.js` | `rail.js` 1069 行，`SidebarRail` 约 513 行；当前 6 useState/3 useRef/14 useEffect；几何 + 条目拖拽 + Qoder 握把状态已抽，菜单/picker/portal 与渲染仍耦合 | 前三刀已完成：几何/测量 hook、条目拖拽状态机、Qoder 握把指针/keyboard 移动；两套 smoke 通过。下一步抽 overlays（menu/picker/portal 焦点与点击外关闭），每次跑全部 smoke；像素基线仍待补 |
+| 🟡 进行中 | `rail.js` + 4 个 rail-* 模块 | `rail.js` 1007 行，`SidebarRail` 约 451 行；当前 2 useState（entries/store）/1 useRef（navRef）/10 useEffect；几何、条目拖拽、Qoder 握把、overlays 状态生命周期已抽，菜单/picker/portal 渲染与业务写入仍耦合 | 前四刀已完成：`rail-geometry`、`rail-drag`、`rail-grip`、`rail-overlays`；两套 smoke 通过。下一步抽 overlays 渲染组件/portal 容器或拆 CSS settings/dev，每次跑全部 smoke；像素基线仍待补 |
 | P1 | `rail.css` + `timeline.css` | 全局样式层叠重，rail.css 36 处 !important、274 处 body 前缀；新增样式需懂历史覆盖顺序 | 样式按领域拆源文件；整理变量 token；减少重复前缀；每次拆后跑截图基线；timeline.css 已独立 |
 | P1 | 新功能/appearance | 时间线目前为纯 CSS 选择器方案；若 DSH 升级改 DOM/aria 结构需升级适配 | 在 `check.mjs` 增稳定钩子契约；真机升级后先验证；必要时加 `bridge` 标记（但保持行为不改） |
 | P2 | CSS 混合 | settings 页面样式仍在 rail.css 里；dev 样式也在 | 拆 `settings.css` / `dev.css`，只把需要的样式打进生产 |
@@ -321,7 +321,7 @@ someField: {
 3. ✅ 时间线浏览器 smoke 已落地（真实构建 client.js/设置/Store/CSS；宿主 DOM/服务为 fixture，不等同真实 DSH 页面；真实宿主仍靠 CUA 实机）。
 4. ✅ `scripts/check.mjs` 已收敛至 14 条；后续新约束一律优先进行为测试或浏览器 smoke。
 5. ✅ **通用侧栏浏览器 smoke 已落地**（本次）：原生/Qoder/原生折叠/Qoder 折叠收起/展开、grip 键盘偏移、图标选择/恢复 native、rail/workspace 自定义色、原生 workspace 菜单贡献、真实鼠标拖拽排序、底部折叠、reload 持久化、总开关与偏好保留。仍是 fixture 非真实 DSH 整页；像素基线未固化。
-6. 🟡 `SidebarRail` 前三刀已完成：几何/拖拽纯函数 + `useDshstRailGeometry`；条目拖拽状态机 `useDshstRailDrag`；Qoder 握把移动状态机 `useDshstRailGripMove`（真实指针拖动预览、提交、超界归零与键盘微调均入 smoke）。**下一刀**抽 overlays（menu/picker/portal 焦点管理与互斥清理），行为不变；两套 smoke 每次常绿，不同时改样式。
+6. 🟡 `SidebarRail` 前四刀已完成：几何 `useDshstRailGeometry`；条目拖拽 `useDshstRailDrag`；Qoder 握把 `useDshstRailGripMove`；overlays 状态/生命周期 `useDshstRailOverlays`（希望四项状态、焦点进入/回收、方向键导航、四路 Esc、scrim 关闭、workspace 请求订阅、打开 picker 的互斥 transition）。**下一刀**可抽 menu/IconPicker/ColorPicker/portal 渲染组件或拆 CSS；行为不变，两套 smoke 常绿。
 7. CSS 拆 settings/dev；收口 !important；每次动样式跑截图对比，并逐步补像素基线。
 8. 0.5.9 性能基线：启动挂载、idle CPU/内存、流式响应时帧率、hover/drag/scroll latency、多个 running 会话动画、bundle size；先 profile 再改。
 
@@ -544,3 +544,27 @@ smoke 断言（真实浏览器执行，不用 jsdom/字符串模拟行为）：
 - `build.mjs`：PARTS 在 `rail-drag.js` 后加 `rail-grip.js`；重新构建 `client.js`（**419,896 bytes**）/ map。
 
 验证：构建、`check.mjs` 14/14、`npm test` 44/44、两套浏览器 smoke 全通过；无样式/文案/版本变化。Qoder 握把指针拖动这一 smoke 缺口已关闭；pointercancel 恢复路径由代码等价抽离与键盘/指针主路径保护，尚未单独写浏览器 pointercancel 断言。
+
+> 状态：已提交并推送为 `bff2c7f refactor(0.5.7-alpha.1): 抽离 Qoder 握把移动状态机 hook`（upstream `origin/feat/0.5.7-alpha.1-timeline`）。
+
+### 2026-12-23 · SidebarRail 第四刀：overlays 状态/生命周期 `useDshstRailOverlays`
+
+- 新增 `src/rail-overlays.js`（106 行）：从 SidebarRail 抽出四种 overlay 的 state/ref/effect/handler，不改渲染：
+  - 状态：`menu`、`picker`、`wsPicker`、`colorPicker`；refs：`menuRef`、`menuReturnFocusRef`。
+  - 订阅：`dshstSubscribeWorkspacePicker(setWsPicker)`；workspace 颜色请求到来时原顺序 `tip.hide()` → 清 menu/picker/wsPicker → 打开 `{kind:'workspace',id,label}` colorPicker。
+  - 全局 Esc：只在任一 overlay 打开时挂 document capture keydown；关闭四项（顺序同原代码）。
+  - 菜单焦点：打开后 rAF 聚焦首个 enabled 按钮（`menuRef`）；关闭时若原触发元素仍 connected 则 `.focus()` 回收；Tab 只关菜单，方向键循环，Home/End 跳转保持原 `onMenuKey`。
+  - transitions：`openMenuAt`（tip.hide、viewport clamp 280/420、清其它 picker）、`openIconPicker`（仅 menu→picker，原 setState 顺序）、`openRailColorPicker`（tip.hide + 清其它 + kind rail）、`closeMenu/closePicker/closeWsPicker/closeColorPicker/closeAll`。
+  - 返回 `anyOpen` 供拖拽 hook 作 blocked 条件，替代原四个 `!== null` 或表达式。
+- `src/rail.js`：删四项 state、两个 ref、三个订阅/全局 Esc/菜单焦点 effect、`onMenuKey`、`openMenuAt`；接入 `useDshstRailOverlays(tip)`。所有写入/关闭回调改为调用 hook 的语义方法；菜单、IconPicker、ColorPicker、portal JSX 与文案原样保留。
+  - **1069 → 1007 行**；`SidebarRail` 约 **513 → 451 行**；当前组件 2 useState（entries/store）/1 useRef（navRef）/10 useEffect。
+- `build.mjs`：PARTS 在 `rail-grip.js` 后加 `rail-overlays.js`（rail 前）；client.js/map 重建为 **421,614 bytes**。
+- `tests/browser/sidebar-smoke.mjs`：新增 overlay 生命周期真浏览器断言：
+  - 触发按钮获得焦点后右键打开菜单 → 首项自动获得焦点（更改图标…）；
+  - ArrowDown 移到第二动作（更改图标颜色…），Home 回第一动作；
+  - Escape 关闭菜单并把焦点还给原 files 触发按钮；
+  - 重开菜单后点击 scrim（左上角空白）也关闭菜单；
+  - 既有流程继续验证菜单动作→图标选择/颜色卡、workspace 请求订阅打开 picker、picker pick/close 与 reload 后行为。
+- 验证：构建、`check.mjs` 14/14、`npm test` 44/44（本刀无新增纯函数，单测数不变）、两套浏览器 smoke 全通过；无样式/文案/版本变化。
+
+边界：portal 渲染（菜单 rows、IconPicker、ColorPicker、ghost、retract handle）仍在 SidebarRail 内；overlays hook 的 React 状态生命周期未做 Node 单测，由真实浏览器焦点/Esc/scrim/picker smoke 覆盖；首项聚焦、ArrowDown、Home、Esc 关闭并还原触发元素焦点、scrim 关闭已断言；ArrowUp/End 循环与 Tab 单独关闭未逐项断言。下一刀可继续抽渲染组件，或转向 `rail.css` 拆 settings/dev。
