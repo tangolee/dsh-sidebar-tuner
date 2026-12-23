@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>sidebar-tuner timeline smoke fixture</title>
+  <style>
+    :root { color-scheme: light; font-family: "Segoe UI", sans-serif; }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; }
+    body { background: #f7f8fb; color: #202636; }
+    #stage { display: flex; width: 1120px; height: 680px; }
+    #sidebar { width: 238px; flex: none; background: #eef0f6; border-right: 1px solid #d9dde8; }
+    [data-slot="sidebar"] { width: 100%; height: 100%; padding: 12px; }
+    .host_frame { width: 920px; height: 680px; display: flex; flex-direction: column; position: relative; }
+    .host_scroller {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      width: 920px;
+      height: 680px;
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      background: #ffffff;
+    }
+    .host_content { min-height: 1250px; padding: 40px 128px; color: #667085; background: #ffffff; }
+    .host_surface { min-width: 0; height: 620px; position: relative; }
+    /* The shipped slot is sticky inside the scrolling conversation. */
+    .host_slot {
+      position: sticky;
+      top: 0;
+      left: 0;
+      z-index: 7;
+      display: flex;
+      flex: 0 0 auto;
+      align-self: flex-start;
+      width: 104px;
+      height: 620px;
+      container-type: inline-size;
+      pointer-events: none;
+    }
+    .host_slot::after { content: ""; }
+    .host_nav {
+      position: absolute;
+      left: 12px;
+      top: 56px;
+      width: 28px;
+      height: 396px;
+      max-height: 396px;
+      pointer-events: auto;
+    }
+    .host_track { position: relative; width: 28px; height: 360px; }
+    .host_row { position: absolute; left: 0; top: 0; width: 28px; height: 10px; }
+    .x_mark {
+      appearance: none;
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 28px;
+      height: 10px;
+      padding: 0;
+      margin: 0;
+      border: 0;
+      background: transparent;
+      cursor: pointer;
+    }
+    .x_mark::before {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 0;
+      width: 20px;
+      height: 2px;
+      border-radius: 999px;
+      background: #8d93a1;
+      opacity: 0.62;
+      transform: translateY(-50%) scaleX(0.4);
+      transform-origin: left center;
+      transition: transform 140ms ease, background-color 140ms ease, opacity 140ms ease;
+    }
+    .x_mark[aria-current="true"]::before {
+      background: #161b26;
+      opacity: 1;
+      height: 2px;
+      transform: translateY(-50%) scaleX(1);
+    }
+    .x_mark:focus-visible::after {
+      content: "";
+      position: absolute;
+      inset: 0 0 0 0;
+      border-radius: 3px;
+      outline: 1px solid #4176e6;
+      outline-offset: -1px;
+      pointer-events: none;
+    }
+    .host_preview {
+      position: absolute;
+      z-index: 1;
+      left: calc(100% + 10px);
+      top: 48px;
+      width: 300px;
+      max-height: 100px;
+      overflow: hidden;
+      padding: 12px 14px;
+      border-radius: 10px;
+      background: #ffffff;
+      box-shadow: 0 12px 36px rgba(24, 34, 76, 0.18);
+      transition: top 140ms cubic-bezier(0.2, 0.8, 0.2, 1);
+      animation: dsh-turn-preview-enter 120ms ease-out;
+    }
+    .host_preview[hidden] { display: block; visibility: hidden; pointer-events: none; }
+    .previewPrompt { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; }
+    .previewResponse { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: 12px; margin-top: 6px; }
+    @keyframes dsh-turn-preview-enter { from { opacity: 0; transform: translateX(-4px); } to { opacity: 1; transform: translateX(0); } }
+    @media (prefers-reduced-motion: reduce) {
+      .x_mark::before { transition: none; }
+      .host_preview { transition: none; animation: none; }
+    }
+
+    #railRoot { position: fixed; inset: 0; z-index: 1500; pointer-events: none; }
+    #settingsRoot {
+      position: fixed;
+      z-index: 1600;
+      right: 16px;
+      top: 16px;
+      width: 540px;
+      height: 640px;
+      overflow-y: auto;
+      padding: 18px;
+      border-radius: 16px;
+      background: var(--dsw-alias-bg-layer-1, #ffffff);
+      box-shadow: 0 18px 50px rgba(24, 34, 76, 0.18);
+    }
+  </style>
+</head>
+<body>
+  <div id="stage">
+    <aside id="sidebar">
+      <div data-slot="sidebar">
+        <div class="abc123_root">
+          <div class="abc123_panelList"><div class="abc123_newSessionRow">fixture sidebar</div></div>
+        </div>
+      </div>
+    </aside>
+    <main class="host_frame">
+      <div class="host_scroller" data-conversation-scroll>
+        <div class="host_surface">
+          <!-- Deliberately includes the local class suffix used by DSH's navigator. -->
+          <div class="host_slot">
+            <nav class="host_nav" aria-label="conversation timeline">
+              <div class="host_track">
+                <div class="host_row" style="top: 0px;"><button type="button" class="x_mark x_markUnloaded" data-index="0" aria-label="turn 1"></button></div>
+                <div class="host_row" style="top: 20px;"><button type="button" class="x_mark x_markUnloaded" data-index="1" aria-label="turn 2"></button></div>
+                <div class="host_row" style="top: 40px;"><button type="button" class="x_mark x_markPreview" data-index="2" aria-label="turn 3"></button></div>
+                <div class="host_row" style="top: 60px;"><button type="button" class="x_mark" data-index="3" aria-label="turn 4"></button></div>
+                <div class="host_row" style="top: 80px;"><button type="button" class="x_mark" data-index="4" aria-label="turn 5"></button></div>
+                <div class="host_row" style="top: 100px;"><button type="button" class="x_mark" data-index="5" aria-label="turn 6" aria-current="true"></button></div>
+              </div>
+              <div class="host_preview" role="tooltip">
+                <div class="previewPrompt">Fixture prompt</div>
+                <div class="previewResponse">Fixture response preview. This is native content, not a replacement widget.</div>
+              </div>
+            </nav>
+          </div>
+          <div class="host_content">
+            <h2>Fixture conversation</h2>
+            <p>The timeline marks above are host-owned controls. Only their appearance and placement are tested here.</p>
+          </div>
+        </div>
+        <div class="host_content">Scrollable body padding for the sticky slot.</div>
+      </div>
+    </main>
+  </div>
+  <div id="railRoot"></div>
+  <div id="settingsRoot"></div>
+
+  <script src="/react.js"></script>
+  <script src="/react-dom.js"></script>
+  <script>
+    window.__pluginLogs = [];
+    window.__ModuleLoader__ = { load(definition) { window.__sidebarTunerModule = definition; } };
+  </script>
+  <script src="/client.js"></script>
+  <script>
+    (function bootHarness() {
+      const React = window.React;
+      const ReactDOM = window.ReactDOM;
+      const registered = Object.create(null);
+      const disposers = [];
+      const locale = {
+        getSnapshot() { return { active: 'zh-CN' }; },
+        subscribe() { return function unsubscribe() {}; },
+      };
+      const slots = {
+        entriesOfSlot() { return []; },
+        subscribe() { return function unsubscribe() {}; },
+        inject(_name, callback) { return callback(); },
+        register(meta, component) {
+          (registered[meta.name] || (registered[meta.name] = [])).push({ meta, component });
+          return function unregister() {};
+        },
+      };
+      const ctx = {
+        slots,
+        get(name) { return name === 'locale' ? locale : null; },
+        inject() { /* Optional later-stage providers are intentionally absent in the smoke fixture. */ },
+        effect(callback) {
+          const dispose = callback();
+          if (typeof dispose === 'function') disposers.push(dispose);
+          return dispose;
+        },
+      };
+      try {
+        const definition = window.__sidebarTunerModule;
+        const plugin = definition.factory(function requireModule(name) {
+          if (name === 'react') return React;
+          if (name === 'react-dom') return ReactDOM;
+          throw new Error('Unexpected module request in fixture: ' + name);
+        });
+        plugin.apply(ctx);
+        window.__fixturePlugin = { registered, disposers };
+        const rail = registered['shell.overlay'][0].component;
+        const settings = registered['settings.section'][0].component;
+        const usePanelInfo = function usePanelInfo(selector) { return selector({ activePanelId: null }); };
+        const railRoot = ReactDOM.createRoot(document.getElementById('railRoot'));
+        railRoot.render(React.createElement(rail, { usePanelInfo }));
+        const settingsRoot = ReactDOM.createRoot(document.getElementById('settingsRoot'));
+        settingsRoot.render(React.createElement(settings));
+        window.__fixtureRoots = { railRoot, settingsRoot };
+        window.__fixtureCleanup = function cleanupFixture() {
+          railRoot.unmount();
+          settingsRoot.unmount();
+          while (disposers.length) {
+            try { disposers.pop()(); } catch (error) { /* ignore cleanup errors */ }
+          }
+        };
+        window.__fixtureReady = true;
+      } catch (error) {
+        window.__fixtureError = String(error && error.stack || error);
+      }
+    }());
+  </script>
+</body>
+</html>

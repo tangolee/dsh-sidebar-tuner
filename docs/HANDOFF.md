@@ -111,9 +111,10 @@ node build.mjs               # 更新 client.js（生产）
 node --check client.js
 node scripts/check.mjs       # 静态门禁
 npm test                     # 34 项单测（alpha.1 + schema 还债基线）
+npm run test:e2e             # Playwright 浏览器 smoke：真实 client.js + 设置控件 + 时间线 CSS（本地 Chrome）
 ```
 
-当前结果：构建成功；`check.mjs` 全部通过；`npm test` 34/34 通过。
+当前结果：构建成功；`check.mjs` 全部通过；`npm test` 34/34 通过；`npm run test:e2e` 通过。
 
 ### 3.3 实机验收（桌面窗口）
 
@@ -301,7 +302,7 @@ someField: {
 | 优先级 | 位置 | 债务 | 处理方向 |
 |---|---|---|---|
 | ✅ 已完成 | `store.js`（本次还债） | 字段默认/清洗/克隆/重置/自定义检测手工重复 | 已改为 `DSHST_STATE_FIELDS` 声明式字段表 + 生成 helpers；`settings.js` 只保留一行接入；34 项单测覆盖。未提交，见第 12 节 |
-| P0 | `scripts/check.mjs` | 仍有 70+ 条源码子串断言；本次 schema 重构已暴露 17 条断言依赖旧手写语法，已改为描述符/行为断言，但整体仍脆弱 | 下一步优先收敛为行为测试；Playwright smoke + Node 测试；静态保留版本/无 dev 泄漏/关键门控 |
+| 🟡 进行中 | `scripts/check.mjs` + 浏览器行为测试 | 仍有 70+ 条源码子串断言；本次 schema 重构已暴露 17 条断言依赖旧手写语法，已改为描述符/行为断言；**时间线浏览器 smoke 已落地**（真实 client.js/设置按钮/store/CSS） | 下一步把其余高价值流程从源码子串迁到行为测试，再接真实 DSH Web GUI smoke/CI；静态只留版本、无 dev 泄漏、关键门控 |
 | P1 | `rail.js` | 1343 行，`SidebarRail` 约 786 行；17 useState/17 useRef/22 useEffect；几何/菜单/拖拽/portal 全耦合 | 拆 `useRailGeometry`、`useRailDrag`、`useRailOverlays`、`RailMenu/RailPortals`；新功能绝不加入 |
 | P1 | `rail.css` + `timeline.css` | 全局样式层叠重，rail.css 36 处 !important、274 处 body 前缀；新增样式需懂历史覆盖顺序 | 样式按领域拆源文件；整理变量 token；减少重复前缀；每次拆后跑截图基线；timeline.css 已独立 |
 | P1 | 新功能/appearance | 时间线目前为纯 CSS 选择器方案；若 DSH 升级改 DOM/aria 结构需升级适配 | 在 `check.mjs` 增稳定钩子契约；真机升级后先验证；必要时加 `bridge` 标记（但保持行为不改） |
@@ -314,7 +315,7 @@ someField: {
 
 1. alpha.1 已提交本机 `089ee60`（`feat/0.5.7-alpha.1-timeline`，未推送）；下一笔提交应先 review 本次 schema 还债改动，再推送分支。
 2. ✅ **State schema 重构第一步**已完成（字段表生成 default/sanitize/clone/reset/hasCustom）。
-3. **下一步最高优先级：Playwright smoke**：在 DSH Web GUI 起真实页面，验证侧栏 + timeline 启用、切换、持久化、刷新后保持、原生切换恢复、左/右、hover 预览；截图入基线（不进生产包）。
+3. ✅ **时间线浏览器 smoke 已落地**（`tests/browser/timeline-smoke.mjs`）：加载真实构建 `client.js` 与真实设置/Store/CSS，覆盖默认原生+右、清透星轨实验开关、左/右几何、预览方向、hover 变换、reload 持久化、恢复默认、reduced-motion。**边界：宿主 DOM/服务是 fixture，不等同真实 DSH 页面**；真实宿主仍以实机 CUA 验收，后续再补连真实 DSH Web GUI 的整页 smoke。
 4. `SidebarRail` 先抽几何与拖拽 hook，保持 behavior parity；每步跑测试。
 5. CSS 拆 settings/dev；收口 !important；每次动样式跑截图对比。
 6. 0.5.9 性能基线：启动挂载、idle CPU/内存、流式响应时帧率、hover/drag/scroll latency、多个 running 会话动画、bundle size；先 profile 再改。
@@ -404,7 +405,7 @@ someField: {
 
 ---
 
-## 12. 还债记录（alpha.1 提交之后，工作区未提交）
+## 12. 还债记录（alpha.1 提交之后）
 
 ### 2026-12-23 · State schema 声明式字段表
 
@@ -417,3 +418,27 @@ someField: {
 - `client.js` / `client.js.map`：重新构建产物。
 
 剩余：schema v3 时可加入正式版本迁移函数与更严格的字段清理策略；`DSHST_STATE_FIELDS` 表较长但为单一来源，勿再拆回手工副本。
+
+> 状态：此项已完成并提交为 `bee7ee0 refactor(0.5.7-alpha.1): 状态 schema 收口为声明式字段表`（未推送）。
+
+### 2026-12-23 · 时间线 Playwright 浏览器 smoke（工作区未提交）
+
+新增：
+
+- `tests/browser/timeline-smoke.mjs`：Playwright-core 启动本机 headless Chrome，本地临时 HTTP 服务只提供 fixture、真实 `client.js`、测试用 React18 UMD；不开真实 profile、不读取认证 token、不改运行中 DSH。
+- `tests/browser/timeline-fixture.html`：最小宿主桩，提供 `shell.overlay` / `settings.section` 注册、locale、真实原生风格 TurnNavigator DOM（slot/nav/button[data-index]/preview）与原生刻度基线 CSS；挂载并渲染构建产物里的真实 `SidebarRail` 与 `SidebarTunerSettingsPage`。
+- `package.json`：`test:e2e` 脚本；devDependencies 精确固定 `playwright-core 1.66.1`、`react 18.3.1`、`react-dom 18.3.1`（仅测试，不进生产包；生产仍零运行时依赖）。
+- `package-lock.json`：锁定 dev 依赖。
+
+smoke 断言（真实浏览器执行，不用 jsdom/字符串模拟行为）：
+
+1. 初始设置分组真实按钮顺序为 `原生 / 清透星轨（实验性）`、`右侧 / 左侧`；默认原生选中、实验皮肤关闭说明存在；本地无存储时默认 native/right。
+2. `原生 + 右侧`：body 无 studio 属性但 pos=right；slot 贴主会话区右缘、nav right=12px；原生刻度宽20×2、右锚点/右 origin，preview 镜像右侧且不被清透星轨重绘；实验开关点击后 localStorage 持久化 studio/right。
+3. `清透星轨 + 右侧/左侧`：圆点真渲染5×5，右8px/左8px锚点，当前短胶囊12×4带光晕；右侧 preview 距轨道4px/圆角14px，左侧 preview 保留原生右展方向。
+4. hover 实际鼠标移动：伪元素静态布局框保持5px，transform 矩阵到 scale 1.3，transitionProperty 含 transform 且不含 width/height。
+5. reload 后 studio+left 从 localStorage 恢复并重新发布 body 属性；原生+左撤销 studio；原生+右仍镜像原生刻度。
+6. reduced-motion 下原生/实验过渡与预览动画关闭；设置页「恢复默认」回 native/right；browser pageerror/console.error 为 0，插件正常 mounted 两次（首载+刷新）。
+
+运行：先 `npm ci`，再 `npm run test:e2e`。本机 Chrome 默认已探测常见路径，特殊安装可设 `CHROME_PATH`。可选 `SMOKE_SCREENSHOT_DIR=<目录>` 输出三张证据截图（默认不写仓库）。
+
+**这不是真实 DSH 整页 E2E**：不启动 Electron/真实 profile，不验证真实 DSH 的 CSS-module/布局/会话加载；它是可重复的浏览器回归网，用来先挡住设置、Store、时间线样式与几何回归。真实 DSH 的 alpha.1 实机验收仍看第 3.3 节；未来若要 CI 直连真实 DSH Web GUI，需要另行提供测试 profile/授权路径。
