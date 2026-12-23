@@ -1,6 +1,10 @@
 # Changelog
 
-## 0.5.8-alpha.0 — 2026-12-23
+## 0.5.8 — 2026-12-23
+
+**修屎山代码**
+
+0.5.8 是 0.5.7 之后的稳定维护版：外观与既有正式版保持一致，重点清理 CSS 层叠债、把真实桌面宿主验收做成可重复的像素回归网，并补齐侧栏选择器的键盘/焦点交互。真实会话数据场景与性能基线仍分别由用户手测和后续 0.5.9 承担。
 
 ### CSS 层叠整理：清除样式域中的强制声明
 
@@ -18,7 +22,7 @@
 - **不测到旧构建**：每轮 `npm pack` 当前 `client.js`，在专用 profile 中先移除旧插件再安装新 tgz，并比对安装后的 `client.js` SHA-256 与仓库产物。这样同版本号下改源码重建也能被实际加载。
 - **真实集成断言**：Electron 页面 `dsh-app://app`、1280×822 CSS @1.5x；实际 rail ready、40px 宽、在视口内、真实 slot 条目替换、settings gear；点击齿轮打开 DSH 原生设置宿主里的 sidebar-tuner 页并核对版本字串；真实点击「悬浮风格」后 localStorage 持久为 `qoder`、rail elevation shadow 生效且 `backdrop-filter: none`；通过真实宿主 token 层切到 `data-ds-dark-theme` 再切回；真实鼠标悬停时齿轮 SVG 有 transform，`prefers-reduced-motion: reduce` 后 transform/transition/animation 清零。
 - **四张像素基线**（`tests/host/baselines/win32-x64-dsh-0.3.0-rc.5-dsf-1.5/`）：原生 light（480×993）、原生设置页 light（864×1062）、悬浮 light（480×993）、悬浮 dark（480×993）+ `manifest.json`（宿主版本/构建号、插件版本、DSF、视口、区域、RGBA SHA-256）。只保存插件自有 rail/设置页面区域，刻意裁掉原生账号/底部身份区，避免把个人账号或登录相关原生界面写进公开基线；四张合计约170 KB。
-- **无新增运行依赖**：`tests/host/png.mjs` 用 `node:zlib` 实现 Chromium RGBA PNG 解码、差分渲染与编码；`tests/png.test.mjs` 3 项自测覆盖往返、单像素差异、维度不等、diff 热图和阈值。`npm test` 最终 **47/47**。
+- **无新增运行依赖**：`tests/host/png.mjs` 用 `node:zlib` 实现 Chromium RGBA PNG 解码、差分渲染与编码；`tests/png.test.mjs` 3 项自测覆盖往返、单像素差异、维度不等、diff 热图和阈值。加入真实宿主 PNG 自测后为 **47/47**，P2 交互收口后最终 **51/51**。
 - **可重复 + 会失败**：连续多轮真实宿主验证 4/4 像素 identical；曾临时把 rail accent 改红作为故障注入，宿主网以非零退出并报告四张分别差 2866 / 3069 / 1666 / 1666 像素，同时在保留的临时目录写 `*-actual.png` / `*-diff.png`（diff 用红色标出活动图标区域）。源码恢复重建后再次 4/4 全绿，说明不仅会打印通过，也能抓出真实回归。测试期曾发现并修正：新实例每次丢 profile 麻烦、同版本 pnpm `--force` 仍可能复用旧 tgz、原生设置打开时 Playwright 截图等待字体/动画卡住（改为 CDP `Page.captureScreenshot` 直接取真实合成帧）。
 - **仍未覆盖的真实宿主内容**：真实宿主自动网目前覆盖初始新会话壳、真实设置宿主、主题切换、减弱动态；真实多轮会话的 TurnNavigator 星轨/预览/滚动、长历史、流式生成、拖拽手感、计费卡片高度与屏幕阅读器仍需真实数据场景，现有 fixture smoke 继续承担这部分行为回归，不能把本网当成全量真实会话验收。
 
@@ -28,7 +32,7 @@
 - **IconPicker footer 精简**：顶部已有完整的「原生图标（默认）」选项，底部不再放两个都执行 native reset 的按钮，只保留一个「恢复默认」动作；移除八套语言里已无调用的 `picker.useNative`，保留 `picker.restore` 及其余全部翻译。菜单 → 图标/颜色选择器 → 关闭的焦点归还统一到 overlay hook：打开子选择器时不由菜单提前抢回焦点，全部关闭后才把焦点还给原 rail 触发按钮。
 - **ColorPicker 真正可键盘操作**：24 个色卡采用 roving tabindex，对话框打开时聚焦当前已选预设（自定义或未选时聚焦第一枚）；整组色卡在 Tab 顺序里只有一个停靠点。左右键按阅读顺序移动、上下键移动一整行（8列，不存在的下一行保持不动）、Home/End 到首尾；Enter/Space 用原生按钮语义应用颜色，Esc 取消。方向键只移动焦点、不提前提交，应用或取消后焦点回到原 rail 按钮。规则抽为纯函数 `dshstColorGridTargetIndex`。
 - **pointercancel 顺带修出真实缺陷**：补写此前缺失的 Qoder 握把取消手势回归时，发现 `rail-surface-view.js` 中 grip 的 `onPointerCancel` 被后展开的 `tipBind()` 同名处理器覆盖，只剩隐藏 tooltip，导致真实触摸取消后存储虽未提交但浮轨停在被丢弃的预览位置。现在先展开 tooltip 绑定再覆盖握把自身事件，取消时同时 `hideTip()` 与 `onGripEnd(event, false)`；用 CDP 真实触摸输入触发浏览器 `pointercancel` 后确认 `qoderOffset` 仍为0且浮轨回到已提交锚点。原有鼠标拖拽预览/提交/越界夹紧路径继续通过。
-- **回归与体积**：新增 `tests/picker-controls.test.mjs` 4 项（总线按 kind 排队/单次接管/拒收或抛错容错、24色卡全方向与边界、非法键/索引）；`tests/i18n.test.mjs` 同步删除已废弃键的精确清单；sidebar smoke 增加菜单 ArrowUp/ArrowDown 回绕、End/Home、Tab 关闭，单一 footer 恢复并还焦点，ColorPicker 初始/方向/边界/Enter提交/Esc取消/焦点归还，真实触摸 pointercancel 回滚。单测 **51/51**、静态不变量18/18、两套 fixture smoke 全过；生产 `client.js` 438696 bytes（新增键盘/总线能力后比上一笔 +2087 bytes，无运行依赖增加）。
+- **回归与体积**：新增 `tests/picker-controls.test.mjs` 4 项（总线按 kind 排队/单次接管/拒收或抛错容错、24色卡全方向与边界、非法键/索引）；`tests/i18n.test.mjs` 同步删除已废弃键的精确清单；sidebar smoke 增加菜单 ArrowUp/ArrowDown 回绕、End/Home、Tab 关闭，单一 footer 恢复并还焦点，ColorPicker 初始/方向/边界/Enter提交/Esc取消/焦点归还，真实触摸 pointercancel 回滚。单测 **51/51**、静态不变量18/18、两套 fixture smoke 全过；正式版生产 `client.js` 438680 bytes（较 alpha 阶段少16 bytes，来自更短的正式版本字串；较 0.5.7 正式版 +2327 bytes，无运行依赖增加）。
 
 ## 0.5.7 — 2026-12-23
 

@@ -31,7 +31,7 @@ const check = (name, ok) => {
 };
 
 console.log('== 发布边界 ==');
-check(`版本一致：package.json 与构建产物均为 ${pkg.version}`, /^0\.5\.8-alpha\.0$/.test(pkg.version)
+check(`版本一致：package.json 与构建产物均为 ${pkg.version}`, /^0\.5\.8$/.test(pkg.version)
   && client.includes(`const DSHST_VERSION = '${pkg.version}'`));
 check('包入口声明完整：web client、main、exports、DSH engines', pkg.dsh && pkg.dsh.client && pkg.dsh.client.platform === 'web'
   && pkg.main === 'index.js' && pkg.exports['./client'] === './client.js' && pkg.exports['.'] === './index.js'

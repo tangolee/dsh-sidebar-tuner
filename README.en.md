@@ -6,7 +6,7 @@ A client-side tuning plugin for the DSH desktop sidebar and body typography: a m
 
 ![dsh-sidebar-tuner: icon rail, session tree, footer actions area and typography](https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/hero-1280x640.png)
 
-**Current version: `0.5.7` (stable)**
+**Current version: `0.5.8` (stable)**
 
 ## Screenshots
 
@@ -93,18 +93,18 @@ The settings page is registered inside DSH's **native Settings** modal. Full lon
 
 - **Compact-native collapse**: the rail docks at the top of the sidebar in compact form and reserves a **48px collapsed column** for the host's collapsed session area, so it no longer covers the main content.
 - **Floating-bar collapse**: the capsule stays in place; only the session area folds. Expanded/collapsed share the same style and vertical offset. The floating capsule and its “Fold icon rail” button remain visible at the left edge.
-- **Vertical drag**: hold the `⋯` grip at the capsule top to drag up/down (arrow keys `↑/↓` nudge by 8px); the whole rail always stays above the footer actions area. Hovering the grip shows “Drag up/down to move the rail (arrow keys nudge)”.
+- **Vertical drag**: hold the `⋯` grip at the capsule top to drag up/down (arrow keys `↑/↓` nudge by 8px); the whole rail always stays above the footer actions area. Hovering the grip shows “Drag up/down to move the rail (arrow keys nudge)”. If the gesture is cancelled, the preview is discarded and the rail returns to its last confirmed position.
 - **Retract the floating rail**: while collapsed in Floating-bar style, the “Fold icon rail” button at the bottom hides the capsule and leaves a 14×44px glass restore handle at the far-left window edge; click it to restore. Expanding the sidebar shows the full capsule again. The preference persists.
 - **Drag to reorder**: hold and drag ≥4px to start; the dragged icon becomes a floating ghost following the pointer while the other icons make room live, auto-scrolls within 28px of the edges, commits order on release and suppresses accidental clicks.
 
 ### Icon library and context menus
 
 - Bundled **Lucide 1.94.0**, 326 curated icons (ISC, no CDN/network, 24 grid, `stroke-width:2`, round cap/join), shipped in the bundle.
-- **Rail context menu**: hover tooltips; right-click to “Change icon…”, show/hide entries and reset (order / visibility / icons / floating bar position). Visibility uses a **pin** marker (shown entries get an accent-blue pushpin, hidden rows stay blank). Supports `↑/↓/Home/End` navigation, Esc/outside-click dismissal and focus restoration.
+- **Rail context menu**: hover tooltips; right-click to “Change icon…”, show/hide entries and reset (order / visibility / icons / floating bar position). Visibility uses a **pin** marker (shown entries get an accent-blue pushpin, hidden rows stay blank). Supports wrapping `↑/↓`, Home/End, Tab dismissal, Esc/outside-click dismissal and focus restoration to the original button.
 - **Workspace folder icons**: right-click a workspace row or its folder icon; the native menu gains **“Change folder icon…”** with a palette icon and opens the shared picker. Each workspaceId can get its own Lucide icon, or “Native folder icon (default)” restores it; choices survive collapse/expand/remount.
 - **Workspace color entry**: the same workspace menu also offers **“Change folder color…”** with a swatch-book icon, setting the color for the workspace and its active session using the Automatic theme color or any custom color.
 - **Rail color entry**: every icon in the rail management menu (including the built-in conversation home) offers **“Change icon color…”**; its custom color affects that rail icon only.
-- **Icon picker**: search by name/keyword/alias, 326-icon grid, arrow/Home/End focus, Esc cancel, and Use native icon / Restore default buttons at the bottom; the current icon is highlighted with the theme color.
+- **Icon picker**: search by name/keyword/alias, 326-icon grid, arrow/Home/End focus and Esc cancel; the top row is the Native icon (default) choice, and a single Restore default action sits at the bottom; the current icon is highlighted with the theme color.
 - Defaults are always native icons; replacement happens only after an explicit choice.
 
 ### Rainbow workspace folders and the active session
@@ -134,7 +134,7 @@ Right-click entry points:
 Color card (shown in the live capture above):
 
 - **Automatic** is the first item. For a workspace, **Automatic (rainbow)** removes that workspace’s custom color and returns to the six-color cycle. For a rail icon, **Automatic (theme accent)** follows DSH’s theme accent.
-- **24 presets**: a three-row, eight-column grid; clicking a swatch applies it immediately and closes the card. The active color has an outline and check mark.
+- **24 presets**: a three-row, eight-column grid; clicking a swatch applies it immediately and closes the card. Keyboard users can move through the grid with the arrows, jump with Home/End, apply with Enter or Space, and cancel with Esc; focus returns to the original entry. The active color has an outline and check mark.
 - **Any custom color**: use the native color well or type a hexadecimal color such as `#ef4444` (the `#` is optional; six `0-9a-f` digits). When valid, **Apply custom color** is enabled; click it or press Enter to apply. Invalid input disables the button.
 - Picking a custom workspace color while Rainbow folders is Off automatically switches the level to Icons only so the color is visible. Whether session rows also follow is still controlled independently by the Active-session follow switch.
 - Rail custom colors are independent of workspace rainbows and of Compact native / Floating bar / Compact collapsed styles. Normal, hover, pressed and selected highlight states all use the custom icon color in each style.
@@ -184,18 +184,18 @@ In DSH Plugin Manager → Add plugin → **Package name or address**, you can en
 
 ### Option 1: Direct GitHub Release tarball link (available now, recommended)
 
-Paste the v0.5.7 release asset URL into Plugin Manager:
+Paste the v0.5.8 release asset URL into Plugin Manager:
 
 ```text
-https://github.com/tangolee/dsh-sidebar-tuner/releases/download/v0.5.7/dsh-sidebar-tuner-0.5.7.tgz
+https://github.com/tangolee/dsh-sidebar-tuner/releases/download/v0.5.8/dsh-sidebar-tuner-0.5.8.tgz
 ```
 
-- Set to stable `0.5.7` (does not follow `main`). GitHub addresses and direct `.tgz` links bypass npm registries, so this machine must reach GitHub directly or through a configured proxy.
-- Release page: <https://github.com/tangolee/dsh-sidebar-tuner/releases/tag/v0.5.7>; the asset can also be downloaded manually for archival.
+- Set to stable `0.5.8` (does not follow `main`). GitHub addresses and direct `.tgz` links bypass npm registries, so this machine must reach GitHub directly or through a configured proxy.
+- Release page: <https://github.com/tangolee/dsh-sidebar-tuner/releases/tag/v0.5.8>; the asset can also be downloaded manually for archival.
 
 ### Option 2: Local directory / offline install
 
-Download and extract `dsh-sidebar-tuner-0.5.7.tgz` (an npm tarball extracts to a `package` directory), then enter that directory's absolute path in Plugin Manager, for example:
+Download and extract `dsh-sidebar-tuner-0.5.8.tgz` (an npm tarball extracts to a `package` directory), then enter that directory's absolute path in Plugin Manager, for example:
 
 ```text
 D:\plugins\sidebar-tuner\package
@@ -213,15 +213,15 @@ Installs from the repository and follows the latest commit on the default branch
 
 ### Option 4: npm package name
 
-Now that `0.5.7` is published to npm, install the stable release by package name in Plugin Manager:
+Now that `0.5.8` is published to npm, install the stable release by package name in Plugin Manager:
 
 ```text
-dsh-sidebar-tuner@0.5.7
+dsh-sidebar-tuner@0.5.8
 ```
 
-When a newer stable version is published (e.g. `0.5.8`), the native manager reads available versions from the configured npm registry and offers an update on the detail page. If `0.5.7` is not yet visible in the manager, use Option 1 or 2 (GitHub Release or local directory).
+When a newer stable version is published (e.g. `0.5.9`), the native manager reads available versions from the configured npm registry and offers an update on the detail page. If `0.5.8` is not yet visible in the manager, use Option 1 or 2 (GitHub Release or local directory).
 
-> Prereleases (such as `0.5.0-alpha.10`) are hidden behind “Show prerelease versions” in the native version list; stable `0.5.7` needs no checkbox.
+> Prereleases (such as `0.5.0-alpha.10`) are hidden behind “Show prerelease versions” in the native version list; stable `0.5.8` needs no checkbox.
 
 ### Requirements
 
@@ -231,7 +231,7 @@ When a newer stable version is published (e.g. `0.5.8`), the native manager read
 ## Upgrading from 0.4.x
 
 1. Uninstall the enabled 0.4.x plugin and restart DSH.
-2. Install `0.5.7`. If the old folder still has `override.json`, first launch read-only maps `listScale`, `railWidth→Compact/Comfortable/Wide`, `foldedGap→icon spacing`, `terminalLigatures` and restored body-typography fields. The old icon rowHeight is not mapped to the new session-tree rowHeight; retired fields are dropped and existing 0.5 state is never overwritten.
+2. Install `0.5.8`. If the old folder still has `override.json`, first launch read-only maps `listScale`, `railWidth→Compact/Comfortable/Wide`, `foldedGap→icon spacing`, `terminalLigatures` and restored body-typography fields. The old icon rowHeight is not mapped to the new session-tree rowHeight; retired fields are dropped and existing 0.5 state is never overwritten.
 3. The five-page custom panel is gone: use DSH **native Settings → sidebar-tuner**. State stays in local storage; `override.json` and `live.css` are no longer written.
 4. Font family/size now belong to native DSH font settings; the old sidebar font family and terminal tracking are no longer offered.
 
@@ -244,7 +244,7 @@ When a newer stable version is published (e.g. `0.5.8`), the native manager read
 
 - A single whole-sidebar `scale` is not implemented; three independent scales exist today — session tree (`listScale`), footer actions (`footerScale`) and account entry (`accountScale`). Host column widths/drag track are not rescaled.
 - Independent “collapse only the workspace list / keep the rail” and rebinding `Ctrl+B` are not implemented; collapse is triggered by the host's native button.
-- The icon picker has no categories/recent/hover preview/explicit confirm yet; it has search, grid, keyboard navigation and two footer buttons.
+- The icon picker has no categories/recent/hover preview/explicit confirm yet; it has search, grid, keyboard navigation and a single Restore default footer button.
 - Export/import and custom SVG upload are not offered.
 - Icon library names use curated Chinese labels for Simplified Chinese and the official English Lucide names (proper nouns) elsewhere; search still matches Chinese/English keywords and aliases.
 - Custom colors for workspaces and rail icons accept only six-digit `#rrggbb` hex values. Session rows have no separate per-session color: they inherit the owning workspace’s rainbow or custom tone, controlled by whether the row is active and by the active-session follow switch.

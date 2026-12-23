@@ -1,6 +1,6 @@
 # sidebar-tuner 开发规范与交接文档
 
-> 适用版本：`0.5.8-alpha.0` 开发版（CSS 层叠还债 + 真实宿主自动验收/像素回归 + 侧栏 P2 交互收口；0.5.7 正式版已发布，线上仍为 0.5.7）
+> 适用版本：`0.5.8` 正式版（CSS 层叠还债 + 真实宿主自动验收/像素回归 + 侧栏 P2 交互收口；用户手测通过并发布）
 > 基线仓库：`D:\Develop\gitrepository\dsh-sidebar-tuner`
 > 远端：`https://github.com/tangolee/dsh-sidebar-tuner.git`
 > 最后核验：2026-12-23，本机实机通过
@@ -14,11 +14,10 @@
 | 版本 | 目标 | 状态 |
 |---|---|---|
 | `0.5.7-alpha.0` | 运行中会话双层羽毛扫光 | 已提交 `15c62dd`，已推送分支 `feat/0.5.7-alpha.0-sheen` |
-| `0.5.7-alpha.1` | 主会话右侧「清透星轨」轮次时间线 + 原生/位置开关 | **当前工作区实现完成，待提交/推送** |
+| `0.5.7-alpha.1` | 主会话右侧「清透星轨」轮次时间线 + 原生/位置开关 | 已并入 0.5.7 正式版，见 §15 |
 | `0.5.7` | 汇总扫光/清透星轨/轻纸浮光与结构还债，正式发布 | **已发布 npm latest / GitHub Release v0.5.7，见 §15** |
-| `0.5.8-alpha.0` | CSS 层叠整理 + 真实 Electron 宿主 smoke + 侧栏 P2 交互收口（统一请求总线、单一恢复动作、ColorPicker roving keyboard、握把 pointercancel 回滚） | **已安装本机 desktop profile（link，哈希核对一致），见 §19；用户完全退出重启后人工验收，未发布** |
-| `0.5.7` 后续 alpha | 只做细节打磨与还债，不再堆新功能 | 规划 |
-| `0.5.8` | 主会话区整体美化 | 规划；新功能放独立 conversation 模块 |
+| `0.5.8` | CSS 层叠整理 + 真实 Electron 宿主 smoke + 侧栏 P2 交互收口（统一请求总线、单一恢复动作、ColorPicker roving keyboard、握把 pointercancel 回滚） | **稳定版：用户手测完成，正式发布 npm / GitHub Release v0.5.8，见 §20** |
+| `0.5.8` 原计划的主会话整体美化 | 不包含在本次维护版 | 后续视觉迭代另行安排；本次先清债并保住既有外观 |
 | `0.5.9` | 性能优化（先量化再改） | 规划 |
 | `0.6.0` | 结构整理正式版：拆组件、schema、CSS、测试升级 | 规划；行为与 0.5.9 一致 |
 
@@ -767,3 +766,13 @@ smoke 断言（真实浏览器执行，不用 jsdom/字符串模拟行为）：
 - 因 `dsh plugin --profile desktop` 拒绝 Electron 托管 profile，继续使用其底层同一 pnpm：`pnpm --dir C:\Users\Proton\.dsh\profiles\desktop add 'dsh-sidebar-tuner@link:D:/Develop/Repository/dsh-sidebar-tuner' --save-exact --config.minimum-release-age=0`（exit0）。
 - 核对：profile dependency = `link:D:/Develop/Repository/dsh-sidebar-tuner`；`node_modules\dsh-sidebar-tuner` 为符号链接指向仓库；installedVersion `0.5.8-alpha.0`，bundle patch `./cordis.patch.yml`，client platform `web`；安装后的 `client.js` **438696 bytes**，SHA-256 `a1ebed7f94000b442798b8e0de59102b8261ef29b04e37f8912a2e4f0842be57` 与仓库当前构建一致。desktop manifest 的原插件 bundle 列表保留完整。
 - **未自动重启用户正在使用的 DSH**。运行中的 Electron 仍持有已加载的旧0.5.7前端；用户手测前需完全退出（含托盘）再启动。当前 alpha 只在未发布的 `refactor/0.5.8-css-cascade` 分支，main/npm/Release仍0.5.7。回退可用 npm 已发布的0.5.7或按上述备份恢复。
+
+## 20. 2026-12-23 · 0.5.8 正式版发布
+
+- **用户指令**：手测完成，提交并发布 `0.5.8` 正式版 GitHub Release 与 npm；另明确要求推送 GitHub 时的 changelog 开头写加粗的「修屎山代码」。`CHANGELOG.md` 的 `## 0.5.8 — 2026-12-23` 下与 Release notes 首行均为 `**修屎山代码**`（Release notes 只出现一次）。
+- **范围**：0.5.8 是 0.5.7 之后的稳定维护版，外观与正式版0.5.7一致。包含三组工作：① CSS 层叠还债，全部样式域强制声明136→0，补减弱动态/宿主覆盖 computed 回归（§16）；② 真实 Electron 宿主自动验收与4张插件区域像素基线，复用固定专用profile、不碰用户登录态（§17）；③ 侧栏 P2 交互收口，统一请求总线、单「恢复默认」footer、ColorPicker roving tabindex/全键盘/焦点归还，并在补回滚回归时修复 tipBind 覆盖握把 `onPointerCancel` 的真实缺陷（§18）。性能基线仍由用户安排到0.5.9；真实多轮会话数据由用户自测，不进本机自动网。
+- **正式化**：`package.json` / `package-lock.json` / `src/plugin.js` / `scripts/check.mjs` / 两套 browser smoke mounted 断言统一 `0.5.8`；`CHANGELOG.md` 的 alpha.0 标题改为 `## 0.5.8 — 2026-12-23`，加正式版汇总与用户指定加粗首句；中英文 README 当前版本、v0.5.8 附件直链、Release页、npm包名、离线包名、旧版升级示例统一0.5.8，更高版本示例改0.5.9；用户可见功能文案同步 ColorPicker 键盘、单 footer、菜单键盘回绕/Tab、握把触摸取消回滚；清理已知限制中“底部双按钮”过时文案。
+- **基线重录**：`npm run test:host:update` 在真实专用profile安装正式0.5.8 tgz并重录四图，`manifest.json` pluginVersion `0.5.8`。原生light/Qoder light/Qoder dark三图RGBA SHA-256与0.5.7时完全相同（视觉无漂移）；设置页图因可见副标题 `0.5.8` 替换 alpha 字串而更新。随后 `npm run test:host` 正常核验4/4 identical；实际打包验证哈希一致。
+- **终检**：生产 `client.js` **438680 bytes**；`node --check client.js`、静态不变量 **18/18**、`npm test` **51/51**、timeline/sidebar 两套 fixture smoke、真实宿主 smoke四图 identical 全部通过；`git diff --check` 干净、新增文档无禁用硬词；`npm pack --dry-run` 11个公开文件（不含 tests/scripts/HANDOFF/凭据）。
+- **正式发布产物**：`dsh-sidebar-tuner-0.5.8.tgz`，11个公开文件，packed **201941 bytes** / unpacked **666339 bytes**；SHA-256 `364c5c5ed5cbcd3adb486e92d348a4ca51dfecee39b1968d320b992d08fb4add`；npm shasum `6faf90a4323bbd530c28b2a2aae7a07726be5dce`；integrity `sha512-vO7H5iR2F9QtV4x6wyY5Q5pl25fYVJkZ1AZuCUXooMVYTX5v2nJ7ikApOfiDb277O8V1n3UkRELkbLehDmUyWA==`。
+- **发布动作**：release提交从 `refactor/0.5.8-css-cascade` fast-forward 到 `main`，推送 `main` 与附注 tag `v0.5.8`，不改写既有v0.5.7历史；GitHub Release `v0.5.8` 附上述tgz、正式非预发布；npm公共源发布 `dsh-sidebar-tuner@0.5.8` 并核验 latest、integrity、Release资产摘要/URL；发布后本机 desktop profile 由alpha link切回npm在线精确0.5.8并核对安装产物。临时npmrc/tgz/notes目录清理，不提交凭据。
