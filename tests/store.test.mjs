@@ -19,7 +19,7 @@ const sandbox = {
   console,
 };
 vm.createContext(sandbox);
-vm.runInContext(source + '\nthis.__api = { dshstDefaultState, dshstSanitizeState, dshstMapLegacyOverride, dshstOrderEntries, dshstNormalizeColor };', sandbox);
+vm.runInContext(source + '\nthis.__api = { dshstDefaultState, dshstSanitizeState, dshstCloneState, dshstResetCustomState, dshstHasCustomState, dshstGetState, dshstSetState, dshstMapLegacyOverride, dshstOrderEntries, dshstNormalizeColor };', sandbox);
 const api = sandbox.__api;
 
 test('defaults: new density/typography/migration-era fields and no custom map', () => {
@@ -208,4 +208,81 @@ test('order entries: stored order first, unknown ids ignored, new entries append
   const entries = [{ id: 'a' }, { id: 'b' }, { id: 'c' }, { id: 'd' }];
   const ordered = api.dshstOrderEntries(entries, ['c', 'ghost', 'a']).map((e) => e.id);
   assert.deepEqual(ordered, ['c', 'a', 'b', 'd']);
+});
+
+test('schema: defaults use fresh factories; clone copies mutable fields without sharing', () => {
+  const a = api.dshstDefaultState();
+  const b = api.dshstDefaultState();
+  a.order.push('x');
+  a.workspaceColors.w1 = '#112233';
+  assert.deepEqual(Array.from(b.order), []);
+  assert.deepEqual({ ...b.workspaceColors }, {});
+  const draft = api.dshstCloneState(b);
+  draft.fontFeatures.push('tnum');
+  draft.order.push('a');
+  draft.hidden.push('b');
+  draft.icons.a = 'palette';
+  draft.workspaceIcons.w = 'star';
+  draft.railColors.home = '#abcdef';
+  draft.workspaceColors.w = '#abcdef';
+  assert.deepEqual(Array.from(b.fontFeatures), []);
+  assert.deepEqual(Array.from(b.order), []);
+  assert.deepEqual(Array.from(b.hidden), []);
+  assert.deepEqual({ ...b.icons }, {});
+  assert.deepEqual({ ...b.workspaceIcons }, {});
+  assert.deepEqual({ ...b.railColors }, {});
+  assert.deepEqual({ ...b.workspaceColors }, {});
+});
+
+test('schema: custom-state helper/reset cover only layout/icon/folder customization, keeping typography and timeline', () => {
+  const fresh = api.dshstSanitizeState({});
+  assert.equal(api.dshstHasCustomState(fresh), false);
+  const custom = api.dshstSanitizeState({
+    enabled: true, railStyle: 'qoder', listScale: 1.2, fontWeight: 600, fontFeatures: ['calt'], terminalLigatures: true,
+    timelineStyle: 'studio', timelinePosition: 'left',
+    qoderOffset: 14, railFolded: true, rainbowFolders: 'surfaces', rainbowActiveSession: false,
+    workspaceColors: { w1: '#112233' }, railColors: { home: '#445566' },
+    workspaceIcons: { w1: 'star' }, order: ['a'], hidden: ['b'], icons: { a: 'palette' },
+  });
+  assert.equal(api.dshstHasCustomState(custom), true);
+  const reset = api.dshstResetCustomState(custom);
+  assert.equal(api.dshstHasCustomState(reset), false);
+  for (const key of ['order', 'hidden']) assert.deepEqual(Array.from(reset[key]), []);
+  for (const key of ['icons', 'workspaceIcons', 'railColors', 'workspaceColors']) assert.deepEqual({ ...reset[key] }, {});
+  assert.equal(reset.qoderOffset, 0);
+  assert.equal(reset.railFolded, false);
+  assert.equal(reset.rainbowFolders, 'off');
+  assert.equal(reset.rainbowActiveSession, true);
+  // Appearance/typography choices outside the customisation subset survive.
+  assert.equal(reset.railStyle, 'qoder');
+  assert.equal(reset.listScale, 1.2);
+  assert.equal(reset.fontWeight, 600);
+  assert.deepEqual(Array.from(reset.fontFeatures), ['calt']);
+  assert.equal(reset.terminalLigatures, true);
+  assert.equal(reset.timelineStyle, 'studio');
+  assert.equal(reset.timelinePosition, 'left');
+  // Only the persistent subset counts as customised, not style/typography/timeline prefs.
+  assert.equal(api.dshstHasCustomState(api.dshstSanitizeState({ railStyle: 'qoder', listScale: 1.2, timelineStyle: 'studio' })), false);
+});
+
+test('schema: setState clones through the field table, sanitizes, persists, and resets through defaultState', () => {
+  const changed = api.dshstSetState((s) => {
+    s.listScale = 1.25;
+    s.order.push('a');
+    s.workspaceColors.w = '#ABCDEF';
+    s.timelineStyle = 'studio';
+    return s;
+  });
+  assert.equal(changed.listScale, 1.25);
+  assert.deepEqual(Array.from(changed.order), ['a']);
+  assert.deepEqual({ ...changed.workspaceColors }, { w: '#abcdef' });
+  assert.equal(changed.timelineStyle, 'studio');
+  const persisted = JSON.parse(memory.get('dsh-sidebar-tuner:state'));
+  assert.equal(persisted.listScale, 1.25);
+  assert.deepEqual(persisted.order, ['a']);
+  const reset = api.dshstSetState(() => api.dshstDefaultState());
+  assert.equal(reset.listScale, 1);
+  assert.deepEqual(Array.from(reset.order), []);
+  assert.equal(reset.timelineStyle, 'native');
+  assert.equal(reset.timelinePosition, 'right');
 });

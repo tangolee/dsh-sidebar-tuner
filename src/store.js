@@ -45,71 +45,241 @@ let dshstStateCache = null;
 const dshstStateListeners = new Set();
 let dshstLegacyMigrationStarted = false;
 
-function dshstDefaultState() {
-  return { version: DSHST_STATE_VERSION, enabled: true, railWidth: 'comfortable', iconSize: 'medium', railStyle: 'default', qoderOffset: 0, footFolded: false, railFolded: false, listScale: 1, contentLineHeight: 0, letterSpacing: 0, fontWeight: 0, fontFeatures: [], terminalLigatures: false, rowHeight: 32, railGap: null, footerScale: 1, accountScale: 1, rainbowFolders: 'off', rainbowActiveSession: true, timelineStyle: 'native', timelinePosition: 'right', workspaceColors: {}, railColors: {}, workspaceIcons: {}, order: [], hidden: [], icons: {} };
+function dshstIsFiniteNumber(value) {
+  return typeof value === 'number' && Number.isFinite(value);
+}
+function dshstRoundedClamp(value, min, max, decimals) {
+  const factor = Math.pow(10, decimals);
+  return Math.round(Math.max(min, Math.min(max, value)) * factor) / factor;
+}
+function dshstIsRecord(value) {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+function dshstStringArray(value) {
+  return Array.isArray(value) ? value.filter((item) => typeof item === 'string') : undefined;
+}
+function dshstColorMap(value) {
+  if (!dshstIsRecord(value)) return undefined;
+  const out = {};
+  for (const [id, rawColor] of Object.entries(value)) {
+    const color = dshstNormalizeColor(rawColor);
+    if (dshstSafeColorKey(id) && color !== null) out[id] = color;
+  }
+  return out;
+}
+function dshstIconMap(value) {
+  if (!value || typeof value !== 'object') return undefined;
+  const out = {};
+  for (const [id, key] of Object.entries(value)) {
+    if (typeof key !== 'string' || key === '') continue;
+    // Only keep glyphs the library knows, or the explicit native marker.
+    if (key === 'native' || Object.prototype.hasOwnProperty.call(DSHST_LIBRARY, key)) out[id] = key;
+  }
+  return out;
+}
+function dshstWorkspaceIconMap(value) {
+  if (!value || typeof value !== 'object') return undefined;
+  const out = {};
+  for (const [id, key] of Object.entries(value)) {
+    if (typeof id !== 'string' || id === '' || typeof key !== 'string') continue;
+    if (Object.prototype.hasOwnProperty.call(DSHST_LIBRARY, key)) out[id] = key;
+  }
+  return out;
 }
 
+/* Single source of truth for persisted state.
+ * value/initial → default factory or primitive (never a shared mutable object);
+ * sanitize(rawValue, wholeRaw) → valid value, undefined keeps the default;
+ * clone → explicit deep-enough copy for the setState draft;
+ * custom → included in resetCustom and the "customised" indicator. */
+const DSHST_STATE_FIELDS = Object.freeze({
+  enabled: {
+    initial: true,
+    sanitize: (value) => (typeof value === 'boolean' ? value : undefined),
+  },
+  railWidth: {
+    initial: 'comfortable',
+    sanitize(value, raw) {
+      if (DSHST_RAIL_WIDTH_KEYS.includes(value)) return value;
+      // alpha.3 → alpha.4: one "button size" becomes rail width.
+      if (raw.buttonSize === 36 || raw.buttonSize === 40) {
+        if (raw.railStyle === 'qoder') return raw.buttonSize === 36 ? 'compact' : 'comfortable';
+        return raw.buttonSize === 36 ? 'comfortable' : 'wide';
+      }
+      return undefined;
+    },
+  },
+  iconSize: {
+    initial: 'medium',
+    sanitize: (value) => (DSHST_ICON_SIZE_KEYS.includes(value) ? value : undefined),
+  },
+  railStyle: {
+    initial: 'default',
+    sanitize: (value) => (value === 'qoder' ? 'qoder' : 'default'),
+  },
+  qoderOffset: {
+    initial: 0,
+    sanitize: (value) => (dshstIsFiniteNumber(value) ? dshstRoundedClamp(value, -4000, 4000, 0) : undefined),
+    custom: true,
+  },
+  footFolded: {
+    initial: false,
+    sanitize(value) {
+      if (typeof value === 'boolean') return value;
+      try {
+        const legacy = window.localStorage.getItem('dst-foot-folded');
+        if (legacy === '1' || legacy === 'true') return true;
+      } catch (e) { /* ignore */ }
+      return undefined;
+    },
+  },
+  railFolded: {
+    initial: false,
+    sanitize: (value) => (typeof value === 'boolean' ? value : undefined),
+    custom: true,
+  },
+  listScale: {
+    initial: 1,
+    sanitize: (value) => (dshstIsFiniteNumber(value) ? dshstRoundedClamp(value, 0.7, 1.6, 2) : undefined),
+  },
+  contentLineHeight: {
+    initial: 0,
+    sanitize: (value) => (dshstIsFiniteNumber(value) && value > 0 ? dshstRoundedClamp(value, 1.1, 2.4, 2) : undefined),
+  },
+  letterSpacing: {
+    initial: 0,
+    sanitize: (value) => (dshstIsFiniteNumber(value) ? dshstRoundedClamp(value, -0.05, 0.08, 3) : undefined),
+  },
+  fontWeight: {
+    initial: 0,
+    sanitize: (value) => (dshstIsFiniteNumber(value) && value > 0 ? dshstRoundedClamp(value, 50, 900, 0) : undefined),
+  },
+  fontFeatures: {
+    initial: () => [],
+    sanitize: (value) => (Array.isArray(value) ? DSHST_FONT_FEATURES.filter((name) => value.includes(name)) : undefined),
+    clone: (value) => value.slice(),
+  },
+  terminalLigatures: {
+    initial: false,
+    sanitize: (value) => (typeof value === 'boolean' ? value : undefined),
+  },
+  rowHeight: {
+    initial: 32,
+    sanitize: (value) => (dshstIsFiniteNumber(value) ? dshstRoundedClamp(value, 24, 40, 0) : undefined),
+  },
+  railGap: {
+    initial: null,
+    sanitize: (value) => (dshstIsFiniteNumber(value) ? dshstRoundedClamp(value, 0, 12, 0) : undefined),
+  },
+  footerScale: {
+    initial: 1,
+    sanitize: (value) => (dshstIsFiniteNumber(value) ? dshstRoundedClamp(value, 0.7, 1.6, 2) : undefined),
+  },
+  accountScale: {
+    initial: 1,
+    sanitize: (value) => (dshstIsFiniteNumber(value) ? dshstRoundedClamp(value, 0.7, 1.6, 2) : undefined),
+  },
+  rainbowFolders: {
+    initial: 'off',
+    sanitize: (value) => (DSHST_RAINBOW_MODES.includes(value) ? value : undefined),
+    custom: true,
+  },
+  rainbowActiveSession: {
+    initial: true,
+    sanitize: (value) => (typeof value === 'boolean' ? value : undefined),
+    custom: true,
+  },
+  timelineStyle: {
+    initial: 'native',
+    sanitize: (value) => (DSHST_TIMELINE_STYLES.includes(value) ? value : undefined),
+  },
+  timelinePosition: {
+    initial: 'right',
+    sanitize: (value) => (DSHST_TIMELINE_POSITIONS.includes(value) ? value : undefined),
+  },
+  workspaceColors: {
+    initial: () => ({}),
+    sanitize: dshstColorMap,
+    clone: (value) => Object.assign({}, value),
+    custom: true,
+  },
+  railColors: {
+    initial: () => ({}),
+    sanitize: dshstColorMap,
+    clone: (value) => Object.assign({}, value),
+    custom: true,
+  },
+  workspaceIcons: {
+    initial: () => ({}),
+    sanitize: dshstWorkspaceIconMap,
+    clone: (value) => Object.assign({}, value),
+    custom: true,
+  },
+  order: {
+    initial: () => [],
+    sanitize: dshstStringArray,
+    clone: (value) => value.slice(),
+    custom: true,
+  },
+  hidden: {
+    initial: () => [],
+    sanitize: dshstStringArray,
+    clone: (value) => value.slice(),
+    custom: true,
+  },
+  icons: {
+    initial: () => ({}),
+    sanitize: dshstIconMap,
+    clone: (value) => Object.assign({}, value),
+    custom: true,
+  },
+});
+const DSHST_FIELD_ENTRIES = Object.freeze(Object.entries(DSHST_STATE_FIELDS));
+
+function dshstInitialValue(def) {
+  return typeof def.initial === 'function' ? def.initial() : def.initial;
+}
+function dshstDefaultState() {
+  const state = { version: DSHST_STATE_VERSION };
+  for (const [key, def] of DSHST_FIELD_ENTRIES) state[key] = dshstInitialValue(def);
+  return state;
+}
 function dshstSanitizeState(raw) {
   const base = dshstDefaultState();
   if (!raw || typeof raw !== 'object') return base;
-  if (typeof raw.enabled === 'boolean') base.enabled = raw.enabled;
-  if (DSHST_RAIL_WIDTH_KEYS.includes(raw.railWidth)) base.railWidth = raw.railWidth;
-  else if (raw.buttonSize === 36 || raw.buttonSize === 40) {
-    // alpha.3 → alpha.4 migration: one "button size" becomes rail width.
-    // Qoder dock used that number as px width directly (36/40 → compact/comfortable);
-    // the default rail was button+4 (36/40 → 40/44px → comfortable/wide).
-    if (raw.railStyle === 'qoder') base.railWidth = raw.buttonSize === 36 ? 'compact' : 'comfortable';
-    else base.railWidth = raw.buttonSize === 36 ? 'comfortable' : 'wide';
-  }
-  if (DSHST_ICON_SIZE_KEYS.includes(raw.iconSize)) base.iconSize = raw.iconSize;
-  if (raw.railStyle === 'qoder') base.railStyle = 'qoder';
-  if (typeof raw.qoderOffset === 'number' && Number.isFinite(raw.qoderOffset)) base.qoderOffset = Math.round(Math.max(-4000, Math.min(4000, raw.qoderOffset)));
-  if (typeof raw.footFolded === 'boolean') base.footFolded = raw.footFolded;
-  else {
-    try {
-      const legacy = window.localStorage.getItem('dst-foot-folded');
-      if (legacy === '1' || legacy === 'true') base.footFolded = true;
-    } catch (e) { /* ignore */ }
-  }
-  if (typeof raw.railFolded === 'boolean') base.railFolded = raw.railFolded;
-  if (typeof raw.listScale === 'number' && Number.isFinite(raw.listScale)) base.listScale = Math.round(Math.max(0.7, Math.min(1.6, raw.listScale)) * 100) / 100;
-  if (typeof raw.footerScale === 'number' && Number.isFinite(raw.footerScale)) base.footerScale = Math.round(Math.max(0.7, Math.min(1.6, raw.footerScale)) * 100) / 100;
-  if (typeof raw.accountScale === 'number' && Number.isFinite(raw.accountScale)) base.accountScale = Math.round(Math.max(0.7, Math.min(1.6, raw.accountScale)) * 100) / 100;
-  if (typeof raw.contentLineHeight === 'number' && Number.isFinite(raw.contentLineHeight) && raw.contentLineHeight > 0) base.contentLineHeight = Math.round(Math.max(1.1, Math.min(2.4, raw.contentLineHeight)) * 100) / 100;
-  if (typeof raw.letterSpacing === 'number' && Number.isFinite(raw.letterSpacing)) base.letterSpacing = Math.round(Math.max(-0.05, Math.min(0.08, raw.letterSpacing)) * 1000) / 1000;
-  if (typeof raw.fontWeight === 'number' && Number.isFinite(raw.fontWeight) && raw.fontWeight > 0) base.fontWeight = Math.max(50, Math.min(900, Math.round(raw.fontWeight)));
-  if (Array.isArray(raw.fontFeatures)) base.fontFeatures = DSHST_FONT_FEATURES.filter((name) => raw.fontFeatures.includes(name));
-  if (typeof raw.terminalLigatures === 'boolean') base.terminalLigatures = raw.terminalLigatures;
-  if (typeof raw.rowHeight === 'number' && Number.isFinite(raw.rowHeight)) base.rowHeight = Math.round(Math.max(24, Math.min(40, raw.rowHeight)));
-  if (typeof raw.railGap === 'number' && Number.isFinite(raw.railGap)) base.railGap = Math.round(Math.max(0, Math.min(12, raw.railGap)));
-  if (DSHST_RAINBOW_MODES.includes(raw.rainbowFolders)) base.rainbowFolders = raw.rainbowFolders;
-  if (typeof raw.rainbowActiveSession === 'boolean') base.rainbowActiveSession = raw.rainbowActiveSession;
-  if (DSHST_TIMELINE_STYLES.includes(raw.timelineStyle)) base.timelineStyle = raw.timelineStyle;
-  if (DSHST_TIMELINE_POSITIONS.includes(raw.timelinePosition)) base.timelinePosition = raw.timelinePosition;
-  for (const [id, value] of Object.entries(raw.workspaceColors && typeof raw.workspaceColors === 'object' && !Array.isArray(raw.workspaceColors) ? raw.workspaceColors : {})) {
-    const color = dshstNormalizeColor(value);
-    if (dshstSafeColorKey(id) && color !== null) base.workspaceColors[id] = color;
-  }
-  for (const [id, value] of Object.entries(raw.railColors && typeof raw.railColors === 'object' && !Array.isArray(raw.railColors) ? raw.railColors : {})) {
-    const color = dshstNormalizeColor(value);
-    if (dshstSafeColorKey(id) && color !== null) base.railColors[id] = color;
-  }
-  if (Array.isArray(raw.order)) base.order = raw.order.filter((x) => typeof x === 'string');
-  if (Array.isArray(raw.hidden)) base.hidden = raw.hidden.filter((x) => typeof x === 'string');
-  if (raw.icons && typeof raw.icons === 'object') {
-    for (const [id, key] of Object.entries(raw.icons)) {
-      if (typeof key !== 'string' || key === '') continue;
-      // only keep keys the library knows, or the explicit native marker
-      if (key === 'native' || Object.prototype.hasOwnProperty.call(DSHST_LIBRARY, key)) base.icons[id] = key;
-    }
-  }
-  if (raw.workspaceIcons && typeof raw.workspaceIcons === 'object') {
-    for (const [id, key] of Object.entries(raw.workspaceIcons)) {
-      if (typeof id !== 'string' || id === '' || typeof key !== 'string') continue;
-      if (Object.prototype.hasOwnProperty.call(DSHST_LIBRARY, key)) base.workspaceIcons[id] = key;
-    }
+  for (const [key, def] of DSHST_FIELD_ENTRIES) {
+    const value = def.sanitize(raw[key], raw);
+    if (value !== undefined) base[key] = value;
   }
   return base;
+}
+/** Explicit mutation draft: structured values are copied by the field schema. */
+function dshstCloneState(state) {
+  const draft = { version: DSHST_STATE_VERSION };
+  for (const [key, def] of DSHST_FIELD_ENTRIES) {
+    const value = state[key];
+    draft[key] = typeof def.clone === 'function' ? def.clone(value === undefined ? dshstInitialValue(def) : value) : value;
+  }
+  return draft;
+}
+/** Reset the appearance/order customisation subset tracked by the settings UI. */
+function dshstResetCustomState(state) {
+  const next = Object.assign({}, state);
+  for (const [key, def] of DSHST_FIELD_ENTRIES) if (def.custom) next[key] = dshstInitialValue(def);
+  return next;
+}
+function dshstHasCustomState(state) {
+  for (const [key, def] of DSHST_FIELD_ENTRIES) {
+    if (!def.custom) continue;
+    const initial = dshstInitialValue(def);
+    const value = state[key];
+    if (Array.isArray(initial)) {
+      if (!Array.isArray(value) || value.length !== initial.length || value.some((item, index) => item !== initial[index])) return true;
+    } else if (initial && typeof initial === 'object') {
+      if (!value || typeof value !== 'object' || Object.keys(value).length !== Object.keys(initial).length) return true;
+    } else if (value !== initial) return true;
+  }
+  return false;
 }
 
 function dshstGetState() {
@@ -162,36 +332,7 @@ function dshstStartLegacyMigration() {
 
 function dshstSetState(mutator) {
   const prev = dshstGetState();
-  const draft = {
-    version: DSHST_STATE_VERSION,
-    enabled: prev.enabled !== false,
-    railWidth: prev.railWidth,
-    iconSize: prev.iconSize,
-    railStyle: prev.railStyle,
-    qoderOffset: prev.qoderOffset,
-    footFolded: prev.footFolded,
-    railFolded: prev.railFolded,
-    listScale: prev.listScale,
-    footerScale: prev.footerScale,
-    accountScale: prev.accountScale,
-    contentLineHeight: prev.contentLineHeight,
-    letterSpacing: prev.letterSpacing,
-    fontWeight: prev.fontWeight,
-    fontFeatures: prev.fontFeatures.slice(),
-    terminalLigatures: prev.terminalLigatures,
-    rowHeight: prev.rowHeight,
-    railGap: prev.railGap,
-    rainbowFolders: prev.rainbowFolders,
-    rainbowActiveSession: prev.rainbowActiveSession,
-    timelineStyle: prev.timelineStyle,
-    timelinePosition: prev.timelinePosition,
-    workspaceColors: Object.assign({}, prev.workspaceColors),
-    railColors: Object.assign({}, prev.railColors),
-    workspaceIcons: Object.assign({}, prev.workspaceIcons),
-    order: prev.order.slice(),
-    hidden: prev.hidden.slice(),
-    icons: Object.assign({}, prev.icons),
-  };
+  const draft = dshstCloneState(prev);
   let next;
   try { next = mutator(draft) || draft; } catch (e) { next = draft; }
   dshstStateCache = dshstSanitizeState(next);

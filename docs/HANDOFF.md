@@ -110,10 +110,10 @@ cd D:\Develop\gitrepository\dsh-sidebar-tuner
 node build.mjs               # 更新 client.js（生产）
 node --check client.js
 node scripts/check.mjs       # 静态门禁
-npm test                     # 31 项单测（0.5.7-alpha.1 基线）
+npm test                     # 34 项单测（alpha.1 + schema 还债基线）
 ```
 
-Alpha.1 当前结果：构建成功；`check.mjs` 全部通过；`npm test` 31/31 通过。
+当前结果：构建成功；`check.mjs` 全部通过；`npm test` 34/34 通过。
 
 ### 3.3 实机验收（桌面窗口）
 
@@ -215,23 +215,31 @@ timelinePosition: 'right' | 'left'      // 默认 right
 - off / 插件卸载：plugin.js 的清理列表负责移除两个属性；`useDshstTimelineAppearance` 的 effect cleanup 也会移除。
 - 选择「清透星轨（实验性）」且位置为「左侧」时仍有 `data-dshst-timeline="studio"` 与 `pos="left"`（CSS 使用左锚点变量）；只选「原生」时没有 studio 属性，但仍保留 pos 以驱动左右镜像/停靠。
 
-### 新增任何状态的临时纪律（直到 schema v2 重构完成）
+### 状态字段表（本次还债已落地，2026-12-23）
 
-由于 store 仍是手工维护，每增加一个字段必须检查全部触达点，缺一不可：
+`src/store.js` 的 `DSHST_STATE_FIELDS` 是字段默认值/清洗/复制的**单一来源**：
 
-1. `store.js` 顶部字段说明
-2. `DSHST_TIMELINE_*` 等常量/范围
-3. `dshstDefaultState()`
-4. `dshstSanitizeState()` 类型/范围/白名单
-5. `dshstSetState()` 的 draft 逐字段拷贝
-6. `settings.js` 的 `resetAll` /（若是自定义管理项）`resetCustom` / `customized`
-7. body 属性/变量发布 effect 与 plugin.js cleanup 列表
-8. `src/styles/*.css`（必须由 body 属性门控，关插件即还原）
-9. 8 语言 `src/i18n.js`（settings/ui/common 各自命名空间）
-10. `tests/store.test.mjs`、`tests/i18n.test.mjs`、`scripts/check.mjs`
-11. `docs/HANDOFF.md`、CHANGELOG.md
+```js
+someField: {
+  initial: defaultValueOrFactory,   // 对象/数组必须用工厂，避免共享引用
+  sanitize(value, raw) { ... },     // 返回合法值；返回 undefined 表示回退默认值
+  clone(value) { ... },             // 仅可变字段需要（数组/对象）
+  custom: true,                     // 是否纳入“自定义检测 / 仅恢复自定义默认”
+}
+```
 
-> 这就是 0.6.0 前必须把 state schema 改成声明式的直接原因；在完成前，任何遗漏都会被实机/测试暴露。
+由同一张表自动生成：
+
+- `dshstDefaultState()`（每次新对象/新数组）
+- `dshstSanitizeState(raw)`（按字段表清洗）
+- `dshstCloneState(state)`（setState 的草稿复制）
+- `dshstResetCustomState(state)`（只重置 `custom: true` 字段）
+- `dshstHasCustomState(state)`（设置页 `customized`）
+- `settings.js` 的 `resetAll` 直接回归 `dshstDefaultState()`
+
+**新增字段现在只需要：** 在 `DSHST_STATE_FIELDS` 加一条描述；需要随“仅恢复自定义默认”清理则加 `custom: true`；需要新常量/枚举放表上方；涉及外观则更新 body 属性/effect/cleanup、CSS、8 语言 i18n、`tests/store.test.mjs`、`tests/i18n.test.mjs`、`scripts/check.mjs`、CHANGELOG/HANDOFF。绝不再手写 setState 逐字段拷贝或 resetAll 大清单。
+
+测试保护：默认值新引用、clone 不共享可变字段、只重置自定义子集、自定义检测排除样式/排版/时间线、`dshstSetState` 经表清洗并持久化。
 
 ---
 
@@ -292,21 +300,21 @@ timelinePosition: 'right' | 'left'      // 默认 right
 
 | 优先级 | 位置 | 债务 | 处理方向 |
 |---|---|---|---|
-| P0 | `store.js` 5+ 处 | 字段默认/清洗/深拷贝/重置/自定义检测手工重复；STATE_VERSION 2 刚补字段，后续仍会漂移 | 声明式 field schema（type/min/max/enum/default/reset/customized/cleanup），生成 defaults/sanitize/clone/reset 与字段测试 |
-| P0 | `scripts/check.mjs` | 74+ 条超长源码子串断言，脆弱且不验证行为 | 收敛不变量 + Playwright smoke + Node 行为测试；保留版本/无 dev 泄漏/CSS 门控等短检查 |
+| ✅ 已完成 | `store.js`（本次还债） | 字段默认/清洗/克隆/重置/自定义检测手工重复 | 已改为 `DSHST_STATE_FIELDS` 声明式字段表 + 生成 helpers；`settings.js` 只保留一行接入；34 项单测覆盖。未提交，见第 12 节 |
+| P0 | `scripts/check.mjs` | 仍有 70+ 条源码子串断言；本次 schema 重构已暴露 17 条断言依赖旧手写语法，已改为描述符/行为断言，但整体仍脆弱 | 下一步优先收敛为行为测试；Playwright smoke + Node 测试；静态保留版本/无 dev 泄漏/关键门控 |
 | P1 | `rail.js` | 1343 行，`SidebarRail` 约 786 行；17 useState/17 useRef/22 useEffect；几何/菜单/拖拽/portal 全耦合 | 拆 `useRailGeometry`、`useRailDrag`、`useRailOverlays`、`RailMenu/RailPortals`；新功能绝不加入 |
 | P1 | `rail.css` + `timeline.css` | 全局样式层叠重，rail.css 36 处 !important、274 处 body 前缀；新增样式需懂历史覆盖顺序 | 样式按领域拆源文件；整理变量 token；减少重复前缀；每次拆后跑截图基线；timeline.css 已独立 |
 | P1 | 新功能/appearance | 时间线目前为纯 CSS 选择器方案；若 DSH 升级改 DOM/aria 结构需升级适配 | 在 `check.mjs` 增稳定钩子契约；真机升级后先验证；必要时加 `bridge` 标记（但保持行为不改） |
 | P2 | CSS 混合 | settings 页面样式仍在 rail.css 里；dev 样式也在 | 拆 `settings.css` / `dev.css`，只把需要的样式打进生产 |
 | P2 | `rail.js` | 两组 workspace picker/color 队列几乎复制；IconPicker footer 两个按钮都走 native；ColorPicker 键盘导航弱 | 合并 pending bus；精简 footer；补 listbox 键盘 |
-| P2 | 包内容 | `package.json files` 把 `scripts/` 打进 npm，但其中 `check.mjs` 依赖未打包的 `src/`/`build.mjs`；`docs/` 含内部文档会随包出货 | `files` 精确列出公开文件（`docs/REQUIREMENTS.md`），内部规范/HANDOFF 不发布；scripts 不入包或独立工具包 |
+| ✅ 已完成 | 包内容（alpha.1 提交前顺手还债） | `scripts/` 等不可运行脚本进 npm；内部 docs 随包出货 | `package.json files` 已精确为公开文件（含 `docs/REQUIREMENTS.md`），不再包含 `scripts/`/`docs/`/HANDOFF；`npm pack --dry-run` 验证 11 个公开文件 |
 | P2 | 仓库卫生 | `tmp/` 曾 2561 个忽略文件；根目录旧 `.tgz`、`live.css`、`override.json`、`.dev-rev` 残留；`CHANGELOG.md` 被 ignore 却已跟踪 | ignore 里备注强制跟踪；清理旧产物；文档明确不要提交缓存；补 CI（build+check+test） |
 
 ### 下一步建议（按顺序）
 
-1. 审阅 alpha.1 改动 → 提交到新分支 → 推送；或先让另一台机器用同一份文档 review。
-2. **State schema 重构第一步**：只做声明式字段表自动生成 default/sanitize/clone，不加新功能；迁移版本规划。
-3. **Playwright smoke**：在 DSH Web GUI 起真实页面，验证侧栏 + timeline 启用、切换、持久化、刷新后保持、原生切换恢复、左/右、hover 预览；截图入基线（不进生产包）。
+1. alpha.1 已提交本机 `089ee60`（`feat/0.5.7-alpha.1-timeline`，未推送）；下一笔提交应先 review 本次 schema 还债改动，再推送分支。
+2. ✅ **State schema 重构第一步**已完成（字段表生成 default/sanitize/clone/reset/hasCustom）。
+3. **下一步最高优先级：Playwright smoke**：在 DSH Web GUI 起真实页面，验证侧栏 + timeline 启用、切换、持久化、刷新后保持、原生切换恢复、左/右、hover 预览；截图入基线（不进生产包）。
 4. `SidebarRail` 先抽几何与拖拽 hook，保持 behavior parity；每步跑测试。
 5. CSS 拆 settings/dev；收口 !important；每次动样式跑截图对比。
 6. 0.5.9 性能基线：启动挂载、idle CPU/内存、流式响应时帧率、hover/drag/scroll latency、多个 running 会话动画、bundle size；先 profile 再改。
@@ -393,3 +401,19 @@ timelinePosition: 'right' | 'left'      // 默认 right
 - `client.js`（重新构建的生产产物，412,766 bytes 左右；LF）
 
 > 如果接手机器上 `git status` 与此不一致，先以 `git diff --stat` 为准，不要盲目覆盖。
+
+---
+
+## 12. 还债记录（alpha.1 提交之后，工作区未提交）
+
+### 2026-12-23 · State schema 声明式字段表
+
+修改文件：
+
+- `src/store.js`：新增 `DSHST_STATE_FIELDS`（27 个字段的 initial/sanitize/clone/custom）、`dshstCloneState`、`dshstResetCustomState`、`dshstHasCustomState`；删除 `dshstSetState` 的手工 draft、`resetAll`/`resetCustom` 手工清单；默认值/清洗逻辑行为保持兼容。
+- `src/settings.js`：`resetAll` → `dshstDefaultState()`；`resetCustom` → `dshstResetCustomState(s)`；`customized` → `dshstHasCustomState(state)`（净减 22 行）。
+- `tests/store.test.mjs`：新增 3 项测试（默认新引用+clone 隔离、custom 子集重置/检测、setState 清洗+持久化+default reset），共 34 项。
+- `scripts/check.mjs`：17 条因重构暴露的旧手写语法断言更新为字段描述符/行为断言；不再绑定 `enabled: true, railWidth`、`rainbowFolders: prev...` 等内部写法。
+- `client.js` / `client.js.map`：重新构建产物。
+
+剩余：schema v3 时可加入正式版本迁移函数与更严格的字段清理策略；`DSHST_STATE_FIELDS` 表较长但为单一来源，勿再拆回手工副本。

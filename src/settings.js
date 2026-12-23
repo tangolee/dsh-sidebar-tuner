@@ -36,31 +36,9 @@ function SidebarTunerSettingsPage() {
     s.fontFeatures = current.includes(name) ? current.filter((x) => x !== name) : current.concat(name);
     return s;
   });
-  const resetCustom = () => dshstSetState((s) => {
-    s.order = []; s.hidden = []; s.icons = {}; s.workspaceIcons = {}; s.qoderOffset = 0; s.railFolded = false; s.rainbowFolders = 'off'; s.rainbowActiveSession = true;
-    s.railColors = {}; s.workspaceColors = {};
-    return s;
-  });
-  const resetAll = () => dshstSetState((s) => {
-    s.enabled = true;
-    s.railWidth = 'comfortable'; s.iconSize = 'medium'; s.railStyle = 'default';
-    s.qoderOffset = 0; s.footFolded = false; s.railFolded = false;
-    s.listScale = 1; s.contentLineHeight = 0; s.letterSpacing = 0; s.fontWeight = 0; s.fontFeatures = []; s.terminalLigatures = false;
-    s.footerScale = 1; s.accountScale = 1;
-    s.rowHeight = 32; s.railGap = null;
-    s.rainbowFolders = 'off';
-    s.rainbowActiveSession = true;
-    s.timelineStyle = 'native';
-    s.timelinePosition = 'right';
-    s.railColors = {}; s.workspaceColors = {};
-    s.workspaceIcons = {}; s.order = []; s.hidden = []; s.icons = {};
-    return s;
-  });
-  const customized = state.order.length > 0 || state.hidden.length > 0 || Object.keys(state.icons).length > 0
-    || Object.keys(state.workspaceIcons || {}).length > 0 || state.rainbowFolders !== 'off'
-    || state.rainbowActiveSession === false
-    || Object.keys(state.railColors || {}).length > 0 || Object.keys(state.workspaceColors || {}).length > 0
-    || (typeof state.qoderOffset === 'number' && state.qoderOffset !== 0) || state.railFolded === true;
+  const resetCustom = () => dshstSetState((s) => dshstResetCustomState(s));
+  const resetAll = () => dshstSetState(() => dshstDefaultState());
+  const customized = dshstHasCustomState(state);
   const fmtWeight = (v) => (v > 0 ? dshstFmtNumber(v, { maximumFractionDigits: 0 }) : S('native'));
   const fmtLh = (v) => (v > 0 ? dshstFmtTimes(v) : S('native'));
   const styleKey = state.railStyle === 'qoder' ? 'qoder' : 'default';
