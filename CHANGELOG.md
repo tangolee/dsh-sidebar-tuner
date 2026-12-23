@@ -14,6 +14,7 @@
 - **开发测试 / 还债**：状态字段统一到 `DSHST_STATE_FIELDS` 声明式表（默认、清洗、clone、重置、自定义检测单一来源）；`rail-geometry.js` 抽离 rail 测量/折叠框/Qoder offset 边界/拖拽落点排序/placement 纯函数与 `useDshstRailGeometry` hook，`rail-drag.js` 抽离条目拖拽状态机 `useDshstRailDrag`（4px 阈值、预览排序、边缘自动滚动、ghost/click suppression），`rail-grip.js` 抽离 Qoder 握把移动状态机 `useDshstRailGripMove`（指针预览/提交/取消恢复已保存值、越界 offset 归一化、键盘微调），`rail-overlays.js` 抽离 `useDshstRailOverlays`（菜单/picker/取色状态、焦点进入与回收、方向键/Home/End/Tab、四路 Esc、scrim 关闭、workspace 请求订阅、互斥打开 transition），`rail-overlays-view.js` 收纳 `IconPicker` / `ColorPicker` / `RailContextMenu` 纯渲染（193行，DOM/aria/文案不变）；`rail.js` 1344→837 行，`SidebarRail` 约 420 行；`npm run test:e2e` 串联两套 Playwright smoke：时间线（默认关闭/实验皮肤/左右位置/预览/hover/持久化/恢复默认）与通用侧栏（原生/Qoder/折叠、overlay 焦点/Esc/scrim、真实鼠标拖拽排序与点击抑制、Qoder grip 真实指针拖动预览与边界归零、图标菜单/取色/恢复 native、工作区自定义色与彩虹、底部折叠、reload 持久化、总开关与偏好保留）；静态门禁 `check.mjs` 从 75 条超长源码子串收敛为 14 条发布/架构不变量。测试依赖仅在 devDependencies，不随 npm 包发布。
 
 - **CSS 领域拆分（还债）**：`rail.css` 中的设置页控件样式拆入 `settings.css`（生产加载），调试按钮样式拆入 `dev.css`（仅 DEV 构建包含，不进入生产 `client.js`）；保留原选择器/声明、switch 与 railTip 的 reduced-motion 归属。`rail.css` 1484→1240 行，生产 CSS payload 减少 1,079 bytes；静态门禁新增第 15 条覆盖 CSS 领域与 dev-only 隔离，浏览器 smoke 新增设置控件 computed-style 断言。
+- **SidebarRail 渲染面抽离（还债）**：新增 `rail-surface-view.js` 纯视图 `RailSurfaceView`，原样迁出 nav / Qoder grip / home 与条目按钮 / gear / fold / picker/menu/color portal / ghost / retract handle；`rail.js` 837→708 行，`SidebarRail` 约 420→291 行，hooks 与回调接线保留，DOM/ARIA/事件顺序不变。
 
 ## 0.5.7-alpha.0 — 2026-12-23
 

@@ -2928,7 +2928,7 @@ window.__ModuleLoader__.load({
         blocked: overlays.anyOpen,
         commitOrder: (order) => dshstSetState((s) => { s.order = order; return s; }),
       });
-      const { visible, dragId, dragRef, ghostRef, itemRefs } = drag;
+      const { dragRef } = drag;
 
       const select = React.useCallback((id) => {
         tip.hide();
@@ -3048,6 +3048,40 @@ window.__ModuleLoader__.load({
       // above still run so the switch can bring the rail back without a remount.
       if (store.enabled === false) return null;
 
+      return h(RailSurfaceView, {
+        qoderStyle, nativeCollapsed, collapsed, foldedFloating, geom,
+        railLeftPx, railTopPx, railMaxHeightPx, railWidthPx, iconPx,
+        store, active, visible: drag.visible, ordered, hiddenSet, homeLabel, navLabel,
+        drag, overlays, grip, tipBind, hideTip: tip.hide, select, foldRail, unfoldRail,
+        menu, picker, wsPicker, colorPicker, menuRef,
+        pickIcon, pickWorkspaceIcon, pickColor, toggleHidden, resetState,
+        navRef, tipNode: tip.node,
+      });
+    }
+
+
+    /* ---------------------------------------------------------------------------
+     * Rail surface view (extracted from SidebarRail, 0.5.7 debt).
+     *
+     * Pure render composition for the rail nav, grip/home/entry/gear/fold buttons,
+     * overlays portals, drag ghost and collapsed retract handle. No state, effects
+     * or business writes live here: hooks and handlers are passed in from
+     * SidebarRail, preserving original DOM, ARIA, classes, callbacks and ordering.
+     * ------------------------------------------------------------------------- */
+    function RailSurfaceView(props) {
+      const {
+        qoderStyle, nativeCollapsed, collapsed, foldedFloating, geom,
+        railLeftPx, railTopPx, railMaxHeightPx, railWidthPx, iconPx,
+        store, active, visible, ordered, hiddenSet, homeLabel, navLabel,
+        drag, overlays, grip, tipBind, hideTip, select, foldRail, unfoldRail,
+        menu, picker, wsPicker, colorPicker, menuRef,
+        pickIcon, pickWorkspaceIcon, pickColor, toggleHidden, resetState,
+        navRef, tipNode,
+      } = props;
+      const dragId = drag.dragId;
+      const ghostRef = drag.ghostRef;
+      const itemRefs = drag.itemRefs;
+
       const children = [];
       if (qoderStyle) {
         const gripLabel = dshstUI('grip');
@@ -3064,7 +3098,7 @@ window.__ModuleLoader__.load({
         h('button', Object.assign({
           key: 'home', type: 'button', className: 'dshst-railBtn dshst-home' + (homeSelected ? ' is-active' : ''), 'aria-label': homeLabel, 'data-dshst-id': 'home',
           'aria-current': homeSelected ? 'page' : undefined,
-          onClick: () => { tip.hide(); select(null); },
+          onClick: () => { hideTip(); select(null); },
           onContextMenu: (event) => { event.preventDefault(); event.stopPropagation(); overlays.openMenuAt(event.clientX, event.clientY, 'home'); },
         }, dshstRailColorProps(railColors, 'home'), tipBind(homeLabel)), dshstGlyph('home', iconPx)),
         h('div', { key: 'sep', className: 'dshst-railSep', 'aria-hidden': 'true' }),
@@ -3094,7 +3128,7 @@ window.__ModuleLoader__.load({
       const gearLabel = dshstUI('settings');
       children.push(h('button', Object.assign({
         key: 'gear', type: 'button', className: 'dshst-railBtn dshst-railSettings', 'aria-label': gearLabel,
-        onClick: () => { tip.hide(); dshstOpenSettings(); },
+        onClick: () => { hideTip(); dshstOpenSettings(); },
       }, tipBind(gearLabel)), dshstGlyph('settings', iconPx)));
 
       if (qoderStyle && collapsed) {
@@ -3182,10 +3216,10 @@ window.__ModuleLoader__.load({
           'aria-label': unfoldLabel, title: unfoldLabel,
           onClick: unfoldRail,
         }, dshstGlyph('chevronRight', 12)), document.body);
-        return h(React.Fragment, null, handle, tip.node);
+        return h(React.Fragment, null, handle, tipNode);
       }
 
-      return h(React.Fragment, null, railNode, tip.node, menuNode, pickerNode, ghostNode);
+      return h(React.Fragment, null, railNode, tipNode, menuNode, pickerNode, ghostNode);
     }
 
 
