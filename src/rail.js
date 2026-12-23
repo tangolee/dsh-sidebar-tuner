@@ -561,9 +561,6 @@ function SidebarRail(props) {
   const active = usePanelInfo((info) => (info && info.activePanelId != null ? info.activePanelId : null));
   const [entries, setEntries] = React.useState(() => dshstReadEntries());
   const [store, setStore] = React.useState(() => dshstGetState());
-  const [geom, setGeom] = React.useState(null);
-  const [collapsedState, setCollapsedState] = React.useState(false);
-  const [collapsedBox, setCollapsedBox] = React.useState(null);
   const [menu, setMenu] = React.useState(null);
   const [picker, setPicker] = React.useState(null);
   const [wsPicker, setWsPicker] = React.useState(null);
@@ -571,8 +568,8 @@ function SidebarRail(props) {
   const [dragId, setDragId] = React.useState(null);
   const [previewOrder, setPreviewOrder] = React.useState(null);
   const [moveOffset, setMoveOffset] = React.useState(null);
-  const [footerTop, setFooterTop] = React.useState(null);
-  const [railHeight, setRailHeight] = React.useState(0);
+  const navRef = React.useRef(null);
+  const { geom, collapsed: collapsedState, collapsedBox, footerTop, railHeight } = useDshstRailGeometry(navRef, store.footFolded);
   useDshstTimelineAppearance(store);
   const tip = useRailTip();
   const dragRef = React.useRef(null);
@@ -582,7 +579,6 @@ function SidebarRail(props) {
   const suppressClickRef = React.useRef(false);
   const autoScrollRef = React.useRef(0);
   const itemRefs = React.useRef(new Map());
-  const navRef = React.useRef(null);
   const moveRef = React.useRef(null);
   const moveOffsetRef = React.useRef(0);
   const displayOffsetRef = React.useRef(0);
@@ -717,21 +713,6 @@ function SidebarRail(props) {
     return () => { try { document.body.removeAttribute('data-dshst-foot-folded'); } catch (e) { /* ignore */ } };
   }, [store.footFolded, store.enabled]);
 
-  // Track the rendered rail height so the drag lower bound (above the billing
-  // footer) always keeps the whole rail on screen.
-  React.useEffect(() => {
-    const nav = navRef.current;
-    if (!nav) return undefined;
-    let ro = null;
-    const update = () => {
-      const h = Math.round(nav.getBoundingClientRect().height);
-      setRailHeight((prev) => (prev === h ? prev : h));
-    };
-    update();
-    try { if (typeof ResizeObserver === 'function') { ro = new ResizeObserver(update); ro.observe(nav); } } catch (e) { /* best effort */ }
-    return () => { if (ro) ro.disconnect(); };
-  }, []);
-
   React.useEffect(() => {
     const refresh = () => setEntries(dshstReadEntries());
     refresh();
@@ -745,72 +726,6 @@ function SidebarRail(props) {
     } catch (e) { /* best effort */ }
     return () => { if (off) { try { off(); } catch (e) {} } };
   }, []);
-
-  // Align with the host's own scroll region (below brand + new-session rows).
-  React.useEffect(() => {
-    let ro = null;
-    let stopWatch = null;
-    let observed = null;
-    let frame = 0;
-    const measure = () => {
-      frame = 0;
-      const host = document.querySelector('[data-dshst-part~="scroll-region"]');
-      if (!host) return;
-      try { if (ro && observed !== host) { if (observed) ro.unobserve(observed); ro.observe(host); observed = host; } } catch (e) { /* best effort */ }
-      const r = host.getBoundingClientRect();
-      const root = host.closest('[data-dshst-part~="sidebar-root"]');
-      const collapsed = root !== null && (root.getAttribute('data-dshst-part') || '').split(/\s+/).includes('sidebar-collapsed');
-      setCollapsedState((prev) => (prev === collapsed ? prev : collapsed));
-      const foot = document.querySelector('[data-dshst-part~="foot-area"]');
-      if (foot) {
-        const fr = foot.getBoundingClientRect();
-        if (fr.height > 0 && fr.width > 0) {
-          const ft = Math.round(fr.top);
-          setFooterTop((prev) => (prev === ft ? prev : ft));
-        }
-      }
-      // Floating rail is decoupled from the collapse animation: collapsing only
-      // shrinks the session area (the host grid track animates natively) while
-      // this rail keeps the expanded anchor — it never moves or disappears.
-      if (collapsed) {
-        const cTop = Math.round(r.top - 7);
-        const cMax = Math.round(r.height);
-        setCollapsedBox((prev) => (prev && prev.top === cTop && prev.maxHeight === cMax ? prev : { top: cTop, maxHeight: cMax }));
-        setGeom((prev) => prev || (() => {
-          const tb = parseFloat(window.getComputedStyle(document.documentElement).getPropertyValue('--dsh-windows-titlebar-height')) || 0;
-          const top = Math.round(tb > 0 ? tb + 96 : 136);
-          return { left: 8, top, maxHeight: Math.max(240, window.innerHeight - top - 12) };
-        })());
-        return;
-      }
-      if (r.width < 24 || r.height < 24) return;
-      const next = { left: Math.round(r.left), top: Math.round(r.top), maxHeight: Math.round(r.height) };
-      setGeom((prev) => (prev && prev.left === next.left && prev.top === next.top && prev.maxHeight === next.maxHeight ? prev : next));
-    };
-    const schedule = () => { if (frame === 0) frame = window.requestAnimationFrame(measure); };
-    measure();
-    const host = document.querySelector('[data-dshst-part~="scroll-region"]');
-    try {
-      if (typeof ResizeObserver === 'function' && host) {
-        ro = new ResizeObserver(schedule);
-        ro.observe(host);
-        observed = host;
-      }
-    } catch (e) { /* best effort */ }
-    // The host may remount the sidebar subtree or swap expanded/collapsed
-    // classes without resizing the same node; watch only the sidebar slot so
-    // streaming conversation DOM never schedules geometry work.
-    try {
-      stopWatch = dshstWatchSidebar(schedule, { attributes: true, attributeFilter: ['class', 'data-dshst-part'] });
-    } catch (e) { stopWatch = null; }
-    window.addEventListener('resize', schedule);
-    return () => {
-      window.removeEventListener('resize', schedule);
-      if (ro) ro.disconnect();
-      if (typeof stopWatch === 'function') { try { stopWatch(); } catch (e) {} }
-      if (frame !== 0) window.cancelAnimationFrame(frame);
-    };
-  }, [store.footFolded]);
 
   React.useEffect(() => {
     if (menu === null && picker === null && wsPicker === null && colorPicker === null) return undefined;
@@ -874,20 +789,12 @@ function SidebarRail(props) {
     const d = dragRef.current;
     if (!d || !d.dragging) return;
     const ids = previewRef.current || visibleRef.current.map((entry) => entry.id);
-    let target = ids.length - 1;
-    for (let i = 0; i < ids.length; i++) {
-      const el = itemRefs.current.get(ids[i]);
-      if (!el) continue;
-      const r = el.getBoundingClientRect();
-      if (clientY < r.top + r.height / 2) { target = i; break; }
-    }
+    const target = dshstRailDropIndex(ids.map((id) => {
+      const el = itemRefs.current.get(id);
+      return el ? el.getBoundingClientRect() : null;
+    }), clientY);
     const from = ids.indexOf(d.id);
-    if (from !== -1 && target !== from) {
-      const next = ids.slice();
-      next.splice(from, 1);
-      next.splice(target, 0, d.id);
-      setPreviewOrder(next);
-    }
+    if (from !== -1 && target !== from) setPreviewOrder(dshstRailMoveId(ids, d.id, target));
   };
   const autoScrollTick = () => {
     autoScrollRef.current = 0;
@@ -1019,8 +926,7 @@ function SidebarRail(props) {
     if (!d.dragging) { setDragId(null); return; }
     const finalVisible = previewRef.current || visibleRef.current.map((entry) => entry.id);
     if (commit) {
-      const hiddenIds = orderedRef.current.map((entry) => entry.id).filter((id) => !finalVisible.includes(id));
-      const order = finalVisible.concat(hiddenIds);
+      const order = dshstRailCommitOrder(finalVisible, orderedRef.current.map((entry) => entry.id));
       dshstSetState((s) => { s.order = order; return s; });
     }
     setPreviewOrder(null);
@@ -1048,9 +954,7 @@ function SidebarRail(props) {
       const fr = foot.getBoundingClientRect();
       if (fr.height > 0 && fr.width > 0) bottomLimit = fr.top;
     }
-    const minTop = anchorTop;
-    const maxTop = Math.max(minTop, Math.round(bottomLimit - 8 - railHeight));
-    return { minTop, maxTop };
+    return dshstQoderTopBounds(anchorTop, bottomLimit, railHeight);
   };
   const onGripDown = (event) => {
     if (event.button !== 0) return;
@@ -1092,8 +996,7 @@ function SidebarRail(props) {
     const rect = nav.getBoundingClientRect();
     const bounds = gripBounds(rect.height);
     const current = displayOffsetRef.current;
-    const top = Math.min(bounds.maxTop, Math.max(bounds.minTop, rect.top + (event.key === 'ArrowDown' ? 8 : -8)));
-    const next = Math.round(current + (top - rect.top));
+    const next = dshstQoderNudgeOffset(current, rect.top, event.key, bounds.minTop, bounds.maxTop);
     if (next !== current) dshstSetState((s) => { s.qoderOffset = next; return s; });
     tip.hide();
   };
@@ -1128,20 +1031,15 @@ function SidebarRail(props) {
   // 36px buttons, 2px gap). Floating/Qoder keeps the width setting and anchor.
   const railWidthPx = nativeCollapsed ? 40 : (DSHST_RAIL_WIDTHS[store.railWidth] || DSHST_RAIL_WIDTHS.comfortable);
   const iconPx = DSHST_ICON_SIZES[store.iconSize] || DSHST_ICON_SIZES.medium;
-  const railLeftPx = geom === null ? 0 : nativeCollapsed ? 8 : geom.left;
   const savedOffset = typeof store.qoderOffset === 'number' && Number.isFinite(store.qoderOffset) ? store.qoderOffset : 0;
   const liveOffset = moveOffset !== null ? moveOffset : savedOffset;
   const anchorTop = geom === null ? 0 : geom.top;
   const bottomLimit = footerTop !== null ? footerTop : window.innerHeight;
-  const maxRailTop = Math.max(anchorTop, Math.round(bottomLimit - 8 - (railHeight || 0)));
-  let effectiveOffset = savedOffset;
-  if (qoderStyle) {
-    const clampedTop = Math.min(maxRailTop, Math.max(anchorTop, anchorTop + liveOffset));
-    effectiveOffset = Math.round(clampedTop - anchorTop);
-  }
+  const placement = dshstComputeRailPlacement({
+    geom, collapsedBox, nativeCollapsed, qoderStyle, savedOffset, liveOffset, anchorTop, bottomLimit, railHeight,
+  });
+  const { effectiveOffset, railLeftPx, railTopPx, railMaxHeightPx } = placement;
   displayOffsetRef.current = effectiveOffset;
-  const railTopPx = geom === null ? 0 : nativeCollapsed ? (collapsedBox ? collapsedBox.top : geom.top) : anchorTop + (qoderStyle ? effectiveOffset : 0);
-  const railMaxHeightPx = geom === null ? undefined : nativeCollapsed && collapsedBox ? collapsedBox.maxHeight : geom.maxHeight;
   // Native compact collapsed: the host hides its sidebar column completely
   // (main content starts at x=0), while our docked rail still occupies
   // x=8..48. Publish the state so CSS reserves that 48px column for the centre

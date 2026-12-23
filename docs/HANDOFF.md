@@ -110,13 +110,13 @@ cd D:\Develop\gitrepository\dsh-sidebar-tuner
 node build.mjs               # 更新 client.js（生产）
 node --check client.js
 node scripts/check.mjs       # 静态门禁
-npm test                     # 34 项单测（alpha.1 + schema 还债基线）
+npm test                     # 43 项单测（store / schema / bridge / i18n / rainbow / rail-geometry）
 npm run test:e2e             # 两套 Playwright smoke：时间线 + 通用侧栏（真实 client.js/设置/交互，本地 Chrome）
 npm run test:e2e:timeline    # 仅时间线 smoke
 npm run test:e2e:sidebar     # 仅通用侧栏 smoke
 ```
 
-当前结果：构建成功；`check.mjs` 14/14 通过；`npm test` 34/34 通过；`npm run test:e2e` 两套 smoke 均通过。
+当前结果：构建成功；`check.mjs` 14/14 通过；`npm test` 43/43 通过；`npm run test:e2e` 两套 smoke 均通过。
 
 ### 3.3 实机验收（桌面窗口）
 
@@ -250,7 +250,7 @@ someField: {
 
 ### 6.1 代码边界
 
-- **新功能先建新模块**：如 `timeline.js` + `timeline.css`；不要把所有东西塞进 `SidebarRail`（约 786 行 god component）或 1400 行 `rail.css`。
+- **新功能先建新模块**：如 `timeline.js` + `timeline.css`、`rail-geometry.js`（几何/拖拽纯计算与几何 hook）；不要把所有东西塞进 `SidebarRail`（已从约 786 行降到 686 行，仍大）或 1400 行 `rail.css`。
 - 主会话区后续美化使用独立 `conversation` 模块/样式；侧栏设置页把新分组作为独立 React 组件，挂到 `settings.section` 所在页面。
 - 样式与行为分离：优先纯 CSS + body 属性门控；必须接管 DOM 时才写最小、可清理、按 rAF 合并的观察器/监听器。
 - 任何监听器/定时器/观察器都必须成对 cleanup，并在 plugin.js 的 cleanup/effect cleanup 覆盖；异常用带意图的 try/catch 兜住，但不能吞掉测量错误而悄悄坏掉。
@@ -303,10 +303,10 @@ someField: {
 
 | 优先级 | 位置 | 债务 | 处理方向 |
 |---|---|---|---|
-| ✅ 已完成 | `store.js`（还债 `bee7ee0`） | 字段默认/清洗/克隆/重置/自定义检测手工重复 | 已改为 `DSHST_STATE_FIELDS` 声明式字段表 + 生成 helpers；`settings.js` 只保留一行接入；34 项单测覆盖 |
-| ✅ 已完成 | `scripts/check.mjs`（还债本次） | 75 条超长源码子串断言脆弱、重构易误报 | 已收敛至14条发布/架构不变量（5.8KB）；行为由 34 项单测 + 时间线浏览器 smoke承担。历史 rail 视觉细节暂无逐项自动化，拆 rail 前先补通用侧栏 smoke/截图基线 |
+| ✅ 已完成 | `store.js`（还债 `bee7ee0`） | 字段默认/清洗/克隆/重置/自定义检测手工重复 | 已改为 `DSHST_STATE_FIELDS` 声明式字段表 + 生成 helpers；`settings.js` 只保留一行接入；store 单测 14 项，全套 43 项覆盖 |
+| ✅ 已完成 | `scripts/check.mjs`（还债 `27b42fe`） | 75 条超长源码子串断言脆弱、重构易误报 | 已收敛至14条发布/架构不变量（5.8KB）；行为由 43 项单测 + 两套浏览器 smoke 承担。历史 rail 视觉细节暂无逐项像素自动化 |
 | ✅ 已完成 | 通用侧栏浏览器行为网（本次还债） | 静态门禁收敛后，老侧栏交互缺少行为覆盖 | 新增 `sidebar-smoke`：真实构建 client.js 在 fixture 中跑原生/Qoder/折叠/菜单/图标取色/自定义色/鼠标拖拽/彩虹/底栏折叠/reload 持久化/总开关。见第 12 节 |
-| P1 | `rail.js` | 1343 行，`SidebarRail` 约 786 行；17 useState/17 useRef/22 useEffect；几何/菜单/拖拽/portal 全耦合 | **行为安全网已建立，下一步可动刀**：先抽 `useRailGeometry` 与拖拽 offset helpers，再抽 overlays；每步跑 npm test + npm run test:e2e；像素视觉基线仍待补 |
+| 🟡 进行中 | `rail.js` + `rail-geometry.js` | `rail.js` 1242 行，`SidebarRail` 约 686 行；当前 9 useState/14 useRef/17 useEffect；几何已抽，菜单/拖拽状态机/portal 仍耦合 | 第一刀已完成：`rail-geometry.js` 独立纯函数 + `useDshstRailGeometry`（9 单测），两套 smoke 通过。下一步继续抽拖拽交互 hook / menu/picker/portal，每次跑全部 smoke；像素基线仍待补 |
 | P1 | `rail.css` + `timeline.css` | 全局样式层叠重，rail.css 36 处 !important、274 处 body 前缀；新增样式需懂历史覆盖顺序 | 样式按领域拆源文件；整理变量 token；减少重复前缀；每次拆后跑截图基线；timeline.css 已独立 |
 | P1 | 新功能/appearance | 时间线目前为纯 CSS 选择器方案；若 DSH 升级改 DOM/aria 结构需升级适配 | 在 `check.mjs` 增稳定钩子契约；真机升级后先验证；必要时加 `bridge` 标记（但保持行为不改） |
 | P2 | CSS 混合 | settings 页面样式仍在 rail.css 里；dev 样式也在 | 拆 `settings.css` / `dev.css`，只把需要的样式打进生产 |
@@ -316,12 +316,12 @@ someField: {
 
 ### 下一步建议（按顺序）
 
-1. 本机提交链（均未推送）：`089ee60` alpha.1 功能 → `bee7ee0` schema 还债 → `609cf15` 浏览器 smoke → 本次 check 收敛。`main` 仍 `a15b055`；需要用户明确再做 push/review。
+1. 本机提交链（均未推送）：`089ee60` alpha.1 功能 → `bee7ee0` schema → `609cf15` 时间线 smoke → `27b42fe` 门禁收敛 → `7a26601` 通用侧栏 smoke → 本次 rail 几何抽离。`main` 仍 `a15b055`；需要用户明确再做 push/review。
 2. ✅ State schema 重构第一步已完成（字段表生成 default/sanitize/clone/reset/hasCustom）。
 3. ✅ 时间线浏览器 smoke 已落地（真实构建 client.js/设置/Store/CSS；宿主 DOM/服务为 fixture，不等同真实 DSH 页面；真实宿主仍靠 CUA 实机）。
 4. ✅ `scripts/check.mjs` 已收敛至 14 条；后续新约束一律优先进行为测试或浏览器 smoke。
 5. ✅ **通用侧栏浏览器 smoke 已落地**（本次）：原生/Qoder/原生折叠/Qoder 折叠收起/展开、grip 键盘偏移、图标选择/恢复 native、rail/workspace 自定义色、原生 workspace 菜单贡献、真实鼠标拖拽排序、底部折叠、reload 持久化、总开关与偏好保留。仍是 fixture 非真实 DSH 整页；像素基线未固化。
-6. **下一步最高优先级：`SidebarRail` 几何/拖拽抽离**，保持 behavior parity，用两套浏览器 smoke 当回归网；先做静态纯函数/小范围 hook 提取，不同时改行为或改样式。
+6. 🟡 `SidebarRail` 抽离第一刀已完成：几何测量/折叠框/Qoder 边界与 nudge/拖拽落点排序/placement 纯函数 + `useDshstRailGeometry`。**下一刀**继续抽拖拽交互状态机（begin/move/end/auto-scroll）及 overlays，行为不变；两套 smoke 每次常绿，不同时改样式。
 7. CSS 拆 settings/dev；收口 !important；每次动样式跑截图对比，并逐步补像素基线。
 8. 0.5.9 性能基线：启动挂载、idle CPU/内存、流式响应时帧率、hover/drag/scroll latency、多个 running 会话动画、bundle size；先 profile 再改。
 
@@ -484,3 +484,26 @@ smoke 断言（真实浏览器执行，不用 jsdom/字符串模拟行为）：
 12. pageerror/console.error 为 0，插件首载+刷新 mounted 各一次。
 
 **边界**：仍是 fixture 不是真实 DSH Electron 整页；没有验证真实宿主会话数据、右栏展开几何、屏幕阅读器、像素级截图差异、Qoder grip 的指针拖拽（只测键盘 nudge）、底栏在真实计费插件卡片高度下的表现。下一步可先做 `SidebarRail` 小范围纯函数/hook 提取并保持这两套 smoke 常绿；真实宿主或视觉基线需要 CI/授权环境另补。
+
+> 状态：已提交为 `7a26601 test(0.5.7-alpha.1): 增加通用侧栏浏览器行为 smoke（还债）`（未推送）。
+
+### 2026-12-23 · SidebarRail 第一刀：几何/拖拽纯计算与几何 hook（工作区未提交）
+
+新增：
+
+- `src/rail-geometry.js`（172 行）：独立纯函数 + `useDshstRailGeometry`，构建顺序在 `rail.js` 前。
+  - 测量：`dshstRailGeometryFromRect`、`dshstRailCollapsedBoxFromRect`、`dshstRailFallbackCollapsedGeometry`、`dshstSameGeometry`（round/折叠 top-7/标题栏高度/最低 240/展开有效性）。
+  - Qoder：`dshstQoderTopBounds`（上界 anchor、下界 footer 上方 8px 整高）、`dshstQoderEffectiveOffset`（保存/预览 offset 夹紧）、`dshstQoderNudgeOffset`（方向键 8px、到界不再写入）。
+  - 拖拽：`dshstRailDropIndex`（首个中点指针下方，保留缺失元素跳过与最后默认）、`dshstRailMoveId`（保留原数组移出后再按旧 target 插入的既有语义）、`dshstRailCommitOrder`（可见顺序 + 隐藏项追加）。
+  - 渲染放置：`dshstComputeRailPlacement`（native 展开/折叠、Qoder 浮动、geom=null 的 left/top/maxHeight/effectiveOffset）。
+  - `useDshstRailGeometry(navRef, footFolded)`：移出 rail 高度 ResizeObserver 与 scroll-region/foot-area 几何测量两个 effect；保留原有观察范围（只观察侧栏槽，不监听正文流）、折叠时 fallback geom 与 collapsed box、展开尺寸有效性阈值。
+- `tests/rail-geometry.test.mjs`：9 项测试覆盖上述纯函数边界/夹紧/既有排序语义/各类 placement/hook 导出；全套单测 **43/43**。
+- `src/rail.js`：删除本地 geom/collapsed/collapsedBox/footerTop/railHeight state 与两个测量 effect，接 `useDshstRailGeometry`；拖拽/方向键/placement 调用纯函数。**1344 → 1242 行**；`SidebarRail` 约 686 行（原约 786），当前 9 useState/14 useRef/17 useEffect。
+- `build.mjs`：PARTS 增加 `rail-geometry.js`（rail 前）；`client.js`/map 重新构建 **417,169 bytes**。
+
+行为保持证据：
+
+- `npm test` 43/43；`check.mjs` 14/14；`npm run test:e2e:sidebar` 真鼠标拖拽排序、Qoder 键盘偏移、折叠/retract/reload、底栏、自定义色、总开关全部通过；`test:e2e:timeline` 通过。
+- 无 DOM 结构/事件/文案/CSS 改动，无新功能；未改版本。
+
+下一刀：抽 drag 交互状态机（begin/move/end、auto-scroll、ghost/ref 协作）或 overlays（menu/picker/portal）前先评估 hook 参数面，仍须 small step + 两套 smoke 常绿；像素基线仍未固化。
