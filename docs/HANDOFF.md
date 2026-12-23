@@ -286,14 +286,14 @@ someField: {
 - 一台机器负责提交/push；另一台先 `git fetch` + rebase；不要 force push main；版本号冲突时后合并者重编号 alpha.N。
 - 不提交临时文件/产物包；不把 npm token、profile `.env`、凭据写进仓库/文档。
 
-### 6.6 测试策略（正在补债）
+### 6.6 测试策略（0.5.7 还债后）
 
-- 现有 `scripts/check.mjs` 是 **可读性很差的超长源码子串断言**（平均每行 228+ 字符、最长 1700+），能防回归但修改易误报。
+- `scripts/check.mjs` 已从 **75 条 / 50,526 bytes / 超长子串断言** 收敛为 **14 条 / 5,841 bytes 的发布与架构不变量**；历史快照断言可从 git 历史追溯，不再作为日常门禁。
 - 规则：
   - 新功能必须至少加行为级单测（Node test / VM fake DOM）或 Playwright smoke；静态检查只保留关键不变量（版本、产物、无 dev 泄漏、关键选择器/属性门控）。
-  - 不删除既有检查来“让测试变绿”；先确认行为测试覆盖同样风险。
-  - 0.6.0 目标：Playwright 真页面 smoke（启用/切样式/切位置/拖拽/改色/恢复默认）+ 关键截图基线；`check.mjs` 收敛到约 15 条高价值门禁。
-- 运行中会话扫光（alpha.0）已有无头 fixture 验证；alpha.1 时间线主要用原型 + 实机核验。
+  - 不删除既有检查来“让测试变绿”；若为去脆性移除历史实现断言，必须在记录中说明未自动化的风险与替代验证计划。
+  - 行为覆盖优先顺序：时间线浏览器 smoke 已落地；拆 `rail.js`/`rail.css` 前先补通用侧栏浏览器 smoke 与截图基线，避免老功能静默回归。
+- 运行中会话扫光（alpha.0）已有无头 fixture 验证；alpha.1 时间线有浏览器 smoke + 实机核验。
 
 ---
 
@@ -301,8 +301,8 @@ someField: {
 
 | 优先级 | 位置 | 债务 | 处理方向 |
 |---|---|---|---|
-| ✅ 已完成 | `store.js`（本次还债） | 字段默认/清洗/克隆/重置/自定义检测手工重复 | 已改为 `DSHST_STATE_FIELDS` 声明式字段表 + 生成 helpers；`settings.js` 只保留一行接入；34 项单测覆盖。未提交，见第 12 节 |
-| 🟡 进行中 | `scripts/check.mjs` + 浏览器行为测试 | 仍有 70+ 条源码子串断言；本次 schema 重构已暴露 17 条断言依赖旧手写语法，已改为描述符/行为断言；**时间线浏览器 smoke 已落地**（真实 client.js/设置按钮/store/CSS） | 下一步把其余高价值流程从源码子串迁到行为测试，再接真实 DSH Web GUI smoke/CI；静态只留版本、无 dev 泄漏、关键门控 |
+| ✅ 已完成 | `store.js`（还债 `bee7ee0`） | 字段默认/清洗/克隆/重置/自定义检测手工重复 | 已改为 `DSHST_STATE_FIELDS` 声明式字段表 + 生成 helpers；`settings.js` 只保留一行接入；34 项单测覆盖 |
+| ✅ 已完成 | `scripts/check.mjs`（还债本次） | 75 条超长源码子串断言脆弱、重构易误报 | 已收敛至14条发布/架构不变量（5.8KB）；行为由 34 项单测 + 时间线浏览器 smoke承担。历史 rail 视觉细节暂无逐项自动化，拆 rail 前先补通用侧栏 smoke/截图基线 |
 | P1 | `rail.js` | 1343 行，`SidebarRail` 约 786 行；17 useState/17 useRef/22 useEffect；几何/菜单/拖拽/portal 全耦合 | 拆 `useRailGeometry`、`useRailDrag`、`useRailOverlays`、`RailMenu/RailPortals`；新功能绝不加入 |
 | P1 | `rail.css` + `timeline.css` | 全局样式层叠重，rail.css 36 处 !important、274 处 body 前缀；新增样式需懂历史覆盖顺序 | 样式按领域拆源文件；整理变量 token；减少重复前缀；每次拆后跑截图基线；timeline.css 已独立 |
 | P1 | 新功能/appearance | 时间线目前为纯 CSS 选择器方案；若 DSH 升级改 DOM/aria 结构需升级适配 | 在 `check.mjs` 增稳定钩子契约；真机升级后先验证；必要时加 `bridge` 标记（但保持行为不改） |
@@ -313,12 +313,14 @@ someField: {
 
 ### 下一步建议（按顺序）
 
-1. alpha.1 已提交本机 `089ee60`（`feat/0.5.7-alpha.1-timeline`，未推送）；下一笔提交应先 review 本次 schema 还债改动，再推送分支。
-2. ✅ **State schema 重构第一步**已完成（字段表生成 default/sanitize/clone/reset/hasCustom）。
-3. ✅ **时间线浏览器 smoke 已落地**（`tests/browser/timeline-smoke.mjs`）：加载真实构建 `client.js` 与真实设置/Store/CSS，覆盖默认原生+右、清透星轨实验开关、左/右几何、预览方向、hover 变换、reload 持久化、恢复默认、reduced-motion。**边界：宿主 DOM/服务是 fixture，不等同真实 DSH 页面**；真实宿主仍以实机 CUA 验收，后续再补连真实 DSH Web GUI 的整页 smoke。
-4. `SidebarRail` 先抽几何与拖拽 hook，保持 behavior parity；每步跑测试。
-5. CSS 拆 settings/dev；收口 !important；每次动样式跑截图对比。
-6. 0.5.9 性能基线：启动挂载、idle CPU/内存、流式响应时帧率、hover/drag/scroll latency、多个 running 会话动画、bundle size；先 profile 再改。
+1. 本机提交链（均未推送）：`089ee60` alpha.1 功能 → `bee7ee0` schema 还债 → `609cf15` 浏览器 smoke → 本次 check 收敛。`main` 仍 `a15b055`；需要用户明确再做 push/review。
+2. ✅ State schema 重构第一步已完成（字段表生成 default/sanitize/clone/reset/hasCustom）。
+3. ✅ 时间线浏览器 smoke 已落地（真实构建 client.js/设置/Store/CSS；宿主 DOM/服务为 fixture，不等同真实 DSH 页面；真实宿主仍靠 CUA 实机）。
+4. ✅ `scripts/check.mjs` 已收敛至 14 条；后续新约束一律优先进行为测试或浏览器 smoke。
+5. **下一步最高优先级：通用侧栏浏览器 smoke/截图基线**，先覆盖启用总开关、原生/Qoder/折叠态、图标菜单与自定义色、底部折叠；这是拆 rail 的行为安全网。
+6. 然后 `SidebarRail` 先抽几何与拖拽 hook，保持 behavior parity；每步跑单测+浏览器 smoke。
+7. CSS 拆 settings/dev；收口 !important；每次动样式跑截图对比。
+8. 0.5.9 性能基线：启动挂载、idle CPU/内存、流式响应时帧率、hover/drag/scroll latency、多个 running 会话动画、bundle size；先 profile 再改。
 
 ---
 
@@ -421,7 +423,7 @@ someField: {
 
 > 状态：此项已完成并提交为 `bee7ee0 refactor(0.5.7-alpha.1): 状态 schema 收口为声明式字段表`（未推送）。
 
-### 2026-12-23 · 时间线 Playwright 浏览器 smoke（工作区未提交）
+### 2026-12-23 · 时间线 Playwright 浏览器 smoke
 
 新增：
 
@@ -442,3 +444,13 @@ smoke 断言（真实浏览器执行，不用 jsdom/字符串模拟行为）：
 运行：先 `npm ci`，再 `npm run test:e2e`。本机 Chrome 默认已探测常见路径，特殊安装可设 `CHROME_PATH`。可选 `SMOKE_SCREENSHOT_DIR=<目录>` 输出三张证据截图（默认不写仓库）。
 
 **这不是真实 DSH 整页 E2E**：不启动 Electron/真实 profile，不验证真实 DSH 的 CSS-module/布局/会话加载；它是可重复的浏览器回归网，用来先挡住设置、Store、时间线样式与几何回归。真实 DSH 的 alpha.1 实机验收仍看第 3.3 节；未来若要 CI 直连真实 DSH Web GUI，需要另行提供测试 profile/授权路径。
+
+> 状态：已提交为 `609cf15 test(0.5.7-alpha.1): 增加时间线浏览器 smoke 回归网（还债）`（未推送）。
+
+### 2026-12-23 · 静态门禁收敛（工作区未提交）
+
+- `scripts/check.mjs`：**75 条 → 14 条**，50,526 → 5,841 bytes；由不可读的单行超长断言改为按「发布边界 / 产物与宿主契约 / 样式与时间线边界」分组的短不变量。
+- 保留 14 条：版本一致、包入口、npm files 精确白名单且零运行时依赖、宿主只读路由与默认鉴权、单 insert patch、构建产物可解析/ModuleLoader/内联CSS、仅必需注入与可选服务按需解析、官方槽+宿主导航、无 dev/旧注入/合成指针、桥接 local class、默认关闭+ui门控+不碰原生折叠按钮、无 backdrop-filter 且 transition 不动尺寸、timeline 模块纯声明无 CJK、timeline 属性成对清理 + reduced-motion。
+- 移除 61 条历史功能实现快照（alpha.3–0.5.6 的具体源码片段/CSS 变量/文案长串）：这些不是行为测试，保留 git 历史可追溯。已有行为覆盖：bridge 3、i18n 12、rainbow 5、store 14、时间线浏览器 smoke。
+- **明确未自动化风险**：老侧栏视觉/交互（Qoder 拖拽、底部折叠、右键色卡、彩虹渲染、悬停微动效、扫光等）移除静态断言后没有逐项浏览器测试。因此下一步不是直接大拆 rail，而是先补通用侧栏浏览器 smoke/截图基线；在安全网建立前避免大面积改 rail/CSS。
+- 生产代码与构建产物本次不改；不改版本；单测仍 34/34，时间线 smoke 仍通过，npm 发布清单仍 11 文件。
