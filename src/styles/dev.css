@@ -35,8 +35,9 @@ body[data-dshst-ui] .dshst-devOpenBtn:active { transform: translateY(0) scale(0.
 body[data-dshst-ui] .dshst-devOpenBtn.is-open { background: var(--dshst-accent); border-color: var(--dshst-accent); color: #ffffff; }
 body[data-dshst-ui] .dshst-devOpenBtn:focus-visible { outline: 2px solid var(--dshst-accent); outline-offset: 2px; }
 
-@media (prefers-reduced-motion: reduce) {
-  body[data-dshst-ui] .dshst-devOpenBtn { transition: none !important; }
-  body[data-dshst-ui] .dshst-devOpenBtn:hover,
-  body[data-dshst-ui] .dshst-devOpenBtn:active { transform: none !important; }
+  @media (prefers-reduced-motion: reduce) {
+    /* Same selectors as the animated rules above, later in source order. */
+    body[data-dshst-ui] .dshst-devOpenBtn { transition: none; }
+    body[data-dshst-ui] .dshst-devOpenBtn:hover,
+    body[data-dshst-ui] .dshst-devOpenBtn:active { transform: none; }
 }

@@ -1,6 +1,6 @@
 # sidebar-tuner 开发规范与交接文档
 
-> 适用版本：`0.5.7` 正式版（双层羽毛扫光 +「清透星轨」时间线 +「轻纸浮光」；会话串线已取消；后续还债留 0.5.8）
+> 适用版本：`0.5.8-alpha.0` 开发版（CSS 层叠还债；0.5.7 正式版已发布，线上仍为 0.5.7）
 > 基线仓库：`D:\Develop\gitrepository\dsh-sidebar-tuner`
 > 远端：`https://github.com/tangolee/dsh-sidebar-tuner.git`
 > 最后核验：2026-12-23，本机实机通过
@@ -15,7 +15,8 @@
 |---|---|---|
 | `0.5.7-alpha.0` | 运行中会话双层羽毛扫光 | 已提交 `15c62dd`，已推送分支 `feat/0.5.7-alpha.0-sheen` |
 | `0.5.7-alpha.1` | 主会话右侧「清透星轨」轮次时间线 + 原生/位置开关 | **当前工作区实现完成，待提交/推送** |
-| `0.5.7` | 汇总扫光/清透星轨/轻纸浮光与结构还债，正式发布 | **发布中：版本与文档正式化，见 §15** |
+| `0.5.7` | 汇总扫光/清透星轨/轻纸浮光与结构还债，正式发布 | **已发布 npm latest / GitHub Release v0.5.7，见 §15** |
+| `0.5.8-alpha.0` | CSS 层叠整理：全样式域清零强制声明，补减弱动态/宿主覆盖 computed 回归 | **本地功能分支完成，见 §16；未发布** |
 | `0.5.7` 后续 alpha | 只做细节打磨与还债，不再堆新功能 | 规划 |
 | `0.5.8` | 主会话区整体美化 | 规划；新功能放独立 conversation 模块 |
 | `0.5.9` | 性能优化（先量化再改） | 规划 |
@@ -319,7 +320,7 @@ someField: {
 | ✅ 已完成 | `scripts/check.mjs`（还债 `27b42fe`） | 75 条超长源码子串断言脆弱、重构易误报 | 已收敛至14条发布/架构不变量（5.8KB）；行为由 44 项单测 + 两套浏览器 smoke 承担。历史 rail 视觉细节暂无逐项像素自动化 |
 | ✅ 已完成 | 通用侧栏浏览器行为网（本次还债） | 静态门禁收敛后，老侧栏交互缺少行为覆盖 | 新增 `sidebar-smoke`：真实构建 client.js 在 fixture 中跑原生/Qoder/折叠/菜单/图标取色/自定义色/鼠标拖拽/彩虹/底栏折叠/reload 持久化/总开关。见第 12 节 |
 | ✅ 动作接线已完成（§14） | `rail.js` + 8 个 rail-* 模块 | `rail.js` 495 行，`SidebarRail` 77 行；组件仅保留展示值派生与 `RailSurfaceView` props 组装，动作/提示事件已进 `rail-actions.js`；状态/effect 仍在各职责 hook | 八刀完成（geometry/drag/grip/overlays state/overlays view/surface view/rail-host/actions）+ CSS 领域拆分；两套 smoke 通过，新补显隐切换与 rail-only 重置断言。下一优先：真实宿主/像素基线或性能量化（0.5.9），不再为拆而拆 |
-| P1 | `rail.css` + `settings.css` + `timeline.css` | 全局样式层叠重，rail.css 仍有大量 !important/body 前缀；新增样式需懂历史覆盖顺序 | 已拆出 settings.css（生产包含）与 dev.css（仅 DEV），timeline 独立；剩余 rail.css 1240 行，继续整理 token/重复前缀/!important；每次动样式跑截图对比，像素基线待补 |
+| ✅ 强制声明已清零（§16） | `rail.css` / `timeline.css` / `conversation.css` / `dev.css` | 历史层叠依赖 136 处强制声明确保覆盖；`body[data-dshst-ui]` 前缀仍多，但承担插件所有权/隔离与特异性，不能机械删除 | 全部样式域强制声明降为 0；宿主覆盖由属性作用域，减弱动态由匹配同等特异性+后序来源承担；第18条静态不变量 + sidebar smoke computed 断言保护。剩余：重复门控/token 属有意隔离，后续仅在有像素基线时做可读性整理，不靠删前缀冒险 |
 | P1 | 新功能/appearance | 时间线目前为纯 CSS 选择器方案；若 DSH 升级改 DOM/aria 结构需升级适配 | 在 `check.mjs` 增稳定钩子契约；真机升级后先验证；必要时加 `bridge` 标记（但保持行为不改） |
 | ✅ 已完成 | CSS 混合（本次还债） | settings 页面样式仍在 rail.css 里；dev 按钮样式也混在生产 CSS | 已拆 `settings.css`（223 行/7,785 bytes，生产加载）与 `dev.css`（42 行/1,937 bytes，仅 DEV 加载）；rail.css 1484→1240 行，原规则/选择器/文案/样式未改；静态门禁改 15 条 |
 | P2 | `rail.js` | 两组 workspace picker/color 队列几乎复制；IconPicker footer 两个按钮都走 native；ColorPicker 键盘导航弱 | 合并 pending bus；精简 footer；补 listbox 键盘 |
@@ -721,3 +722,16 @@ smoke 断言（真实浏览器执行，不用 jsdom/字符串模拟行为）：
 - 中英文 README：当前版本与安装示例升级 `0.5.7`，更高版本示例改 `0.5.8`；新增「清透星轨」时间线、轻纸浮光与 5.6s 双层羽毛扫光说明，设置分组/恢复默认同步写清时间线默认原生样式、右侧位置。包描述同步正式功能集合。
 - 发布前验证（PROTON）：生产 `client.js` **436353 bytes**；`node --check client.js` 通过；`check.mjs` **17/17**；`npm test` **44/44**；两套 Playwright smoke 全通过；`git diff --check` 干净；新增文档行无禁用硬词。`npm pack --dry-run` 为 **11 个公开文件**，packed **196075 bytes** / unpacked **653346 bytes**，不含 tests/scripts/HANDOFF/锁文件/临时产物。
 - 发布动作：release 提交从功能分支 fast-forward 到 `main`，推送 `main` 与附注 tag `v0.5.7`；GitHub Release 附正式 `dsh-sidebar-tuner-0.5.7.tgz`，npm 公共源发布 `dsh-sidebar-tuner@0.5.7` 并核验 `latest`、tarball integrity、Release 资产哈希与下载；发布后将本机 desktop profile 从 link 切回 npm 在线 `0.5.7` 并核对 installed client 哈希。临时 npmrc/tgz/截图清理，不写仓库或文档。
+
+## 16. 2026-12-23 晚 · 0.5.8-alpha.0：CSS 层叠债清理
+
+- 用户指示今晚先处理 CSS 层叠债，剩余技术债继续留到 0.5.8 后续。新建本地分支 `refactor/0.5.8-css-cascade`，从 `0.5.7` 正式版 `f44ffc0` 出发；`main`/tag/npm 不改，版本升 `0.5.8-alpha.0`（package、lock、plugin、check、两套 smoke mounted 断言）。本机 desktop profile 保持 npm 在线 `0.5.7`，alpha 仅通过构建与浏览器 fixture 验证。
+- **先建基线**：用 0.5.7 真实构建的既有 smoke 在 `E:\AI\cache\temp\dshst-css-baseline-20261223` 采 9 张截图（时间线3 + 侧栏6）；PNG SHA 可能因元信息不同，但 Pillow 转 RGBA 后两次像素差为 0，作为重构对照。
+- **结果：136 → 0 处强制声明**，各 CSS 文件原文与去注释后均无 `!important`：
+  - `timeline.css` 95→0：远端基线原生 `TurnNavigator.module.css` 0 处强制声明；插件已有 `body[data-dshst-*]` + 原生 `data-index`/ARIA 的更高特异性，删去全部仅靠层叠即可继续覆盖。
+  - `conversation.css` 5→0：气泡/代码/顶栏/减弱动态均由稳定属性作用域与后序规则覆盖。
+  - `rail.css` 34→0：20 处静态宿主覆盖（隐藏/行高/彩虹/字形/内边距/正文变量等）由既有显式作用域取胜；14 处减弱动态原与悬停/运行态高特异性规则竞争，改为匹配同等特异性并置于来源之后（如 reduced 下 hover SVG、行 `:hover`、ongoing `::before/::after` 均带完整状态），不保留强制标记。
+  - `dev.css` 2→0：hover/active 与常态规则本已同特异性，后序 reduced 规则即可覆盖；`settings.css` 原本 0。
+- **新增保护**：`scripts/check.mjs` 第 18 条不变量要求全部样式域（含 DEV）无强制声明；`tests/browser/sidebar-smoke.mjs` 在现有真实右键/恢复默认流程后加 CSS cascade probe，断言正常态的宿主覆盖 computed 值、运行态动画名、彩虹 surfaces 实际着色与行高/正文/终端字体特性，再切 `prefers-reduced-motion: reduce` 验证侧栏图标 hover、新会话按钮、活动/普通行、运行态呼吸与扫光全部静止或隐藏。
+- **回归结果**：临时保留 `0.5.7` 版本号完成每批 CSS 时，timeline 3张、sidebar 6张均与基线逐像素一致；版本号正式升 alpha 后设置页显示的版本字串自然改变，预览入场与微动画取样帧有少量非布局差异。最终 `node build.mjs` 生产 `client.js` 436609 bytes；`node --check client.js`、`check.mjs` **18/18**、`npm test` **44/44**、两套 Playwright smoke 全过；`git diff --check` 干净。
+- **边界/保留**：`body[data-dshst-ui]` 等重复门控仍多。它们同时承担无属性即恢复原生、插件自有节点命名空间和覆盖优先级，不等于无效层叠；本轮不为了字节数做全量嵌套改写或强降特异性。源文件略增（注释/更精确 reduced 选择器），生产 CSS 强制声明减少约1.5KB但净字节略增；收益是可预测性、无障碍的显式回归与后续改样式不再叠加 `!important`。真实 DSH 人工像素基线仍属后续。

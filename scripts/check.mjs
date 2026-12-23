@@ -31,7 +31,7 @@ const check = (name, ok) => {
 };
 
 console.log('== 发布边界 ==');
-check(`版本一致：package.json 与构建产物均为 ${pkg.version}`, /^0\.5\.7$/.test(pkg.version)
+check(`版本一致：package.json 与构建产物均为 ${pkg.version}`, /^0\.5\.8-alpha\.0$/.test(pkg.version)
   && client.includes(`const DSHST_VERSION = '${pkg.version}'`));
 check('包入口声明完整：web client、main、exports、DSH engines', pkg.dsh && pkg.dsh.client && pkg.dsh.client.platform === 'web'
   && pkg.main === 'index.js' && pkg.exports['./client'] === './client.js' && pkg.exports['.'] === './index.js'
@@ -68,6 +68,8 @@ check('样式默认关闭：rail 基态隐藏且所有改造受 body[data-dshst-
   && railCss.includes('body[data-dshst-ui] .dshst-rail') && !railCss.includes('[data-sidebar-toggle]') && !client.includes('[data-sidebar-toggle]'));
 check('性能/动效静态护栏：不用 backdrop-filter；过渡不写 width/height/grid', ![railCss, settingsCss, timelineCss, conversationCss].some((text) => /backdrop-filter\s*:/.test(text))
   && !/transition:[^;]*(width|height|grid)/.test([railCss, settingsCss, timelineCss, conversationCss].join('\n').replace(/\s+/g, ' ')));
+check('层叠约束：全部样式域（含 DEV）不使用 !important；宿主覆盖与减弱动态由作用域、特异性和来源顺序承担', ![railCss, settingsCss, timelineCss, conversationCss, devCss]
+  .some((text) => /!important/.test(text.replace(/\/\*[\s\S]*?\*\//g, ''))));
 check('timeline 外观模块保持纯声明：无 DOM query/观察器/事件/定时器/索引操作，无硬编码 CJK', !/querySelector|MutationObserver|ResizeObserver|addEventListener|setInterval|setTimeout|requestAnimationFrame|scrollIntoView|data-index/.test(timelineJs)
   && !/[\u3400-\u9fff]/.test(timelineJs));
 check('时间线属性成对清理，且 CSS 中有独立的 reduced-motion 分支', client.includes("'data-dshst-timeline', 'data-dshst-timeline-pos'")

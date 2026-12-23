@@ -14,6 +14,12 @@
  *   rail  = nav:has(> div > div > button[data-index])
  *   marks = buttons[data-index] (aria-current / aria-busy / aria-describedby)
  *   unloaded class suffix = markUnloaded (CSS-module local name, stable)
+ *
+ * Cascade contract: the host's TurnNavigator.module.css has no forced declarations.
+ * Every override below prefixes the shipped hook with the body/attribute
+ * scope, so normal specificity and later source order already win. Keep this
+ * file free of forced declarations; browser smoke protects native, studio, mirrored
+ * right, hover, preview and reduced-motion states.
  * ------------------------------------------------------------------------- */
 
 body[data-dshst-ui][data-dshst-timeline="studio"] {
@@ -43,62 +49,62 @@ body[data-dshst-ui]:not([data-dshst-off])[data-dshst-timeline="studio"][data-dsh
  * frame's 12px inset; Left keeps the host's geometry untouched. */
 body[data-dshst-ui]:not([data-dshst-off])[data-dshst-timeline-pos="right"]
   div:has(> nav > div > div > button[data-index]) {
-  left: auto !important;
-  right: 0 !important;
-  margin-left: auto !important;
-  align-self: flex-end !important;
+  left: auto;
+  right: 0;
+  margin-left: auto;
+  align-self: flex-end;
 }
 body[data-dshst-ui]:not([data-dshst-off])[data-dshst-timeline-pos="right"]
   nav:has(> div > div > button[data-index]) {
-  left: auto !important;
-  right: 12px !important;
+  left: auto;
+  right: 12px;
 }
 
 /* Native skin on the right: mirror only the shipped ticks' anchor/origin and
  * focus ring; DSH's own sizes, colours, scaleX states and transitions stay. */
 body[data-dshst-ui]:not([data-dshst-off])[data-dshst-timeline-pos="right"]:not([data-dshst-timeline="studio"])
   nav:has(> div > div > button[data-index]) > div > div > button[data-index]::before {
-  left: auto !important;
-  right: 0 !important;
-  transform-origin: right center !important;
+  left: auto;
+  right: 0;
+  transform-origin: right center;
 }
 body[data-dshst-ui]:not([data-dshst-off])[data-dshst-timeline-pos="right"]:not([data-dshst-timeline="studio"])
   nav:has(> div > div > button[data-index]) > div > div > button[data-index]:focus-visible::after {
-  inset: 0 0 0 auto !important;
+  inset: 0 0 0 auto;
 }
 
 /* ---- Marks: hollow/solid dots + a short current-turn capsule ------------- */
 body[data-dshst-ui]:not([data-dshst-off])[data-dshst-timeline="studio"]
   nav:has(> div > div > button[data-index]) > div > div > button[data-index]::before {
-  content: "" !important;
-  position: absolute !important;
-  top: 50% !important;
-  left: var(--dshst-tl-anchor-left, auto) !important;
-  right: var(--dshst-tl-anchor-right, 0) !important;
-  width: 5px !important;
-  height: 5px !important;
-  border: 0 !important;
-  border-radius: 999px !important;
-  box-sizing: border-box !important;
-  background-color: var(--dshst-tl-accent) !important;
-  background-image: none !important;
-  opacity: 0.62 !important;
-  transform: translateY(-50%) scale(1) !important;
-  transform-origin: center !important;
-  box-shadow: none !important;
+  content: "";
+  position: absolute;
+  top: 50%;
+  left: var(--dshst-tl-anchor-left, auto);
+  right: var(--dshst-tl-anchor-right, 0);
+  width: 5px;
+  height: 5px;
+  border: 0;
+  border-radius: 999px;
+  box-sizing: border-box;
+  background-color: var(--dshst-tl-accent);
+  background-image: none;
+  opacity: 0.62;
+  transform: translateY(-50%) scale(1);
+  transform-origin: center;
+  box-shadow: none;
   transition:
     transform 170ms cubic-bezier(0.34, 1.35, 0.64, 1),
     opacity 160ms ease,
     background-color 160ms ease,
-    box-shadow 170ms ease !important;
+    box-shadow 170ms ease;
 }
 
 /* Unloaded history: a hollow theme-color dot. */
 body[data-dshst-ui]:not([data-dshst-off])[data-dshst-timeline="studio"]
   nav:has(> div > div > button[data-index]) > div > div > button[data-index][class*="markUnloaded"]::before {
-  background-color: transparent !important;
-  opacity: 0.92 !important;
-  box-shadow: inset 0 0 0 1.3px color-mix(in srgb, var(--dshst-tl-accent) 55%, transparent) !important;
+  background-color: transparent;
+  opacity: 0.92;
+  box-shadow: inset 0 0 0 1.3px color-mix(in srgb, var(--dshst-tl-accent) 55%, transparent);
 }
 
 /* Hover / native preview state: only the dot itself grows a little and gains
@@ -107,38 +113,38 @@ body[data-dshst-ui]:not([data-dshst-off])[data-dshst-timeline="studio"]
   nav:has(> div > div > button[data-index]) > div > div > button[data-index]:not([aria-current="true"]):hover::before,
 body[data-dshst-ui]:not([data-dshst-off])[data-dshst-timeline="studio"]
   nav:has(> div > div > button[data-index]) > div > div > button[data-index]:not([aria-current="true"])[aria-describedby]::before {
-  transform: translateY(-50%) scale(1.3) !important;
-  background-color: var(--dshst-tl-accent) !important;
-  opacity: 1 !important;
-  box-shadow: 0 0 0 2.5px color-mix(in srgb, var(--dshst-tl-accent) 12%, transparent) !important;
+  transform: translateY(-50%) scale(1.3);
+  background-color: var(--dshst-tl-accent);
+  opacity: 1;
+  box-shadow: 0 0 0 2.5px color-mix(in srgb, var(--dshst-tl-accent) 12%, transparent);
 }
 
 /* Current turn: a deliberately short capsule with a restrained theme glow. */
 body[data-dshst-ui]:not([data-dshst-off])[data-dshst-timeline="studio"]
   nav:has(> div > div > button[data-index]) > div > div > button[data-index][aria-current="true"]::before {
-  width: 12px !important;
-  height: 4px !important;
-  background-color: var(--dshst-tl-accent) !important;
-  opacity: 1 !important;
+  width: 12px;
+  height: 4px;
+  background-color: var(--dshst-tl-accent);
+  opacity: 1;
   box-shadow:
     0 0 0 2.5px color-mix(in srgb, var(--dshst-tl-accent) 10%, transparent),
-    0 0 5px color-mix(in srgb, var(--dshst-tl-accent) 32%, transparent) !important;
+    0 0 5px color-mix(in srgb, var(--dshst-tl-accent) 32%, transparent);
 }
 body[data-ds-dark-theme][data-dshst-ui]:not([data-dshst-off])[data-dshst-timeline="studio"]
   nav:has(> div > div > button[data-index]) > div > div > button[data-index][aria-current="true"]::before {
   box-shadow:
     0 0 0 2.5px color-mix(in srgb, var(--dshst-tl-accent) 10%, transparent),
-    0 0 5px color-mix(in srgb, var(--dshst-tl-accent) 24%, transparent) !important;
+    0 0 5px color-mix(in srgb, var(--dshst-tl-accent) 24%, transparent);
 }
 
 /* Native busy state still pulses the mark; keep that signal, just gentler. */
 body[data-dshst-ui]:not([data-dshst-off])[data-dshst-timeline="studio"]
   nav:has(> div > div > button[data-index]) > div > div > button[data-index][aria-busy="true"]::before {
-  animation: dshst-timeline-busy-dot 2.2s ease-in-out infinite !important;
+  animation: dshst-timeline-busy-dot 2.2s ease-in-out infinite;
 }
 body[data-dshst-ui]:not([data-dshst-off])[data-dshst-timeline="studio"]
   nav:has(> div > div > button[data-index]) > div > div > button[data-index][aria-busy="true"][aria-current="true"]::before {
-  animation: dshst-timeline-busy-active 2.4s ease-in-out infinite !important;
+  animation: dshst-timeline-busy-active 2.4s ease-in-out infinite;
 }
 @keyframes dshst-timeline-busy-dot {
   0%, 100% { opacity: 1; }
@@ -153,89 +159,89 @@ body[data-dshst-ui]:not([data-dshst-off])[data-dshst-timeline="studio"]
  * around our edge-anchored dot / short capsule. */
 body[data-dshst-ui]:not([data-dshst-off])[data-dshst-timeline="studio"]
   nav:has(> div > div > button[data-index]) > div > div > button[data-index]:focus-visible::before {
-  opacity: 1 !important;
-  background-color: var(--dshst-tl-accent) !important;
-  box-shadow: 0 0 0 2.5px color-mix(in srgb, var(--dshst-tl-accent) 15%, transparent) !important;
+  opacity: 1;
+  background-color: var(--dshst-tl-accent);
+  box-shadow: 0 0 0 2.5px color-mix(in srgb, var(--dshst-tl-accent) 15%, transparent);
 }
 body[data-dshst-ui]:not([data-dshst-off])[data-dshst-timeline="studio"]
   nav:has(> div > div > button[data-index]) > div > div > button[data-index]:focus-visible::after {
-  top: 50% !important;
-  bottom: auto !important;
-  left: var(--dshst-tl-ring-left, auto) !important;
-  right: var(--dshst-tl-ring-right, 0) !important;
-  width: 16px !important;
-  height: 16px !important;
-  border-radius: 7px !important;
-  outline: 1px solid var(--dshst-tl-accent) !important;
-  outline-offset: -1px !important;
-  box-sizing: border-box !important;
-  transform: translateY(-50%) !important;
-  pointer-events: none !important;
+  top: 50%;
+  bottom: auto;
+  left: var(--dshst-tl-ring-left, auto);
+  right: var(--dshst-tl-ring-right, 0);
+  width: 16px;
+  height: 16px;
+  border-radius: 7px;
+  outline: 1px solid var(--dshst-tl-accent);
+  outline-offset: -1px;
+  box-sizing: border-box;
+  transform: translateY(-50%);
+  pointer-events: none;
 }
 body[data-dshst-ui]:not([data-dshst-off])[data-dshst-timeline="studio"]
   nav:has(> div > div > button[data-index]) > div > div > button[data-index][aria-current="true"]:focus-visible::after {
-  left: var(--dshst-tl-ring-active-left, auto) !important;
-  right: var(--dshst-tl-ring-active-right, 0) !important;
-  width: 18px !important;
-  height: 18px !important;
+  left: var(--dshst-tl-ring-active-left, auto);
+  right: var(--dshst-tl-ring-active-right, 0);
+  width: 18px;
+  height: 18px;
 }
 
 /* ---- Preview card: same native content/behaviour, mirrored when on the right */
 /* Native skin + Right: only mirror placement/enter direction, keep native card. */
 body[data-dshst-ui]:not([data-dshst-off])[data-dshst-timeline-pos="right"]:not([data-dshst-timeline="studio"])
   nav:has(> div > div > button[data-index]) > div[role="tooltip"] {
-  left: auto !important;
-  right: calc(100% + 10px) !important;
-  animation-name: dshst-timeline-preview-in-right !important;
+  left: auto;
+  right: calc(100% + 10px);
+  animation-name: dshst-timeline-preview-in-right;
 }
 /* Clear Starlight skin. */
 body[data-dshst-ui]:not([data-dshst-off])[data-dshst-timeline="studio"]
   nav:has(> div > div > button[data-index]) > div[role="tooltip"] {
-  border: 1px solid color-mix(in srgb, var(--dsw-alias-border-l1, #e5e7eb) 88%, transparent) !important;
-  border-radius: 14px !important;
-  background-color: var(--dsw-alias-bg-layer-1, #fff) !important;
+  border: 1px solid color-mix(in srgb, var(--dsw-alias-border-l1, #e5e7eb) 88%, transparent);
+  border-radius: 14px;
+  background-color: var(--dsw-alias-bg-layer-1, #fff);
   box-shadow:
     0 14px 30px -20px rgba(24, 34, 76, 0.28),
-    0 4px 10px -8px rgba(24, 34, 76, 0.14) !important;
+    0 4px 10px -8px rgba(24, 34, 76, 0.14);
 }
 body[data-dshst-ui]:not([data-dshst-off])[data-dshst-timeline="studio"][data-dshst-timeline-pos="right"]
   nav:has(> div > div > button[data-index]) > div[role="tooltip"] {
-  left: auto !important;
-  right: calc(100% + 4px) !important;
-  overflow: visible !important;
-  animation-name: dshst-timeline-preview-in-right !important;
+  left: auto;
+  right: calc(100% + 4px);
+  overflow: visible;
+  animation-name: dshst-timeline-preview-in-right;
 }
 body[data-dshst-ui]:not([data-dshst-off])[data-dshst-timeline="studio"]
   nav:has(> div > div > button[data-index]) > div[role="tooltip"]::after {
-  content: "" !important;
-  position: absolute !important;
-  top: 50% !important;
-  width: 10px !important;
-  height: 10px !important;
-  background: var(--dsw-alias-bg-layer-1, #fff) !important;
-  border: 0 solid color-mix(in srgb, var(--dsw-alias-border-l1, #e5e7eb) 88%, transparent) !important;
-  border-radius: 1.5px !important;
-  pointer-events: none !important;
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  background: var(--dsw-alias-bg-layer-1, #fff);
+  border: 0 solid color-mix(in srgb, var(--dsw-alias-border-l1, #e5e7eb) 88%, transparent);
+  border-radius: 1.5px;
+  pointer-events: none;
 }
 body[data-dshst-ui]:not([data-dshst-off])[data-dshst-timeline="studio"][data-dshst-timeline-pos="right"]
   nav:has(> div > div > button[data-index]) > div[role="tooltip"]::after {
-  right: -6px !important;
-  left: auto !important;
-  border-top-width: 1px !important;
-  border-right-width: 1px !important;
-  transform: translateY(-50%) rotate(45deg) !important;
+  right: -6px;
+  left: auto;
+  border-top-width: 1px;
+  border-right-width: 1px;
+  transform: translateY(-50%) rotate(45deg);
 }
 body[data-dshst-ui]:not([data-dshst-off])[data-dshst-timeline="studio"][data-dshst-timeline-pos="left"]
   nav:has(> div > div > button[data-index]) > div[role="tooltip"] {
-  overflow: visible !important;
+  overflow: visible;
 }
 body[data-dshst-ui]:not([data-dshst-off])[data-dshst-timeline="studio"][data-dshst-timeline-pos="left"]
   nav:has(> div > div > button[data-index]) > div[role="tooltip"]::after {
-  left: -6px !important;
-  right: auto !important;
-  border-left-width: 1px !important;
-  border-bottom-width: 1px !important;
-  transform: translateY(-50%) rotate(45deg) !important;
+  left: -6px;
+  right: auto;
+  border-left-width: 1px;
+  border-bottom-width: 1px;
+  transform: translateY(-50%) rotate(45deg);
 }
 
 @keyframes dshst-timeline-preview-in-right {
@@ -248,11 +254,11 @@ body[data-dshst-ui]:not([data-dshst-off])[data-dshst-timeline="studio"][data-dsh
     nav:has(> div > div > button[data-index]) > div > div > button[data-index]::before,
   body[data-dshst-ui]:not([data-dshst-off])[data-dshst-timeline="studio"]
     nav:has(> div > div > button[data-index]) > div[role="tooltip"] {
-    animation: none !important;
-    transition: none !important;
+    animation: none;
+    transition: none;
   }
   body[data-dshst-ui]:not([data-dshst-off])[data-dshst-timeline-pos="right"]:not([data-dshst-timeline="studio"])
     nav:has(> div > div > button[data-index]) > div[role="tooltip"] {
-    animation: none !important;
+    animation: none;
   }
 }

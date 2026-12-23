@@ -407,9 +407,163 @@ try {
   assert.equal(afterRailReset.workspaceIcons.w1, workspaceIconKey, 'rail-only reset keeps workspace custom icons');
   assert.equal(afterRailReset.rainbowFolders, 'icons', 'rail-only reset keeps workspace rainbow level');
 
+  // CSS cascade contract: rules that previously relied on !important must win
+  // through ownership/specificity/source order alone, including reduced motion.
+  const railCssButton = rail.locator('.dshst-railSettings');
+  await railCssButton.hover();
+  await page.waitForTimeout(220);
+  assert.notEqual(await railCssButton.locator('svg').evaluate((node) => getComputedStyle(node).transform), 'none');
+  await page.evaluate(() => {
+    const region = document.createElement('div');
+    region.id = 'cascadeProbe';
+    region.setAttribute('data-dshst-part', 'region-area');
+    region.style.cssText = 'position:fixed;left:260px;top:700px;z-index:2500;display:flex;flex-direction:column;gap:4px;background:#fff;padding:4px;';
+    region.innerHTML = [
+      '<div id="cpFade" data-dshst-part="scroll-fade">fade</div>',
+      '<button id="cpNew" type="button" data-dshst-part="new-session-button" style="width:32px;height:32px;"><svg id="cpNewIcon" width="12" height="12" viewBox="0 0 12 12"></svg></button>',
+      '<div id="cpRunning" class="host_sessionRow" data-row-key="session:probe"><span data-state="ongoing">running</span></div>',
+      '<div id="cpActive" class="host_sessionRow" data-row-key="session:probe-active" aria-selected="true"><span>active</span></div>',
+      '<div id="cpWorkspace" class="host_wsRow" data-row-key="workspace:probe" data-dshst-rainbow-index="3"><span>folder</span><span>chevron</span><span>name</span></div>',
+      '<div id="cpWsIcon" data-dshst-ws-icon="probe"><svg id="cpNativeWsSvg" width="12" height="12"></svg><span id="cpCustomGlyph" class="dshst-wsGlyphNode">x</span></div>',
+    ].join('');
+    document.body.appendChild(region);
+    const center = document.createElement('div');
+    center.id = 'cpCenter';
+    center.setAttribute('data-dshst-part', 'center-col');
+    center.innerHTML = '<p id="cpText">Cascade <span id="cpTerminal" class="xterm">calt</span></p>';
+    document.body.appendChild(center);
+  });
+  const cascadeBase = await page.evaluate(() => {
+    const get = (selector, pseudo) => getComputedStyle(document.querySelector(selector), pseudo);
+    const runningBefore = get('#cpRunning', '::before');
+    const runningAfter = get('#cpRunning', '::after');
+    return {
+      nativePanelList: get('#nativePanelList').display,
+      scrollFade: get('#cpFade').display,
+      workspacePadding: get('#hostWorkspaceList').paddingBottom,
+      nativeWsSvg: get('#cpNativeWsSvg').display,
+      customGlyph: get('#cpCustomGlyph').display,
+      rowClip: get('#cpRunning').backgroundClip,
+      breatheName: runningBefore.animationName,
+      breatheOpacity: runningBefore.opacity,
+      breatheTransform: runningBefore.transform,
+      sheenName: runningAfter.animationName,
+      text: { lineHeight: get('#cpText').lineHeight, letterSpacing: get('#cpText').letterSpacing, weight: get('#cpText').fontWeight, features: get('#cpText').fontFeatureSettings },
+      terminal: get('#cpTerminal').fontFeatureSettings,
+    };
+  });
+  assert.equal(cascadeBase.nativePanelList, 'none');
+  assert.equal(cascadeBase.scrollFade, 'none');
+  assert.equal(cascadeBase.workspacePadding, '0px');
+  assert.equal(cascadeBase.nativeWsSvg, 'none');
+  assert.equal(cascadeBase.customGlyph, 'inline-flex');
+  assert.equal(cascadeBase.rowClip, 'border-box');
+  assert.equal(cascadeBase.breatheName, 'dshst-running-breathe');
+  assert.equal(cascadeBase.sheenName, 'dshst-running-sheen');
+  assert.equal(cascadeBase.terminal, 'normal');
+  const cascadeConfigured = await page.evaluate(() => {
+    const body = document.body;
+    const get = (selector) => getComputedStyle(document.querySelector(selector));
+    const out = {};
+    body.style.setProperty('--dshst-row-height', '37px');
+    body.setAttribute('data-dshst-row-height', '');
+    out.rowHeight = get('#cpRunning').height;
+    body.style.removeProperty('--dshst-row-height');
+    body.removeAttribute('data-dshst-row-height');
+    const oldRainbow = body.getAttribute('data-dshst-rainbow');
+    body.setAttribute('data-dshst-rainbow', 'surfaces');
+    const ws = get('#cpWorkspace');
+    const wsSpans = [...document.querySelectorAll('#cpWorkspace > span')].map((node) => getComputedStyle(node).color);
+    out.rainbow = { background: ws.backgroundColor, folder: wsSpans[0], label: wsSpans[2] };
+    if (oldRainbow === null) body.removeAttribute('data-dshst-rainbow');
+    else body.setAttribute('data-dshst-rainbow', oldRainbow);
+    body.style.setProperty('--dshst-content-lh', '1.75');
+    body.style.setProperty('--dshst-body-letter-spacing', '0.04em');
+    body.style.setProperty('--dshst-body-weight', '600');
+    body.style.setProperty('--dshst-font-features', '"tnum" 1');
+    for (const name of ['data-dshst-body-lh', 'data-dshst-body-track', 'data-dshst-body-weight-on', 'data-dshst-body-feats', 'data-dshst-terminal-ligatures']) body.setAttribute(name, '');
+    const text = get('#cpText');
+    out.typography = { lineHeight: text.lineHeight, letterSpacing: text.letterSpacing, weight: text.fontWeight, features: text.fontFeatureSettings, terminal: get('#cpTerminal').fontFeatureSettings };
+    for (const name of ['--dshst-content-lh', '--dshst-body-letter-spacing', '--dshst-body-weight', '--dshst-font-features']) body.style.removeProperty(name);
+    for (const name of ['data-dshst-body-lh', 'data-dshst-body-track', 'data-dshst-body-weight-on', 'data-dshst-body-feats', 'data-dshst-terminal-ligatures']) body.removeAttribute(name);
+    body.setAttribute('data-dshst-off', '');
+    out.glyphWhenOff = get('#cpCustomGlyph').display;
+    body.removeAttribute('data-dshst-off');
+    return out;
+  });
+  assert.equal(cascadeConfigured.rowHeight, '37px');
+  assert.notEqual(cascadeConfigured.rainbow.background, 'rgba(0, 0, 0, 0)');
+  assert.equal(cascadeConfigured.rainbow.folder, cascadeConfigured.rainbow.label);
+  assert.notEqual(cascadeConfigured.typography.lineHeight, cascadeBase.text.lineHeight);
+  assert.notEqual(cascadeConfigured.typography.letterSpacing, cascadeBase.text.letterSpacing);
+  assert.equal(cascadeConfigured.typography.weight, '600');
+  assert.notEqual(cascadeConfigured.typography.features, cascadeBase.text.features);
+  assert.match(cascadeConfigured.typography.terminal, /calt/);
+  assert.equal(cascadeConfigured.glyphWhenOff, 'none');
+
+  const cpNew = page.locator('#cpNew');
+  const cpRunning = page.locator('#cpRunning');
+  const cpActive = page.locator('#cpActive');
+  await cpNew.hover();
+  await page.waitForTimeout(220);
+  assert.notEqual(await cpNew.evaluate((node) => getComputedStyle(node).transform), 'none');
+  assert.notEqual(await cpNew.locator('svg').evaluate((node) => getComputedStyle(node).transform), 'none');
+  await cpRunning.hover();
+  await page.waitForTimeout(220);
+  assert.notEqual(await cpRunning.evaluate((node) => getComputedStyle(node).translate), 'none');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.waitForTimeout(220);
+  const reducedCss = await page.evaluate(() => {
+    const get = (selector, pseudo) => getComputedStyle(document.querySelector(selector), pseudo);
+    const before = get('#cpRunning', '::before');
+    const after = get('#cpRunning', '::after');
+    return {
+      breathe: { name: before.animationName, opacity: before.opacity, transform: before.transform, willChange: before.willChange },
+      sheen: { name: after.animationName, display: after.display },
+    };
+  });
+  assert.equal(reducedCss.breathe.name, 'none');
+  assert.equal(reducedCss.breathe.opacity, '0.62');
+  assert.equal(reducedCss.breathe.transform, 'none');
+  assert.equal(reducedCss.breathe.willChange, 'auto');
+  assert.equal(reducedCss.sheen.name, 'none');
+  assert.equal(reducedCss.sheen.display, 'none');
+  for (const locator of [railCssButton, cpNew, cpRunning, cpActive]) {
+    await locator.hover();
+    await page.waitForTimeout(220);
+  }
+  await railCssButton.hover();
+  await page.waitForTimeout(220);
+  const reducedRailSvg = await railCssButton.locator('svg').evaluate((node) => {
+    const style = getComputedStyle(node);
+    return { transform: style.transform, transition: style.transitionDuration, animation: style.animationName };
+  });
+  assert.equal(reducedRailSvg.transform, 'none');
+  assert.match(reducedRailSvg.transition, /^0s/);
+  assert.equal(reducedRailSvg.animation, 'none');
+  for (const locator of [cpNew, cpRunning, cpActive]) {
+    await locator.hover();
+    await page.waitForTimeout(220);
+    const state = await locator.evaluate((node) => {
+      const style = getComputedStyle(node);
+      return { transform: style.transform, translate: style.translate, svg: node.querySelector('svg') ? getComputedStyle(node.querySelector('svg')).transform : null };
+    });
+    if (locator === cpNew) {
+      assert.equal(state.transform, 'none');
+      assert.equal(state.svg, 'none');
+    } else {
+      assert.equal(state.translate, 'none');
+    }
+  }
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.evaluate(() => {
+    document.querySelector('#cascadeProbe')?.remove();
+    document.querySelector('#cpCenter')?.remove();
+  });
+
   assert.deepEqual(pageErrors, [], 'browser page errors');
   assert.deepEqual(consoleErrors, [], 'browser console errors');
-  assert.equal(infoLogs.filter((line) => line.includes('mounted 0.5.7')).length, 2, 'plugin booted on first load and reload');
+  assert.equal(infoLogs.filter((line) => line.includes('mounted 0.5.8-alpha.0')).length, 2, 'plugin booted on first load and reload');
   console.log('sidebar browser smoke: passed');
   console.log('  native expanded: ready geometry, real slot entries/native icons, layout.selectPanel delegation, footer toggle');
   console.log('  menus: icon picker replacement, normalised custom rail color, workspace menu pickers + rainbow tagging');
@@ -417,6 +571,7 @@ try {
   console.log('  qoder: floating style, backdrop-filter none, grip keyboard offset, collapsed retract/unfold; native collapse geometry');
   console.log('  master switch: overlays unmount, footer hides, timeline attrs removed, preferences retained and restored');
   console.log('  actions: context-menu visibility toggle and rail-only reset update store and rendered entries');
+  console.log('  css cascade: owned overrides, rainbow/typography/row-height/off states and reduced-motion win without !important');
 } catch (error) {
   failed = true;
   console.error(error);

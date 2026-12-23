@@ -9,6 +9,9 @@
  * decorative layers are static. Targets are host-owned stable attributes:
  * data-message-bubble, global .md-code-block, header[data-window-drag],
  * [data-conversation-tabs] + role=tab, [data-composer-card] + aria-busy.
+ * Host styles are single CSS-module classes with no forced declarations; the scoped
+ * selectors below outrank them normally. Reduced-motion rules come last and
+ * neutralise the small hover/press transforms without forcing declarations.
  * ------------------------------------------------------------------------- */
 /* The outer float rule lives in rail.css; relative context belongs to this
  * visual layer so its non-interactive inner-light overlay can cover the card. */
@@ -77,8 +80,8 @@ body[data-dshst-ui]:not([data-dshst-off]):not(:has([data-sidebar-drawer])) [data
  * and radius; add a barely tinted diagonal wash, a soft top edge and a
  * compact contact shadow. */
 body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="center-col"] [data-message-bubble] {
-  background-color: var(--dsw-specific-bubble) !important;
-  background-image: linear-gradient(140deg, var(--dshst-paper-bubble-glow) 0%, transparent 62%) !important;
+  background-color: var(--dsw-specific-bubble);
+  background-image: linear-gradient(140deg, var(--dshst-paper-bubble-glow) 0%, transparent 62%);
   box-shadow:
     inset 0 1px 0 var(--dshst-paper-bubble-light),
     0 3px 11px -7px var(--dshst-paper-bubble-shadow);
@@ -103,7 +106,7 @@ body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="center-col"] .md-co
  * solid bottom hairline with a static fading rule. Tabs ride stable roles
  * inside [data-conversation-tabs]; only colour/background fades on hover. */
 body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="center-col"] header[data-window-drag] {
-  border-bottom-color: transparent !important;
+  border-bottom-color: transparent;
   background-image: linear-gradient(90deg, transparent 0%, var(--dshst-paper-divider) 9%, var(--dshst-paper-divider) 91%, transparent 100%);
   background-repeat: no-repeat;
   background-position: left bottom;
@@ -169,10 +172,10 @@ body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="center-col"] [data-
   body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="center-col"] [data-conversation-tabs] [role="tab"],
   body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="center-col"] [data-composer-card] button[aria-haspopup="listbox"],
   body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="center-col"] [data-composer-card] button[aria-busy] {
-    transition: none !important;
+    transition: none;
   }
   body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="center-col"] [data-composer-card] button[aria-busy]:not(:disabled):hover,
   body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="center-col"] [data-composer-card] button[aria-busy]:not(:disabled):active {
-    transform: none !important;
+    transform: none;
   }
 }
