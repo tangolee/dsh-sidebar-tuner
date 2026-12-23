@@ -37,6 +37,11 @@ function dshstQoderNudgeOffset(currentOffset, currentTop, key, minTop, maxTop) {
   const next = Math.round(currentOffset + (top - currentTop));
   return next === currentOffset ? currentOffset : next;
 }
+/** Live pointer-move preview: follows raw vertical delta, clamped to the same rail bounds. */
+function dshstQoderDragOffset(startOffset, startTop, startY, clientY, minTop, maxTop) {
+  const top = Math.min(maxTop, Math.max(minTop, startTop + (clientY - startY)));
+  return Math.round(startOffset + (top - startTop));
+}
 
 /** First mark whose vertical midpoint is below the pointer; otherwise the last slot. */
 function dshstRailDropIndex(rects, clientY) {

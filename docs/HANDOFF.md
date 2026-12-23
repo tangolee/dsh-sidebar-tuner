@@ -110,13 +110,13 @@ cd D:\Develop\gitrepository\dsh-sidebar-tuner
 node build.mjs               # 更新 client.js（生产）
 node --check client.js
 node scripts/check.mjs       # 静态门禁
-npm test                     # 43 项单测（store / schema / bridge / i18n / rainbow / rail-geometry）
+npm test                     # 44 项单测（store / schema / bridge / i18n / rainbow / rail-geometry）
 npm run test:e2e             # 两套 Playwright smoke：时间线 + 通用侧栏（真实 client.js/设置/交互，本地 Chrome）
 npm run test:e2e:timeline    # 仅时间线 smoke
 npm run test:e2e:sidebar     # 仅通用侧栏 smoke
 ```
 
-当前结果：构建成功；`check.mjs` 14/14 通过；`npm test` 43/43 通过；`npm run test:e2e` 两套 smoke 均通过。
+当前结果：构建成功；`check.mjs` 14/14 通过；`npm test` 44/44 通过；`npm run test:e2e` 两套 smoke 均通过。
 
 ### 3.3 实机验收（桌面窗口）
 
@@ -250,7 +250,7 @@ someField: {
 
 ### 6.1 代码边界
 
-- **新功能先建新模块**：如 `timeline.js` + `timeline.css`、`rail-geometry.js`（几何/拖拽纯计算与几何 hook）、`rail-drag.js`（条目拖拽状态机 hook）；不要把所有东西塞进 `SidebarRail`（已从约 786 行降到 589 行，仍大）或 1400 行 `rail.css`。
+- **新功能先建新模块**：如 `timeline.js` + `timeline.css`、`rail-geometry.js`（几何/拖拽纯计算与几何 hook）、`rail-drag.js`（条目拖拽状态机）、`rail-grip.js`（Qoder 握把移动状态机）；不要把所有东西塞进 `SidebarRail`（已从约 786 行降到 513 行，仍大）或 1400 行 `rail.css`。
 - 主会话区后续美化使用独立 `conversation` 模块/样式；侧栏设置页把新分组作为独立 React 组件，挂到 `settings.section` 所在页面。
 - 样式与行为分离：优先纯 CSS + body 属性门控；必须接管 DOM 时才写最小、可清理、按 rAF 合并的观察器/监听器。
 - 任何监听器/定时器/观察器都必须成对 cleanup，并在 plugin.js 的 cleanup/effect cleanup 覆盖；异常用带意图的 try/catch 兜住，但不能吞掉测量错误而悄悄坏掉。
@@ -303,10 +303,10 @@ someField: {
 
 | 优先级 | 位置 | 债务 | 处理方向 |
 |---|---|---|---|
-| ✅ 已完成 | `store.js`（还债 `bee7ee0`） | 字段默认/清洗/克隆/重置/自定义检测手工重复 | 已改为 `DSHST_STATE_FIELDS` 声明式字段表 + 生成 helpers；`settings.js` 只保留一行接入；store 单测 14 项，全套 43 项覆盖 |
-| ✅ 已完成 | `scripts/check.mjs`（还债 `27b42fe`） | 75 条超长源码子串断言脆弱、重构易误报 | 已收敛至14条发布/架构不变量（5.8KB）；行为由 43 项单测 + 两套浏览器 smoke 承担。历史 rail 视觉细节暂无逐项像素自动化 |
+| ✅ 已完成 | `store.js`（还债 `bee7ee0`） | 字段默认/清洗/克隆/重置/自定义检测手工重复 | 已改为 `DSHST_STATE_FIELDS` 声明式字段表 + 生成 helpers；`settings.js` 只保留一行接入；store 单测 14 项，全套 44 项覆盖 |
+| ✅ 已完成 | `scripts/check.mjs`（还债 `27b42fe`） | 75 条超长源码子串断言脆弱、重构易误报 | 已收敛至14条发布/架构不变量（5.8KB）；行为由 44 项单测 + 两套浏览器 smoke 承担。历史 rail 视觉细节暂无逐项像素自动化 |
 | ✅ 已完成 | 通用侧栏浏览器行为网（本次还债） | 静态门禁收敛后，老侧栏交互缺少行为覆盖 | 新增 `sidebar-smoke`：真实构建 client.js 在 fixture 中跑原生/Qoder/折叠/菜单/图标取色/自定义色/鼠标拖拽/彩虹/底栏折叠/reload 持久化/总开关。见第 12 节 |
-| 🟡 进行中 | `rail.js` + `rail-geometry.js` + `rail-drag.js` | `rail.js` 1146 行，`SidebarRail` 约 589 行；当前 7 useState/6 useRef/15 useEffect；几何 + 条目拖拽状态机已抽，菜单/picker/portal/Qoder grip 指针状态仍耦合 | 前两刀已完成：几何纯函数/测量 hook + `useDshstRailDrag`（真实鼠标 smoke），两套 smoke 通过。下一步抽 overlays（menu/picker/portal 焦点与点击外关闭）或 Qoder grip 指针状态，每次跑全部 smoke；像素基线仍待补 |
+| 🟡 进行中 | `rail.js` + `rail-geometry.js` + `rail-drag.js` + `rail-grip.js` | `rail.js` 1069 行，`SidebarRail` 约 513 行；当前 6 useState/3 useRef/14 useEffect；几何 + 条目拖拽 + Qoder 握把状态已抽，菜单/picker/portal 与渲染仍耦合 | 前三刀已完成：几何/测量 hook、条目拖拽状态机、Qoder 握把指针/keyboard 移动；两套 smoke 通过。下一步抽 overlays（menu/picker/portal 焦点与点击外关闭），每次跑全部 smoke；像素基线仍待补 |
 | P1 | `rail.css` + `timeline.css` | 全局样式层叠重，rail.css 36 处 !important、274 处 body 前缀；新增样式需懂历史覆盖顺序 | 样式按领域拆源文件；整理变量 token；减少重复前缀；每次拆后跑截图基线；timeline.css 已独立 |
 | P1 | 新功能/appearance | 时间线目前为纯 CSS 选择器方案；若 DSH 升级改 DOM/aria 结构需升级适配 | 在 `check.mjs` 增稳定钩子契约；真机升级后先验证；必要时加 `bridge` 标记（但保持行为不改） |
 | P2 | CSS 混合 | settings 页面样式仍在 rail.css 里；dev 样式也在 | 拆 `settings.css` / `dev.css`，只把需要的样式打进生产 |
@@ -321,7 +321,7 @@ someField: {
 3. ✅ 时间线浏览器 smoke 已落地（真实构建 client.js/设置/Store/CSS；宿主 DOM/服务为 fixture，不等同真实 DSH 页面；真实宿主仍靠 CUA 实机）。
 4. ✅ `scripts/check.mjs` 已收敛至 14 条；后续新约束一律优先进行为测试或浏览器 smoke。
 5. ✅ **通用侧栏浏览器 smoke 已落地**（本次）：原生/Qoder/原生折叠/Qoder 折叠收起/展开、grip 键盘偏移、图标选择/恢复 native、rail/workspace 自定义色、原生 workspace 菜单贡献、真实鼠标拖拽排序、底部折叠、reload 持久化、总开关与偏好保留。仍是 fixture 非真实 DSH 整页；像素基线未固化。
-6. 🟡 `SidebarRail` 前两刀已完成：几何/拖拽纯函数 + `useDshstRailGeometry`；条目拖拽状态机（begin/move/end、4px 阈值、auto-scroll、ghost ref、click suppression）→ `useDshstRailDrag`。**下一刀**抽 overlays（menu/picker/portal 焦点管理）或 Qoder grip 指针状态，行为不变；两套 smoke 每次常绿，不同时改样式。
+6. 🟡 `SidebarRail` 前三刀已完成：几何/拖拽纯函数 + `useDshstRailGeometry`；条目拖拽状态机 `useDshstRailDrag`；Qoder 握把移动状态机 `useDshstRailGripMove`（真实指针拖动预览、提交、超界归零与键盘微调均入 smoke）。**下一刀**抽 overlays（menu/picker/portal 焦点管理与互斥清理），行为不变；两套 smoke 每次常绿，不同时改样式。
 7. CSS 拆 settings/dev；收口 !important；每次动样式跑截图对比，并逐步补像素基线。
 8. 0.5.9 性能基线：启动挂载、idle CPU/内存、流式响应时帧率、hover/drag/scroll latency、多个 running 会话动画、bundle size；先 profile 再改。
 
@@ -510,7 +510,7 @@ smoke 断言（真实浏览器执行，不用 jsdom/字符串模拟行为）：
 
 > 状态：已提交并推送（upstream `origin/feat/0.5.7-alpha.1-timeline` @ `09ba815`）。
 
-### 2026-12-23 · SidebarRail 第二刀：条目拖拽状态机 `useDshstRailDrag`（工作区未提交）
+### 2026-12-23 · SidebarRail 第二刀：条目拖拽状态机 `useDshstRailDrag`
 
 - 新增 `src/rail-drag.js`（134 行）：从 `SidebarRail` 抽出条目拖拽状态/ref/effect/handler：
   - 状态：`previewOrder`、`dragId`。
@@ -525,3 +525,22 @@ smoke 断言（真实浏览器执行，不用 jsdom/字符串模拟行为）：
 - 验证：构建、`check.mjs` 14/14、`npm test` 43/43、两套 Playwright smoke 全通过；无样式/文案/版本变化。
 
 本刀未新增 Node 单测（hook 有 React 渲染状态）；行为由真实浏览器鼠标拖拽 + click suppression smoke 覆盖。后续如抽 auto-scroll 数值计算，应再补纯函数测试。
+
+> 状态：已提交并推送为 `f62d9b5 refactor(0.5.7-alpha.1): 抽离 rail 条目拖拽状态机 hook`（upstream `origin/feat/0.5.7-alpha.1-timeline`）。
+
+### 2026-12-23 · SidebarRail 第三刀：Qoder 握把移动状态机 `useDshstRailGripMove`
+
+- 新增 `src/rail-grip.js`（102 行）：抽出 Qoder 顶部握把的移动预览状态/refs/effect/handler：
+  - 状态：`moveOffset`（指针移动中的 live offset，null=用 saved）。
+  - refs：`moveRef`（pointerId/startY/startTop/min/max/startOffset/node）、`moveOffsetRef`、`displayOffsetRef`。
+  - 行为：pointerdown 左键/有 nav 时 preventDefault+stopPropagation、隐藏 tip、读取 rail rect 与 grip bounds、捕获指针；move 用原公式按像素 delta 预览偏移并夹紧；pointerup 持久化 `qoderOffset` 并清 live；pointercancel 不持久化只清 live；ArrowUp/Down 继续调用几何 nudge helper（8px/边界不写），并隐藏 tip。
+  - 归一化 effect 移入 hook：enabled、Qoder 展开、geom 可用、非拖动时把越界 saved offset 写回 effective；依赖保持原 `[qoderStyle, geom, moveOffset, storedOffset, effectiveOffset, railHeight, footerTop]`。
+  - hook 内调用 `dshstComputeRailPlacement` 并返回 placement；SidebarRail 只负责把 `railLeftPx/railTopPx/railMaxHeightPx` 写进 inline style。
+- `src/rail-geometry.js`：新增纯函数 `dshstQoderDragOffset(startOffset, startTop, startY, clientY, minTop, maxTop)`，保留原 clamp + `Math.round(startOffset + (top - startTop))` 公式。
+- `tests/rail-geometry.test.mjs`：新增第 10 项测试，覆盖像素 delta/rounding、向上夹到 anchor 归零、向下夹到 maxTop 对应 offset；全套单测 **44/44**。
+- `src/rail.js`：删除本地 `moveOffset` state、3 个 move/display refs、`gripBounds`/onGripDown/Move/End/Key 及归一化 effect；接入 `useDshstRailGripMove({ navRef, geom, collapsedBox, nativeCollapsed, qoderStyle, enabled, storedOffset, footerTop, railHeight, hideTip })`。
+  - **1146 → 1069 行**；`SidebarRail` 约 **589 → 513 行**；当前组件 6 useState / 3 useRef / 14 useEffect。
+- `tests/browser/sidebar-smoke.mjs`：补原先明确缺失的 **Qoder grip 真实指针拖动**：mouse down → 向下 24px steps → pointerup 前 rail 已实际下移（预览）→ 持久化 offset 16..32；再从握把向上拖超过当前 offset+8 → clamp 回 anchor 且 persisted offset=0。键盘 8px 微调仍保留。
+- `build.mjs`：PARTS 在 `rail-drag.js` 后加 `rail-grip.js`；重新构建 `client.js`（**419,896 bytes**）/ map。
+
+验证：构建、`check.mjs` 14/14、`npm test` 44/44、两套浏览器 smoke 全通过；无样式/文案/版本变化。Qoder 握把指针拖动这一 smoke 缺口已关闭；pointercancel 恢复路径由代码等价抽离与键盘/指针主路径保护，尚未单独写浏览器 pointercancel 断言。

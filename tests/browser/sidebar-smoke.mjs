@@ -259,6 +259,29 @@ try {
   await waitStored('s.qoderOffset === 0');
   assert.ok(movedOffset >= 8);
 
+  // Real pointer drag on the grip: live preview moves before pointerup; up persists and cancel-safe clamp returns to anchor.
+  const gripBox = await grip.boundingBox();
+  const gripX = gripBox.x + gripBox.width / 2;
+  const gripY = gripBox.y + gripBox.height / 2;
+  await page.mouse.move(gripX, gripY);
+  await page.mouse.down();
+  await page.mouse.move(gripX, gripY + 24, { steps: 6 });
+  await page.waitForTimeout(80);
+  assert.ok((await rail.boundingBox()).y > qoderTop + 8, 'pointer move previews the floating rail offset before pointerup');
+  await page.mouse.up();
+  await waitStored('s.qoderOffset >= 16 && s.qoderOffset <= 32');
+  const pointerOffset = (await stored()).qoderOffset;
+  await page.waitForTimeout(80);
+  assert.ok((await rail.boundingBox()).y > qoderTop + 8);
+  const movedGripBox = await grip.boundingBox();
+  await page.mouse.move(movedGripBox.x + movedGripBox.width / 2, movedGripBox.y + movedGripBox.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(movedGripBox.x + movedGripBox.width / 2, movedGripBox.y + movedGripBox.height / 2 - pointerOffset - 8, { steps: 6 });
+  await page.mouse.up();
+  await waitStored('s.qoderOffset === 0');
+  await page.waitForTimeout(80);
+  assert.ok(Math.abs((await rail.boundingBox()).y - qoderTop) < 1, 'dragging above the anchor clamps the persisted offset back to zero');
+
   await page.locator('#hostSidebarRoot').evaluate((node) => node.classList.add('abc123_collapsed'));
   await page.waitForFunction(() => Boolean(document.querySelector('.dshst-rail.dshst-rail--qoder .dshst-railFold')));
   assert.equal(await page.locator('body').getAttribute('data-dshst-native-collapsed'), null);

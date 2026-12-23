@@ -9,7 +9,7 @@ const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const source = fs.readFileSync(path.join(root, 'src', 'rail-geometry.js'), 'utf8');
 const sandbox = { Math };
 vm.createContext(sandbox);
-vm.runInContext(source + '\nthis.__api = { dshstRailGeometryFromRect, dshstRailCollapsedBoxFromRect, dshstRailFallbackCollapsedGeometry, dshstSameGeometry, dshstQoderTopBounds, dshstQoderEffectiveOffset, dshstQoderNudgeOffset, dshstRailDropIndex, dshstRailMoveId, dshstRailCommitOrder, dshstComputeRailPlacement, useDshstRailGeometry };', sandbox);
+vm.runInContext(source + '\nthis.__api = { dshstRailGeometryFromRect, dshstRailCollapsedBoxFromRect, dshstRailFallbackCollapsedGeometry, dshstSameGeometry, dshstQoderTopBounds, dshstQoderEffectiveOffset, dshstQoderNudgeOffset, dshstQoderDragOffset, dshstRailDropIndex, dshstRailMoveId, dshstRailCommitOrder, dshstComputeRailPlacement, useDshstRailGeometry };', sandbox);
 const api = sandbox.__api;
 
 test('rail geometry: scroll-rect measurements round the same four edges used by placement', () => {
@@ -51,6 +51,14 @@ test('rail geometry: ArrowUp/ArrowDown nudges 8px, clamps at bounds and ignores 
   assert.equal(api.dshstQoderNudgeOffset(0, 100, 'ArrowUp', 100, 300), 0, 'already at the anchor');
   assert.equal(api.dshstQoderNudgeOffset(8, 180, 'Home', 100, 300), 8);
   assert.equal(api.dshstQoderNudgeOffset(20, 160, 'ArrowUp', 100, 300), 12);
+});
+
+test('rail geometry: pointer drag follows pixel deltas and clamps at anchor/upper limit', () => {
+  assert.equal(api.dshstQoderDragOffset(8, 188, 200, 224, 180, 500), 32);
+  assert.equal(api.dshstQoderDragOffset(8, 188, 200, 203, 180, 500), 11);
+  assert.equal(api.dshstQoderDragOffset(10, 190, 200, 100, 180, 400), 0, 'cannot drag above anchor');
+  assert.equal(api.dshstQoderDragOffset(10, 190, 200, 800, 180, 400), 220, 'clamps at upper rail bound');
+  assert.equal(api.dshstQoderDragOffset(0, 180, 200, 208, 180, 400), 8);
 });
 
 test('rail geometry: drop target chooses the first slot whose midpoint is below the pointer', () => {
