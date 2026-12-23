@@ -79,7 +79,9 @@
     "test": "node --test tests/*.test.mjs",
     "test:e2e": "node tests/browser/timeline-smoke.mjs && node tests/browser/sidebar-smoke.mjs",
     "test:e2e:timeline": "node tests/browser/timeline-smoke.mjs",
-    "test:e2e:sidebar": "node tests/browser/sidebar-smoke.mjs"
+    "test:e2e:sidebar": "node tests/browser/sidebar-smoke.mjs",
+    "test:host": "node build.mjs && node tests/host/real-host-smoke.mjs",
+    "test:host:update": "node build.mjs && node tests/host/real-host-smoke.mjs --update"
   },
   "devDependencies": {
     "playwright-core": "1.66.1",

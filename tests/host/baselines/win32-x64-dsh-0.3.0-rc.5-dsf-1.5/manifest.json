@@ -1,0 +1,73 @@
+{
+  "schema": 1,
+  "key": "win32-x64-dsh-0.3.0-rc.5-dsf-1.5",
+  "hostVersion": "0.3.0-rc.5",
+  "hostBuild": "2166715e06e8545311716ac63f070f8ee8edcb19",
+  "pluginVersion": "0.5.8-alpha.0",
+  "platform": "win32",
+  "arch": "x64",
+  "deviceScaleFactor": 1.5,
+  "viewportCSS": [
+    1280,
+    822
+  ],
+  "language": "zh-CN",
+  "privacy": "goldens are plugin-owned rail/settings regions only; native account/footer identity is excluded",
+  "images": [
+    {
+      "name": "01-native-light.png",
+      "sha256RGBA": "31ac10f438f7f049d436fe3c085432b95422cc01fd981bcf75660f3cf0a191ee",
+      "width": 480,
+      "height": 993,
+      "region": {
+        "x": 0,
+        "y": 60,
+        "width": 320,
+        "height": 662
+      }
+    },
+    {
+      "name": "02-settings-light.png",
+      "sha256RGBA": "99eebd9bf59fe2075b0b41b2a0f67f24cb785d19d5e8afff2b990b40dffd3d33",
+      "width": 864,
+      "height": 1062,
+      "region": {
+        "x": 456,
+        "y": 106,
+        "width": 576,
+        "height": 708
+      }
+    },
+    {
+      "name": "03-qoder-light.png",
+      "sha256RGBA": "ec5f3a8a5824efb80c790bde906c43ffa996898c874e0bd53069af488c83922a",
+      "width": 480,
+      "height": 993,
+      "region": {
+        "x": 0,
+        "y": 60,
+        "width": 320,
+        "height": 662
+      }
+    },
+    {
+      "name": "04-qoder-dark.png",
+      "sha256RGBA": "98e4736b2789ea40afcd49f91f1e9920b4b9c3bf0facfba2516df01a16d3b73f",
+      "width": 480,
+      "height": 993,
+      "region": {
+        "x": 0,
+        "y": 60,
+        "width": 320,
+        "height": 662
+      }
+    }
+  ],
+  "env": {
+    "colorSchemes": [
+      "light",
+      "dark"
+    ],
+    "reducedMotionChecked": true
+  }
+}

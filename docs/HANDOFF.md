@@ -1,6 +1,6 @@
 # sidebar-tuner 开发规范与交接文档
 
-> 适用版本：`0.5.8-alpha.0` 开发版（CSS 层叠还债；0.5.7 正式版已发布，线上仍为 0.5.7）
+> 适用版本：`0.5.8-alpha.0` 开发版（CSS 层叠还债 + 真实宿主自动验收/插件区域像素回归；0.5.7 正式版已发布，线上仍为 0.5.7）
 > 基线仓库：`D:\Develop\gitrepository\dsh-sidebar-tuner`
 > 远端：`https://github.com/tangolee/dsh-sidebar-tuner.git`
 > 最后核验：2026-12-23，本机实机通过
@@ -16,7 +16,7 @@
 | `0.5.7-alpha.0` | 运行中会话双层羽毛扫光 | 已提交 `15c62dd`，已推送分支 `feat/0.5.7-alpha.0-sheen` |
 | `0.5.7-alpha.1` | 主会话右侧「清透星轨」轮次时间线 + 原生/位置开关 | **当前工作区实现完成，待提交/推送** |
 | `0.5.7` | 汇总扫光/清透星轨/轻纸浮光与结构还债，正式发布 | **已发布 npm latest / GitHub Release v0.5.7，见 §15** |
-| `0.5.8-alpha.0` | CSS 层叠整理：全样式域清零强制声明，补减弱动态/宿主覆盖 computed 回归 | **本地功能分支完成，见 §16；未发布** |
+| `0.5.8-alpha.0` | CSS 层叠整理 + 真实 Electron 宿主 smoke：专用 profile 复用、真实设置/主题/减弱动态、四张插件区域像素基线 | **本地功能分支完成，见 §16、§17；未发布** |
 | `0.5.7` 后续 alpha | 只做细节打磨与还债，不再堆新功能 | 规划 |
 | `0.5.8` | 主会话区整体美化 | 规划；新功能放独立 conversation 模块 |
 | `0.5.9` | 性能优化（先量化再改） | 规划 |
@@ -321,6 +321,7 @@ someField: {
 | ✅ 已完成 | 通用侧栏浏览器行为网（本次还债） | 静态门禁收敛后，老侧栏交互缺少行为覆盖 | 新增 `sidebar-smoke`：真实构建 client.js 在 fixture 中跑原生/Qoder/折叠/菜单/图标取色/自定义色/鼠标拖拽/彩虹/底栏折叠/reload 持久化/总开关。见第 12 节 |
 | ✅ 动作接线已完成（§14） | `rail.js` + 8 个 rail-* 模块 | `rail.js` 495 行，`SidebarRail` 77 行；组件仅保留展示值派生与 `RailSurfaceView` props 组装，动作/提示事件已进 `rail-actions.js`；状态/effect 仍在各职责 hook | 八刀完成（geometry/drag/grip/overlays state/overlays view/surface view/rail-host/actions）+ CSS 领域拆分；两套 smoke 通过，新补显隐切换与 rail-only 重置断言。下一优先：真实宿主/像素基线或性能量化（0.5.9），不再为拆而拆 |
 | ✅ 强制声明已清零（§16） | `rail.css` / `timeline.css` / `conversation.css` / `dev.css` | 历史层叠依赖 136 处强制声明确保覆盖；`body[data-dshst-ui]` 前缀仍多，但承担插件所有权/隔离与特异性，不能机械删除 | 全部样式域强制声明降为 0；宿主覆盖由属性作用域，减弱动态由匹配同等特异性+后序来源承担；第18条静态不变量 + sidebar smoke computed 断言保护。剩余：重复门控/token 属有意隔离，后续仅在有像素基线时做可读性整理，不靠删前缀冒险 |
+| ✅ 真实宿主网已建立（§17） | `tests/host/real-host-smoke.mjs` + `png.mjs` + `tests/host/baselines/` | 过去只有 fixture 浏览器 smoke，真实 Electron 整壳、设置宿主、深色/减弱动态只能靠人工 CUA；普通截图无基线且每次全新 profile 要重新登录 | `npm run test:host` 复用专用已引导 profile，只替换当前打包插件并清插件偏好；驱动真实 Electron 渲染器，断言挂载/设置/主题/减弱动态并逐像素核对4张插件区域 golden；`--update` 显式重录。剩余：真实多轮会话星轨/长历史/流式/拖拽/真实计费卡片等数据场景仍需后续专用 fixture（不能把新网当全量会话验收） |
 | P1 | 新功能/appearance | 时间线目前为纯 CSS 选择器方案；若 DSH 升级改 DOM/aria 结构需升级适配 | 在 `check.mjs` 增稳定钩子契约；真机升级后先验证；必要时加 `bridge` 标记（但保持行为不改） |
 | ✅ 已完成 | CSS 混合（本次还债） | settings 页面样式仍在 rail.css 里；dev 按钮样式也混在生产 CSS | 已拆 `settings.css`（223 行/7,785 bytes，生产加载）与 `dev.css`（42 行/1,937 bytes，仅 DEV 加载）；rail.css 1484→1240 行，原规则/选择器/文案/样式未改；静态门禁改 15 条 |
 | P2 | `rail.js` | 两组 workspace picker/color 队列几乎复制；IconPicker footer 两个按钮都走 native；ColorPicker 键盘导航弱 | 合并 pending bus；精简 footer；补 listbox 键盘 |
@@ -735,3 +736,16 @@ smoke 断言（真实浏览器执行，不用 jsdom/字符串模拟行为）：
 - **新增保护**：`scripts/check.mjs` 第 18 条不变量要求全部样式域（含 DEV）无强制声明；`tests/browser/sidebar-smoke.mjs` 在现有真实右键/恢复默认流程后加 CSS cascade probe，断言正常态的宿主覆盖 computed 值、运行态动画名、彩虹 surfaces 实际着色与行高/正文/终端字体特性，再切 `prefers-reduced-motion: reduce` 验证侧栏图标 hover、新会话按钮、活动/普通行、运行态呼吸与扫光全部静止或隐藏。
 - **回归结果**：临时保留 `0.5.7` 版本号完成每批 CSS 时，timeline 3张、sidebar 6张均与基线逐像素一致；版本号正式升 alpha 后设置页显示的版本字串自然改变，预览入场与微动画取样帧有少量非布局差异。最终 `node build.mjs` 生产 `client.js` 436609 bytes；`node --check client.js`、`check.mjs` **18/18**、`npm test` **44/44**、两套 Playwright smoke 全过；`git diff --check` 干净。
 - **边界/保留**：`body[data-dshst-ui]` 等重复门控仍多。它们同时承担无属性即恢复原生、插件自有节点命名空间和覆盖优先级，不等于无效层叠；本轮不为了字节数做全量嵌套改写或强降特异性。源文件略增（注释/更精确 reduced 选择器），生产 CSS 强制声明减少约1.5KB但净字节略增；收益是可预测性、无障碍的显式回归与后续改样式不再叠加 `!important`。真实 DSH 人工像素基线仍属后续。
+
+## 17. 2026-12-23 晚 · 0.5.8-alpha.0：真实宿主自动验收与插件区域像素回归
+
+- **用户要求**：把“真实宿主验收与像素回归还没形成自动网”做起来；开发中用户指出每次启动全新 DSH 重新登录太费劲，因此方案改为**一套 E 盘固定保留的专用测试 profile**，不再每轮建全新 home 丢弃登录态。
+- **入口**：`npm run test:host` = `node build.mjs && node tests/host/real-host-smoke.mjs`；`npm run test:host:update` 显式重录当前宿主环境 golden。二者不并入普通 `npm test`/`test:e2e`，因为需要本机安装的真实桌面宿主。普通单测新增 `tests/png.test.mjs` 3项，最终47/47。
+- **专用宿主**：默认 `E:/AI/cache/dsh-sidebar-tuner-host-profile`（`DSH_HOST_PROFILE_DIR` 可覆盖），内含 `harness-home`（DSH_HOME）、`electron-userdata`（登录态/Chromium会话）、`pnpm-store`、稳定 staging `plugin-under-test.tgz`、`smoke-first-run-complete.json`。本轮已创建并引导完成；之后的回归只重启这一套，保留登录/user-data，只清 `localStorage['dsh-sidebar-tuner:state']`。绝不读写用户的 desktop profile。每轮真正启动通常仅一次（首轮引导成功后再启动测量一次）；临时 pack/日志/失败工件在 `E:\AI\cache\temp\dshst-realhost-*`，成功即删、失败保留。
+- **真实启动**：用已安装的 `D:\Develop\DSH\DeepSeek Harness.exe`，传自有 `--user-data-dir` 与 loopback `--remote-debugging-port`；必须删除继承的 `ELECTRON_RUN_AS_NODE`，否则 Electron 会被当 Node 报 bad option。Playwright `connectOverCDP` 连接到真实 `dsh-app://app` renderer；实际是 Electron + desktop-host + webserver + profile 插件，不是静态 HTML fixture。
+- **防测旧包**：旧尝试 pnpm `add tgz --force` 在同版本号重建时仍可能复用旧内容；最终每轮先 `pnpm remove dsh-sidebar-tuner` 再 `add` 新的 staging tgz，并断言安装后的 `client.js` SHA-256 等于仓库当前构建。一次红色故障注入也因此先被安装哈希断言发现，修复重装后才进入像素比较。
+- **真实断言**：`electron-userdata` 复用后视口稳定1280×822 CSS @1.5x；真实 rail `data-dshst-ready=1`、40px宽、位于视口内、body带skin/timeline位置、slot条目与齿轮来自插件；实际点击齿轮进入 DSH 原生设置壳内的 sidebar-tuner 页（标题/0.5.8-alpha.0副标题）；实际点「悬浮风格」radio 后持久化 `railStyle=qoder`，`backdrop-filter:none`且有elevation shadow；`page.emulateMedia({colorScheme:'dark'})` 会驱动真实宿主 `data-ds-dark-theme` 和rail token变化；真实鼠标悬停齿轮SVG有transform，模拟 reduced-motion 后 transform/时长/animation均清零。插件相关 pageerror/console error 断言为空；观测到2条非插件host console error仅提示计数不用于失败。
+- **截图**：原生设置打开时 Playwright screenshot wrapper 等字体/动画会卡住；改用真实页面的 CDP `Page.captureScreenshot`（`fromSurface:true`）直接取合成帧，截图前鼠标移到中性点。像素自研工具 `tests/host/png.mjs` 无新增依赖：zlib解码Chromium RGBA PNG、逐像素RGBA差分、红色热图diff+重编码。
+- **四张 golden** 在 `tests/host/baselines/win32-x64-dsh-0.3.0-rc.5-dsf-1.5/`：`01-native-light.png` 480×993、`02-settings-light.png` 864×1062（真实原生设置壳内的 sidebar-tuner 页面区域）、`03-qoder-light.png` 480×993、`04-qoder-dark.png` 480×993；加 `manifest.json`（hostVersion/build、插件版本、DSF、视口、每图region/RGBA SHA-256）。仅保存插件 rail/设置页面区域，裁掉原生账号/底部身份条，避免个人账号、模型选项等登录相关画面进入公开基线；四PNG合计约170KB。基线按 platform/arch/DSH版本/DSF 分键，其它宿主需在本机显式 `test:host:update` 重录并复核，不跨机混用。
+- **证据**：最终正常 `npm run test:host` 多次连续通过，4张逐像素 identical；故障注入把 `--dshst-accent` 暂时改为红色，网以 exit1 报四张差异 2866 / 3069 / 1666 / 1666 px 并于保留临时目录输出 `*-actual.png`/`*-diff.png`（红色标出活动图标）。恢复源码重建后再次全绿，现专用profile装回正常产物、偏好已清除；自建探测目录和故障工件已清理，仅保留固定profile/基线。
+- **边界**：真机自动网覆盖初始新会话壳、真实设置宿主、真实本地持久化、light/dark token、悬停/减弱动态；未覆盖也不冒充：真实多轮会话的“清透星轨”TurnNavigator预览/滚动/焦点、长历史/流式输出、真实拖拽手感、真实计费卡片高度、屏幕阅读器。时间线/主会话/拖拽等继续由 `tests/browser/*` fixture smoke 做行为回归；真实登录账号内容不做截图基线，后续若要覆盖上述真实数据场景应另建专用会话fixture并保持同样的隐私裁剪。

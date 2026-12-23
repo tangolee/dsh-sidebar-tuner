@@ -9,7 +9,18 @@
 - **轻纸浮光**：用户气泡、代码纸片、顶栏分隔、输入焦点环及 reduced-motion 规则都不再带强制声明；既有高特异性门控和后序的减弱动态规则足以稳定覆盖，颜色、间距、交互动效不变。
 - **侧栏**：面板列表/折叠隐藏、行高、彩虹图标/文字/底色、内边距、字形替换、正文排版、终端连字与主开关隐藏等 20 处宿主覆盖改由明确的属性作用域取胜；其余 14 处减弱动态规则改为匹配被中和动画的同等特异性（含 `:hover` 及 `::before` / `::after` 状态），依靠更晚的来源顺序生效，不保留强制声明。
 - **回归网**：`scripts/check.mjs` 新增第 18 条架构不变量：所有样式域（含 DEV）的声明不得出现强制标记。通用侧栏 smoke 新增真实 computed-style 断言：原生面板列表与滚动渐隐隐藏、工作区底部内边距清零、自定义字形显示/原生 SVG 隐藏、行背景裁切、运行态呼吸与扫光的正常动画名、行高设置、彩虹 surfaces 图标/名称着色与底色、正文行高/字距/字重/OpenType、终端连字、关闭总开关隐藏自定义字形；并在 `prefers-reduced-motion: reduce` 下确认侧栏 SVG 停止缩放旋转、新会话按钮及行悬停不再位移、运行态呼吸静止且扫光隐藏。
-- **验证**：在版本仍为 `0.5.7` 的每一批重构后，9 张 smoke 截图（时间线 3 + 侧栏 6）均与 0.5.7 基线逐像素一致；正式升到 `0.5.8-alpha.0` 后设置页可见的版本字串随之更新，其余差异仅为已有预览/微动画的取样帧。`node scripts/check.mjs` **18/18**、`npm test` **44/44**、`npm run test:e2e` 两套 smoke 全部通过。生产 `client.js` 436609 bytes（强制声明减少约 1.5 KB，但补充的层叠说明与更精确的减弱动态选择器带来约 0.2 KB 净增）；源码可读性、可预测性和回归覆盖优先于这点体积差。
+- **验证**：在版本仍为 `0.5.7` 的每一批重构后，9 张 smoke 截图（时间线 3 + 侧栏 6）均与 0.5.7 基线逐像素一致；正式升到 `0.5.8-alpha.0` 后设置页可见的版本字串随之更新，其余差异仅为已有预览/微动画的取样帧。`node scripts/check.mjs` **18/18**、`npm test` **44/44**（随后加入真实宿主 PNG 自测后为47/47）、`npm run test:e2e` 两套 smoke 全部通过。生产 `client.js` 436609 bytes（强制声明减少约 1.5 KB，但补充的层叠说明与更精确的减弱动态选择器带来约 0.2 KB 净增）；源码可读性、可预测性和回归覆盖优先于这点体积差。
+
+### 真实宿主自动验收与插件区域像素回归
+
+- **新增 `npm run test:host`**：`tests/host/real-host-smoke.mjs` 启动已安装的真实 `DeepSeek Harness.exe`（Electron + desktop-host + 真实热壳），通过 loopback DevTools 调试端口驱动实际渲染器，不再只测浏览器 fixture。`npm run test:host:update` 仅用于有意识地重录该宿主环境的基线。
+- **专用宿主 profile 跨轮保留**：在 E 盘缓存建立独立于用户 desktop profile 的测试目录（可用 `DSH_HOST_PROFILE_DIR` 覆盖）。首次只做一次初始化/引导；以后每轮只替换其中的插件包并清掉 `dsh-sidebar-tuner:state`、重载渲染器，登录态、Electron user-data 与宿主数据保留，不需要每次重新登录。每轮通常只启动一次该专用实例。
+- **不测到旧构建**：每轮 `npm pack` 当前 `client.js`，在专用 profile 中先移除旧插件再安装新 tgz，并比对安装后的 `client.js` SHA-256 与仓库产物。这样同版本号下改源码重建也能被实际加载。
+- **真实集成断言**：Electron 页面 `dsh-app://app`、1280×822 CSS @1.5x；实际 rail ready、40px 宽、在视口内、真实 slot 条目替换、settings gear；点击齿轮打开 DSH 原生设置宿主里的 sidebar-tuner 页并核对版本字串；真实点击「悬浮风格」后 localStorage 持久为 `qoder`、rail elevation shadow 生效且 `backdrop-filter: none`；通过真实宿主 token 层切到 `data-ds-dark-theme` 再切回；真实鼠标悬停时齿轮 SVG 有 transform，`prefers-reduced-motion: reduce` 后 transform/transition/animation 清零。
+- **四张像素基线**（`tests/host/baselines/win32-x64-dsh-0.3.0-rc.5-dsf-1.5/`）：原生 light（480×993）、原生设置页 light（864×1062）、悬浮 light（480×993）、悬浮 dark（480×993）+ `manifest.json`（宿主版本/构建号、插件版本、DSF、视口、区域、RGBA SHA-256）。只保存插件自有 rail/设置页面区域，刻意裁掉原生账号/底部身份区，避免把个人账号或登录相关原生界面写进公开基线；四张合计约170 KB。
+- **无新增运行依赖**：`tests/host/png.mjs` 用 `node:zlib` 实现 Chromium RGBA PNG 解码、差分渲染与编码；`tests/png.test.mjs` 3 项自测覆盖往返、单像素差异、维度不等、diff 热图和阈值。`npm test` 最终 **47/47**。
+- **可重复 + 会失败**：连续多轮真实宿主验证 4/4 像素 identical；曾临时把 rail accent 改红作为故障注入，宿主网以非零退出并报告四张分别差 2866 / 3069 / 1666 / 1666 像素，同时在保留的临时目录写 `*-actual.png` / `*-diff.png`（diff 用红色标出活动图标区域）。源码恢复重建后再次 4/4 全绿，说明不仅会打印通过，也能抓出真实回归。测试期曾发现并修正：新实例每次丢 profile 麻烦、同版本 pnpm `--force` 仍可能复用旧 tgz、原生设置打开时 Playwright 截图等待字体/动画卡住（改为 CDP `Page.captureScreenshot` 直接取真实合成帧）。
+- **仍未覆盖的真实宿主内容**：真实宿主自动网目前覆盖初始新会话壳、真实设置宿主、主题切换、减弱动态；真实多轮会话的 TurnNavigator 星轨/预览/滚动、长历史、流式生成、拖拽手感、计费卡片高度与屏幕阅读器仍需真实数据场景，现有 fixture smoke 继续承担这部分行为回归，不能把本网当成全量真实会话验收。
 
 ## 0.5.7 — 2026-12-23
 
