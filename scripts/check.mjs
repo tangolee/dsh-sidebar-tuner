@@ -11,6 +11,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const pkg = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8'));
 const client = fs.readFileSync(path.join(root, 'client.js'), 'utf8');
 const css = fs.readFileSync(path.join(root, 'src', 'styles', 'rail.css'), 'utf8');
+const timelineCss = fs.readFileSync(path.join(root, 'src', 'styles', 'timeline.css'), 'utf8');
 let failed = 0;
 const check = (name, ok, detail) => {
   console.log((ok ? '  ✓ ' : '  ✗ ') + name + (detail !== undefined ? '  ' + detail : ''));
@@ -18,7 +19,7 @@ const check = (name, ok, detail) => {
 };
 
 console.log('== 0.5.x 客户端插件检查 ==');
-check('版本号为 0.5.7-alpha.0（双层羽毛扫光试验版）', /^0\.5\.7-alpha\.0$/.test(pkg.version), pkg.version);
+check('版本号为 0.5.7-alpha.1（右侧精修对话时间线；复用原生行为）', /^0\.5\.7-alpha\.1$/.test(pkg.version), pkg.version);
 check('package.json 声明 client 入口', pkg.dsh && pkg.dsh.client && pkg.dsh.client.platform === 'web');
 check('exports 暴露 ./client', pkg.exports && pkg.exports['./client'] === './client.js');
 check('exports 暴露 .', pkg.exports && pkg.exports['.'] === './index.js');
@@ -168,6 +169,73 @@ check('0.5.7-alpha.0 运行中会话槽精致双层羽毛扫光：3.2s 呼吸与
   const bridgeOk = ["dropBefore: 'drop-before'", "dropAfter: 'drop-after'"].every((s) => client.includes(s));
   const key = '[data-row-key^="session:"]:has([data-state="ongoing"]):not([data-dshst-part~="drop-before"]):not([data-dshst-part~="drop-after"])';
   return bridgeOk && css.includes(key + ' {') && css.includes(key + '::before {') && css.includes(key + '::after {') && css.includes('--dshst-running-tint: var(--dshst-rainbow, var(--dshst-accent));') && css.includes('animation: dshst-running-breathe 3.2s ease-in-out infinite;') && css.includes('animation: dshst-running-sheen 5.6s cubic-bezier(0.3, 0.05, 0.22, 1) infinite;') && css.includes('@keyframes dshst-running-breathe {') && css.includes('@keyframes dshst-running-sheen {') && css.includes('linear-gradient(112deg, transparent 46%, rgba(255, 255, 255, 0.16) 48.2%, rgba(255, 255, 255, 0.92) 50%, rgba(255, 255, 255, 0.2) 52.2%, transparent 54.5%)') && css.includes('linear-gradient(112deg, transparent 35%, color-mix(in srgb, var(--dshst-running-tint) 14%, transparent) 42%, color-mix(in srgb, var(--dshst-running-tint) 34%, white) 49%, color-mix(in srgb, var(--dshst-running-tint) 15%, transparent) 57%, transparent 68%)') && css.includes('background-size: 240% 100%;') && css.includes('background-position: 100% 0, 100% 0;') && css.includes('-webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 11%, #000 89%, transparent 100%);') && css.includes('mask-image: linear-gradient(90deg, transparent 0%, #000 11%, #000 89%, transparent 100%);') && css.includes('0%, 54% { background-position: 100% 0, 100% 0; opacity: 0; }') && css.includes('58% { opacity: 0.64; }') && css.includes('80% { background-position: 10% 0, 10% 0; opacity: 0.64; }') && css.includes('87%, 100% { background-position: 10% 0, 10% 0; opacity: 0; }') && css.includes('isolation: isolate;') && css.includes('animation: none !important;') && css.includes('opacity: 0.62 !important;') && css.includes('display: none !important;');
+})());
+
+check('0.5.7-alpha.1 右侧/左侧 · 清透星轨（实验性，默认 native/right）：独立 timeline 模块纯外观覆盖原生 TurnNavigator；位置与样式解耦（Native+Right 镜像原生刻度/预览）；不接管事件/滚动/计时', (() => {
+  const timelineJs = fs.readFileSync(path.join(root, 'src', 'timeline.js'), 'utf8');
+  const buildSrc = fs.readFileSync(path.join(root, 'build.mjs'), 'utf8');
+  const storeSrc = fs.readFileSync(path.join(root, 'src', 'store.js'), 'utf8');
+  const storeHasTimelineDefaults = storeSrc.includes('DSHST_STATE_VERSION = 2')
+    && storeSrc.includes("DSHST_TIMELINE_STYLES = Object.freeze(['native', 'studio'])")
+    && storeSrc.includes("DSHST_TIMELINE_POSITIONS = Object.freeze(['right', 'left'])")
+    && storeSrc.includes("timelineStyle: 'native', timelinePosition: 'right'");
+  const timelinePure = !/querySelector|MutationObserver|ResizeObserver|addEventListener|setInterval|setTimeout|requestAnimationFrame|scrollIntoView|data-index/.test(timelineJs)
+    && !/[\u3400-\u9fff]/.test(timelineJs);
+  const timelinePositionDecoupled = /if \(enabled\) \{\s+if \(style === 'studio'\) b\.setAttribute\('data-dshst-timeline', 'studio'\);\s+else b\.removeAttribute\('data-dshst-timeline'\);\s+b\.setAttribute\('data-dshst-timeline-pos', position\);/.test(timelineJs);
+  const moduleOrder = client.indexOf('function useDshstTimelineAppearance') > 0
+    && client.indexOf('function DshstTimelineSettingsSection') > client.indexOf('function useDshstTimelineAppearance')
+    && client.indexOf('function SidebarTunerSettingsPage') > client.indexOf('function DshstTimelineSettingsSection');
+  return timelinePure && timelinePositionDecoupled && moduleOrder
+    && buildSrc.includes("'rail.js', 'timeline.js', 'settings.js'")
+    && buildSrc.includes("['rail.css', 'timeline.css']")
+    && client.includes('--dshst-tl-accent: var(--dshst-accent')
+    && client.includes('function useDshstTimelineAppearance(store)')
+    && client.includes("b.setAttribute('data-dshst-timeline', 'studio');")
+    && client.includes("b.setAttribute('data-dshst-timeline-pos', position);")
+    && client.includes("b.removeAttribute('data-dshst-timeline');")
+    && client.includes("b.removeAttribute('data-dshst-timeline-pos');")
+    && client.includes('useDshstTimelineAppearance(store);')
+    && client.includes("h(DshstTimelineSettingsSection, { key: 'timeline', state, S })")
+    && client.includes("s.timelineStyle = 'native';")
+    && client.includes('"timeline.style.studio": "清透星轨（实验性）"')
+    && client.includes("'data-dshst-timeline', 'data-dshst-timeline-pos'")
+    && !client.includes('function dshstInstallTimelineNav')
+    && storeHasTimelineDefaults
+    && timelineCss.includes('div:has(> nav > div > div > button[data-index])')
+    && timelineCss.includes('nav:has(> div > div > button[data-index])')
+    && timelineCss.includes('left: auto !important;')
+    && timelineCss.includes('right: 12px !important;')
+    && timelineCss.includes('margin-left: auto !important;')
+    && timelineCss.includes('align-self: flex-end !important;')
+    && timelineCss.includes('[data-dshst-timeline-pos="right"]\n  div:has(> nav > div > div > button[data-index])')
+    && !timelineCss.includes('[data-dshst-timeline="studio"][data-dshst-timeline-pos="right"]\n  div:has(')
+    && timelineCss.includes(':not([data-dshst-timeline="studio"])')
+    && timelineCss.includes('transform-origin: right center !important;')
+    && timelineCss.includes('inset: 0 0 0 auto !important;')
+    && timelineCss.includes('right: calc(100% + 10px) !important;')
+    && timelineCss.includes('--dshst-tl-anchor-right: 8px;')
+    && timelineCss.includes('--dshst-tl-anchor-left: 8px;')
+    && timelineCss.includes('width: 5px !important;')
+    && timelineCss.includes('height: 5px !important;')
+    && timelineCss.includes('button[data-index][class*="markUnloaded"]::before')
+    && timelineCss.includes('background-color: transparent !important;')
+    && timelineCss.includes('inset 0 0 0 1.3px color-mix')
+    && timelineCss.includes('button[data-index]:not([aria-current="true"]):hover::before')
+    && timelineCss.includes('transform: translateY(-50%) scale(1.3) !important;')
+    && timelineCss.includes("transform 170ms cubic-bezier(0.34, 1.35, 0.64, 1)")
+    && !timelineCss.includes('width 160ms')
+    && !timelineCss.includes('height 160ms')
+    && timelineCss.includes('button[data-index][aria-current="true"]::before')
+    && timelineCss.includes('width: 12px !important;')
+    && timelineCss.includes('height: 4px !important;')
+    && timelineCss.includes('0 0 5px color-mix(in srgb, var(--dshst-tl-accent) 32%, transparent) !important;')
+    && timelineCss.includes('right: calc(100% + 4px) !important;')
+    && timelineCss.includes('animation-name: dshst-timeline-preview-in-right !important;')
+    && timelineCss.includes('@media (prefers-reduced-motion: reduce)')
+    && !timelineCss.includes('backdrop-filter')
+    && !timelineCss.includes('linear-gradient')
+    && !timelineCss.includes('nav:has(> div > div > button[data-index]):hover')
+    && timelineCss.includes('button[data-index]:focus-visible::after {');
 })());
 
 if (failed > 0) {

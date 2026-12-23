@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 /**
- * sidebar-tuner 0.5.0 build.
+ * sidebar-tuner 0.5.7 build.
  *
- * Concatenates src/bridge.js + src/icons.js + src/rail.js + src/plugin.js into
- * one self-contained client.js registered with DSH's module loader, with the
- * stylesheet inlined as a string. Writes atomically (tmp + rename) and emits a
+ * Concatenates the ordered src/*.js parts into one self-contained client.js
+ * registered with DSH's module loader, with the stylesheets (rail.css +
+ * timeline.css) inlined as a string. Writes atomically (tmp + rename) and emits a
  * line-level source map so a failed build never replaces the last good bundle.
  *
  *   node build.mjs            one-shot build
@@ -17,9 +17,9 @@ import { fileURLToPath } from 'node:url';
 const root = path.dirname(fileURLToPath(import.meta.url));
 const OUT = path.join(root, 'client.js');
 const DEV = process.argv.includes('--dev') || process.argv.includes('--watch');
-const PARTS = ['bridge.js', 'i18n.js', 'icons.js', 'store.js', 'rail.js', 'settings.js', 'plugin.js', ...(DEV ? ['dev.js'] : [])]
+const PARTS = ['bridge.js', 'i18n.js', 'icons.js', 'store.js', 'rail.js', 'timeline.js', 'settings.js', 'plugin.js', ...(DEV ? ['dev.js'] : [])]
   .map((f) => path.join(root, 'src', f));
-const CSS_FILE = path.join(root, 'src', 'styles', 'rail.css');
+const CSS_FILES = ['rail.css', 'timeline.css'].map((f) => path.join(root, 'src', 'styles', f));
 const REV_FILE = path.join(root, '.dev-rev');
 const VERSION = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version;
 
@@ -38,7 +38,7 @@ function vlq(value) {
 
 function build() {
   const started = Date.now();
-  const css = fs.readFileSync(CSS_FILE, 'utf8');
+  const css = CSS_FILES.map((file) => fs.readFileSync(file, 'utf8')).join('\n');
   const outLines = [];
   const sources = [];
   const lines = []; // per output line: { src, line } or null

@@ -50,6 +50,32 @@ test('settings catalog: placeholders in every translation match the English temp
   }
 });
 
+test('conversation timeline settings: both switches and descriptions exist in all eight locales', () => {
+  const keys = [
+    'group.timeline',
+    'timeline.style.label', 'timeline.style.desc', 'timeline.style.studio', 'timeline.style.native',
+    'timeline.position.label', 'timeline.position.desc', 'timeline.position.right', 'timeline.position.left',
+    'aria.timelineStyle', 'aria.timelinePosition',
+  ];
+  for (const locale of LOCALES) {
+    for (const key of keys) assert.ok(typeof settings[locale][key] === 'string' && settings[locale][key].trim() !== '', `${locale} ${key}`);
+    assert.notEqual(settings[locale]['timeline.style.studio'], settings[locale]['timeline.style.native']);
+    assert.notEqual(settings[locale]['timeline.position.right'], settings[locale]['timeline.position.left']);
+  }
+  assert.equal(settings.zh['timeline.style.studio'], '清透星轨（实验性）');
+  assert.equal(settings.zh['timeline.style.native'], '原生');
+  assert.equal(settings.en['timeline.style.studio'], 'Clear Starlight (Experimental)');
+  assert.match(settings.zh['timeline.style.desc'], /实验性样式，默认关闭/);
+  assert.match(settings.en['timeline.style.desc'], /Experimental, off by default/);
+  assert.equal(settings.zh['timeline.position.right'], '右侧');
+  assert.equal(settings.zh['timeline.position.left'], '左侧');
+  assert.match(settings.zh['timeline.style.desc'], /空心圆点/);
+  assert.match(settings.zh['timeline.style.desc'], /沿用原生/);
+  assert.match(settings.zh['timeline.position.desc'], /两种样式都生效/);
+  assert.doesNotMatch(settings.zh['timeline.position.desc'], /仅对清透星轨生效/);
+  assert.match(settings.en['timeline.position.desc'], /both styles/i);
+});
+
 test('rainbow folder settings: colors, follow switch and reset copy cover all eight locales', () => {
   const keys = ['rainbow.label', 'rainbow.desc', 'rainbow.off', 'rainbow.icons', 'rainbow.labels', 'rainbow.surfaces', 'rainbowActive.label', 'rainbowActive.desc', 'rainbowActive.on', 'rainbowActive.off'];
   for (const locale of LOCALES) {

@@ -50,6 +50,8 @@ function SidebarTunerSettingsPage() {
     s.rowHeight = 32; s.railGap = null;
     s.rainbowFolders = 'off';
     s.rainbowActiveSession = true;
+    s.timelineStyle = 'native';
+    s.timelinePosition = 'right';
     s.railColors = {}; s.workspaceColors = {};
     s.workspaceIcons = {}; s.order = []; s.hidden = []; s.icons = {};
     return s;
@@ -254,6 +256,7 @@ function SidebarTunerSettingsPage() {
         ),
       ),
     ),
+    h(DshstTimelineSettingsSection, { key: 'timeline', state, S }),
     h('section', { className: 'dshst-setGroup' },
       h('div', { className: 'dshst-setGroupTitle' }, S('group.footer')),
       sliderRow('footerScale', 'footerScale.label', 'footerScale.desc', 0.7, 1.6, 0.01, (v) => dshstFmtPercent(v)),

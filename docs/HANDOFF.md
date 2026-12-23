@@ -1,0 +1,395 @@
+# sidebar-tuner 开发规范与交接文档
+
+> 适用版本：`0.5.7-alpha.1`（右侧「清透星轨」对话时间线）
+> 基线仓库：`D:\Develop\gitrepository\dsh-sidebar-tuner`
+> 远端：`https://github.com/tangolee/dsh-sidebar-tuner.git`
+> 最后核验：2026-12-23，本机实机通过
+
+---
+
+## 1. 交接速览
+
+### 当前目标与版本路线
+
+| 版本 | 目标 | 状态 |
+|---|---|---|
+| `0.5.7-alpha.0` | 运行中会话双层羽毛扫光 | 已提交 `15c62dd`，已推送分支 `feat/0.5.7-alpha.0-sheen` |
+| `0.5.7-alpha.1` | 主会话右侧「清透星轨」轮次时间线 + 原生/位置开关 | **当前工作区实现完成，待提交/推送** |
+| `0.5.7` 后续 alpha | 只做细节打磨与还债，不再堆新功能 | 规划 |
+| `0.5.8` | 主会话区整体美化 | 规划；新功能放独立 conversation 模块 |
+| `0.5.9` | 性能优化（先量化再改） | 规划 |
+| `0.6.0` | 结构整理正式版：拆组件、schema、CSS、测试升级 | 规划；行为与 0.5.9 一致 |
+
+**原则：** 0.5.7 起每个 alpha 顺手还一小块结构债，不要把所有维护工作留到 0.6.0。
+
+### 另一台机器接手时先做
+
+```powershell
+cd D:\Develop\gitrepository\dsh-sidebar-tuner   # 按实际盘符调整
+git status
+git branch --show-current
+git log --oneline -5
+```
+
+- 若拿到的是本机工作区：当前分支 `feat/0.5.7-alpha.1-timeline`（从已推送的 `alpha.0` 基线新建），`0.5.7-alpha.1` 改动在工作区、尚未 commit/push；先审阅、提交、再推送。
+- 若只拿到已推送远端：`0.5.7-alpha.1` 尚未提交，需要本机 git bundle / 补丁或等待推送；`alpha.0` 在远端 `feat/0.5.7-alpha.0-sheen`。
+- 不要在未审阅前 `git reset --hard`、`git push --force` 或覆盖本机 profile。
+- 不要提交临时 `tmp/`、`*.tgz`、`override.json`、`live.css`、`.dev-rev`、`dsh-sidebar-tuner.tgz`。
+
+---
+
+## 2. 目录与构建地图
+
+```text
+src/
+  bridge.js       宿主 DOM 局部类名 → data-dshst-part 标记；sidebar/centre 观察器
+  i18n.js         8 语言 × ui/settings/common 文案；Intl 格式与 locale 绑定
+  icons.js        Lucide 1.94.0 图标库 + SVG 序列化（生成数据，不要手改）
+  store.js        本地状态 schema、清洗、迁移、订阅（当前 STATE_VERSION = 2）
+  rail.js         左侧图标列 + tooltip / 菜单 / picker / 拖拽 / 几何 / body 属性
+  timeline.js     [0.5.7-alpha.1 新增] 对话时间线外观设置 section + body 属性发布（纯外观）
+  settings.js     DSH 原生设置页（主体）；时间线分组由 timeline.js 提供
+  plugin.js       apply：样式标签、body 皮肤、slot 注册、可选服务、旧版冲突检测
+  styles/
+    rail.css      侧栏/滚动/悬浮卡片/设置控件等既有样式
+    timeline.css  [0.5.7-alpha.1 新增] 原生 TurnNavigator 的样式与位置覆盖
+client.js         build.mjs 产物，不要手改
+client.js.map     行级 source map 产物
+build.mjs         按 PARTS 顺序拼接源码；CSS = rail.css + timeline.css；原子写入
+scripts/
+  check.mjs       74+ 项静态门禁（源码/产物子串断言，偏脆，后续要收口为行为测试）
+  import-lucide.mjs 图标数据生成
+tests/
+  store / bridge / rainbow / i18n 单元测试（Node test + vm / fake DOM）
+docs/
+  REQUIREMENTS.md 打包发布的需求文档
+  HANDOFF.md      本文件（不发布到 npm）
+```
+
+构建顺序（`build.mjs`）：
+
+```js
+PARTS = ['bridge.js','i18n.js','icons.js','store.js','rail.js','timeline.js','settings.js','plugin.js', ...DEV]
+CSS_FILES = ['rail.css','timeline.css']
+```
+
+- 所有 JS 拼进同一个 `factory(require)` 作用域；跨文件函数/常量靠全局名字共享，**新增文件必须明确依赖顺序**。
+- 生产构建：`node build.mjs`（无 dev reload / dev panel）。
+- 开发构建：`node build.mjs --dev` 或 `npm run dev`（watch + `.dev-rev`；dev 面板不等于生产包）。
+- 构建写前 `new Function` 语法门禁、tmp + rename 原子替换；不要绕过构建直接改 `client.js`。
+
+---
+
+## 3. 安装、测试与实机验收
+
+### 3.1 本机 npm ↔ link 切换
+
+正式版用 npm 在线安装；本地开发/alpha 用 `link:`。命令均走 DSH 官方插件入口：
+
+```powershell
+# 当前开发态（本机已是这个状态）
+dsh plugin --profile desktop add 'dsh-sidebar-tuner@link:D:/Develop/gitrepository/dsh-sidebar-tuner' --save-exact
+
+# 验证
+Get-Content C:\Users\Lenovo\.dsh\profiles\desktop\package.json -Raw | ConvertFrom-Json |
+  ForEach-Object { $_.dependencies.'dsh-sidebar-tuner' }
+```
+
+切回 npm 正式版时用（当前最新正式版需查 npm；截至 0.5.6 已发布）：
+
+```powershell
+dsh plugin --profile desktop add dsh-sidebar-tuner@0.5.6 --save-exact
+```
+
+> 注意：不要手动删除 profile `node_modules/dsh-sidebar-tuner` 的 junction，历史上曾因此造成 `.git` 损坏；统一用 `dsh plugin`/pnpm 操作。改 profile 前备份 `package.json`、`pnpm-lock.yaml`、`pnpm-workspace.yaml` 到 `%TEMP%`。
+
+### 3.2 必经检查
+
+```powershell
+cd D:\Develop\gitrepository\dsh-sidebar-tuner
+node build.mjs               # 更新 client.js（生产）
+node --check client.js
+node scripts/check.mjs       # 静态门禁
+npm test                     # 31 项单测（0.5.7-alpha.1 基线）
+```
+
+Alpha.1 当前结果：构建成功；`check.mjs` 全部通过；`npm test` 31/31 通过。
+
+### 3.3 实机验收（桌面窗口）
+
+1. 构建后，在 DSH 窗口按 `Ctrl+R` 加载新 bundle。
+2. 打开「sidebar-tuner 设置」，确认副标题是 `侧栏图标列 · 0.5.7-alpha.1`。
+3. 向下到「对话时间线」分组：
+   - 时间线样式：原生 / 清透星轨（实验性）——实验皮肤默认关闭
+   - 时间线位置：右侧 / 左侧
+4. 开箱默认（原生 + 右侧）应见到：
+   - 主会话区右侧留白里是 DSH 原生浅灰刻度（不是蓝点），活动线是原生黑色长线
+   - 原生预览镜像向左展开；位置默认仍是右侧
+5. 主动开启「清透星轨（实验性）」+ 右侧后应见到：
+   - 主会话区最右侧留白里一条蓝色圆点刻度
+   - 未加载历史 = 蓝色空心小圆点
+   - 已加载历史 = 蓝色实心小圆点
+   - 当前轮次 = 很短的蓝色胶囊（12×4）+ 柔和蓝色光晕
+   - 无竖向阅读线、无悬浮轨道底板
+   - 原生悬停/点击/键盘/预览逻辑仍工作
+6. 切回「原生」（保持右侧）：圆点皮肤消失，但 DSH 原生浅灰刻度保留在**右侧**（刻度锚点/生长方向、焦点环与预览方向镜像，原尺寸/状态变化不改）。
+7. 保持「原生」切到「左侧」：恢复 DSH 原生左侧刻度与原位置。
+8. 切「清透星轨（实验性）」+「左侧」：新点/短胶囊样式出现在原生左侧位置。
+9. 最后恢复新默认「原生 + 右侧」，关闭设置面板。
+
+> 0.5.7-alpha.1 实测踩坑：主会话时间线槽位在 `data-conversation-scroll` 下是 `position: sticky`。**不要改成 absolute**，否则槽位随 5 万像素会话顶部跑出视口、刻度全部不可见。正确做法：保留 sticky，设置 `left:auto; right:0; margin-left:auto; align-self:flex-end`（ChatView frame 是 flex column）；正常路径由 12px 右 inset 镜像 nav。
+
+### 3.4 实机未完全覆盖（下次补）
+
+- 当前机器 CUA 系统鼠标不可移动，悬停预览的真实鼠标路径未自动截图验证；用真实鼠标验证「右侧预览向左展开 + 右箭头」和左侧模式左箭头。
+- 右栏展开时的真实布局需用 DSH 顶栏右栏开关人工确认一次（原型与 CSS 逻辑已覆盖：slot 在 ChatView 内，ChatView 本身已排除右栏宽度）。
+- 深色主题、减弱动态、窄窗 gutter < 74px 隐藏回归，目前为静态断言 + 样式逻辑验证。
+
+---
+
+## 4. 0.5.7-alpha.1 设计定稿（不可随意偏离）
+
+用户已最终确认 **方案 A「清透星轨」为可选实验皮肤**：
+
+- **默认**：`timelineStyle: 'native'`（实验皮肤关闭）+ `timelinePosition: 'right'`；用户主动选「清透星轨（实验性）」才启用新皮肤。「Native + Right」依然按位置开关镜像原生刻度。
+- **必须保留两个切换**：
+  1. 样式：原生 ↔ 清透星轨（实验性）；选项文案必须保留「实验性 / Experimental」标记，Store 默认与「全部恢复默认」都回到 `native`
+  2. 位置：右侧 ↔ 左侧
+- **刻度视觉**：
+  - 未加载历史：空心小圆点（主题色环，不是实心灰条）
+  - 已加载历史：主题色实心小圆点
+  - 当前轮次：**短**主题色胶囊（12×4px，不要长条）+ 克制的同色柔光
+  - 悬停：仅圆点略微放大 + 小范围光晕；**不要出现大悬浮胶囊底板**
+  - **尺寸/净距定稿**：圆点直径 5px；原生纵向步距 10px 不变，因此净距 5px；悬停只做 `translateY(-50%) scale(1.3)`（6.5px），不跑 `width/height`
+  - **防裁切内收**：锚点距轨道外缘 8px（左右对称）；不要回退为 right:0 / left:0。原生 `.scroller` 的 `overflow-y:auto` 会顺带裁掉横向溢出，贴边会导致圆点光晕/当前胶囊柔光/焦点环被切
+  - 当前光晕：`0 0 0 2.5px` 低透明主题色环 + `0 0 5px` 柔光（深色 5px/24%）
+  - 悬停动画只动 `transform/opacity/background-color/box-shadow`（170ms 轻弹性 `cubic-bezier(.34,1.35,.64,1)`）；禁止 width/height 过渡；预览卡用较轻阴影（14px blur/30px 层），右侧与轨道间距 4px
+  - **不要**竖向阅读方向线
+  - 原生虚线感/骨架感不再保留
+- **位置**：
+  - 默认主会话区右侧留白，向右缘对齐（刻度从右向左生长）
+  - 右栏展开/收起均有效；右栏展开时位于主会话区右缘、右栏左侧
+  - 左侧模式保留原生方向（从左向右生长）
+  - **样式与位置解耦**：`原生 + 右侧` = 仅把 DSH 原始刻度与原生预览镜像到右侧（不套用清透星轨皮肤）；`原生 + 左侧` = 完整原生布局；`清透星轨 + 右侧/左侧` = 新皮肤在对应侧
+- **行为**：完全沿用原生 `TurnNavigator`——点击跳转、未加载历史的加载再跳转、悬停/键盘预览、虚拟滚动、焦点与 aria、忙碌态均不改写。只做外观与位置。
+
+### CSS 钩子（稳定，不依赖 hashed class 前缀）
+
+- slot：`div:has(> nav > div > div > button[data-index])`
+- nav/frame：`nav:has(> div > div > button[data-index])`
+- marks：`button[data-index]`；未加载用 class 后缀 `[class*="markUnloaded"]`
+- states：`aria-current="true"`、`aria-busy="true"`、`aria-describedby`（native preview/focus）
+- preview：`nav > div[role="tooltip"]`（native 300px 卡；目前只改位置/轻边框/阴影/指针）
+
+> 设计决定：为了保持「行为逻辑和原生一样」，alpha.1 **没有** JS 观察器、没有接管事件、没有注入按钮、没有重实现键盘或虚拟列表；`timeline.js` 只负责两个 body 属性与设置控件。`scripts/check.mjs` 有一条检查禁止 timeline.js 出现 querySelector/MutationObserver/addEventListener/timer 等，防止后续偏离。
+
+### 已知 alpha.1 风险 / 待人工确认
+
+- DSH 升级若改 `TurnNavigator` DOM（`data-index`、nav 结构、aria 属性、`markUnloaded` 后缀），样式会自然退让为原生；需在 `scripts/check.mjs` 之外补真实 DOM smoke 探测并更新选择器。
+- 右侧位置依赖 ChatView `.frame` 为 flex column 且 slot 为 sticky；若未来宿主改布局，先检查本机效果再改。
+- 原生步距固定 10px（`TURN_SPACING_PX`）且由虚拟滚动器直接写子项位移；不要用 CSS 缩放 marks/scroller 来“加密/放宽”实际步距，会错位 preview center、活动项居中与内部滚动。放宽观感只能缩圆点直径/光晕，保留几何定标。
+- 预览卡箭头在右侧模式使用 `overflow: visible`，原生 `-webkit-line-clamp` 仍负责截断；长内容/窄屏需要人工检查。
+- 左侧自定义模式仍保留宿主预览向右展开；右侧模式镜像为向左展开。
+
+---
+
+## 5. 状态（store.js）规范
+
+当前 `DSHST_STATE_VERSION = 2`（alpha.1 起，新增字段带默认，旧版记录无需迁移）。
+
+新增字段：
+
+```js
+timelineStyle: 'native' | 'studio'      // 默认 native；studio 为「清透星轨（实验性）」，需用户主动开启
+timelinePosition: 'right' | 'left'      // 默认 right
+```
+
+`studio 清透星轨` 的 body 属性（仅当 master switch 开启时）：
+
+```html
+<body data-dshst-ui data-dshst-timeline="studio" data-dshst-timeline-pos="right">
+```
+
+- 原生：只移除 `data-dshst-timeline`（皮肤）；`data-dshst-timeline-pos` 继续保留并驱动左右位置。
+- **修正后的属性发布（样式与位置解耦）**：只要 master switch 开启，就始终写 `data-dshst-timeline-pos="right|left"`；`data-dshst-timeline="studio"` 只在样式为 `studio` 时写，`native` 时单独移除前者、保留位置属性。只有总开关关闭才同时移除两者。CSS 位置规则（slot/nav 位移、原生右镜像、预览镜像）只看 pos 属性；清透星轨圆点皮肤规则才看 studio 属性。
+- off / 插件卸载：plugin.js 的清理列表负责移除两个属性；`useDshstTimelineAppearance` 的 effect cleanup 也会移除。
+- 选择「清透星轨（实验性）」且位置为「左侧」时仍有 `data-dshst-timeline="studio"` 与 `pos="left"`（CSS 使用左锚点变量）；只选「原生」时没有 studio 属性，但仍保留 pos 以驱动左右镜像/停靠。
+
+### 新增任何状态的临时纪律（直到 schema v2 重构完成）
+
+由于 store 仍是手工维护，每增加一个字段必须检查全部触达点，缺一不可：
+
+1. `store.js` 顶部字段说明
+2. `DSHST_TIMELINE_*` 等常量/范围
+3. `dshstDefaultState()`
+4. `dshstSanitizeState()` 类型/范围/白名单
+5. `dshstSetState()` 的 draft 逐字段拷贝
+6. `settings.js` 的 `resetAll` /（若是自定义管理项）`resetCustom` / `customized`
+7. body 属性/变量发布 effect 与 plugin.js cleanup 列表
+8. `src/styles/*.css`（必须由 body 属性门控，关插件即还原）
+9. 8 语言 `src/i18n.js`（settings/ui/common 各自命名空间）
+10. `tests/store.test.mjs`、`tests/i18n.test.mjs`、`scripts/check.mjs`
+11. `docs/HANDOFF.md`、CHANGELOG.md
+
+> 这就是 0.6.0 前必须把 state schema 改成声明式的直接原因；在完成前，任何遗漏都会被实机/测试暴露。
+
+---
+
+## 6. 工程规范（从现在开始执行）
+
+### 6.1 代码边界
+
+- **新功能先建新模块**：如 `timeline.js` + `timeline.css`；不要把所有东西塞进 `SidebarRail`（约 786 行 god component）或 1400 行 `rail.css`。
+- 主会话区后续美化使用独立 `conversation` 模块/样式；侧栏设置页把新分组作为独立 React 组件，挂到 `settings.section` 所在页面。
+- 样式与行为分离：优先纯 CSS + body 属性门控；必须接管 DOM 时才写最小、可清理、按 rAF 合并的观察器/监听器。
+- 任何监听器/定时器/观察器都必须成对 cleanup，并在 plugin.js 的 cleanup/effect cleanup 覆盖；异常用带意图的 try/catch 兜住，但不能吞掉测量错误而悄悄坏掉。
+- 不引用宿主 hashed class 前缀（`[class*="hash_"]` 或 `.<hash>`）；用局部后缀、data 属性或语义结构。新选择器必须写进 `docs/HANDOFF.md` 的契约表。
+- 不改宿主行为逻辑（例如 TurnNavigator 的点击/keyboard/scroll）；如果一定要改，先发 ADR/交接文档说明理由、单测和回退方案。
+
+### 6.2 状态与属性
+
+- 所有状态存在单个 `localStorage` key `dsh-sidebar-tuner:state`，不新增 storage key（旧兼容键除外）。
+- 写状态统一走 `dshstSetState(mutator)`，禁止直接改 cache/JSON。
+- 数值 clamp + 字符串枚举白名单；颜色只收 `#rrggbb`（lowercase）。
+- 新增行为默认值与旧版兼容；不静默丢用户已有偏好。
+- body 上的属性/变量必须可逆、集中 cleanup、默认关闭时还原原生。
+
+### 6.3 CSS 约定
+
+- 根门控：`body[data-dshst-ui]`；停用时加 `data-dshst-off` 抑制所有改造；只控制界面的规则必须带 `:not([data-dshst-off])`。
+- 不使用全局 `filter`/`backdrop-filter` 作用于滚动列表或几十个节点；必要时只给单个预览卡/模态。
+- 动效只动画 `transform`/`opacity`（少量 hover 过渡可动颜色/阴影）；不要给宽/高/grid 做布局动画。
+- 统一支持 `@media (prefers-reduced-motion: reduce)`；动画关闭后保留清晰静态状态。
+- 右侧时间线不得出现轨道底板/阅读方向线（用户明确否决）；不要把之前原型 B/C 的样式误带回生产。
+- `!important` 仅用于覆盖宿主必须优先的声明；每条加中文/英文原因注释，避免无意识新增。
+
+### 6.4 i18n
+
+- 所有用户可见文案必须在 `i18n.js`，不得在组件硬编码 CJK/English；`ui` / `settings` / `common` 三个命名空间分开。
+- 新增 key 必须同步 8 语言（en/zh/ja/de/es/fr/ru/pt）；参数占位符与英文一致。
+- 测试会核对 key 完整性与占位符；不完整会导致 i18n.test 失败。
+
+### 6.5 构建、测试与提交
+
+- 修改 `src/**` 后必须重新 `node build.mjs`；`client.js` / `client.js.map` 为生成产物，不要手改。
+- 提交前四连：`node build.mjs` → `node --check client.js` → `node scripts/check.mjs` → `npm test`。
+- 提交信息沿用：`feat(0.5.7-alpha.1): …`、`fix(…): …`、`release: 0.5.x 正式版（…）`。
+- 一台机器负责提交/push；另一台先 `git fetch` + rebase；不要 force push main；版本号冲突时后合并者重编号 alpha.N。
+- 不提交临时文件/产物包；不把 npm token、profile `.env`、凭据写进仓库/文档。
+
+### 6.6 测试策略（正在补债）
+
+- 现有 `scripts/check.mjs` 是 **可读性很差的超长源码子串断言**（平均每行 228+ 字符、最长 1700+），能防回归但修改易误报。
+- 规则：
+  - 新功能必须至少加行为级单测（Node test / VM fake DOM）或 Playwright smoke；静态检查只保留关键不变量（版本、产物、无 dev 泄漏、关键选择器/属性门控）。
+  - 不删除既有检查来“让测试变绿”；先确认行为测试覆盖同样风险。
+  - 0.6.0 目标：Playwright 真页面 smoke（启用/切样式/切位置/拖拽/改色/恢复默认）+ 关键截图基线；`check.mjs` 收敛到约 15 条高价值门禁。
+- 运行中会话扫光（alpha.0）已有无头 fixture 验证；alpha.1 时间线主要用原型 + 实机核验。
+
+---
+
+## 7. 当前技术债与优先级（0.6.0 前逐步消化）
+
+| 优先级 | 位置 | 债务 | 处理方向 |
+|---|---|---|---|
+| P0 | `store.js` 5+ 处 | 字段默认/清洗/深拷贝/重置/自定义检测手工重复；STATE_VERSION 2 刚补字段，后续仍会漂移 | 声明式 field schema（type/min/max/enum/default/reset/customized/cleanup），生成 defaults/sanitize/clone/reset 与字段测试 |
+| P0 | `scripts/check.mjs` | 74+ 条超长源码子串断言，脆弱且不验证行为 | 收敛不变量 + Playwright smoke + Node 行为测试；保留版本/无 dev 泄漏/CSS 门控等短检查 |
+| P1 | `rail.js` | 1343 行，`SidebarRail` 约 786 行；17 useState/17 useRef/22 useEffect；几何/菜单/拖拽/portal 全耦合 | 拆 `useRailGeometry`、`useRailDrag`、`useRailOverlays`、`RailMenu/RailPortals`；新功能绝不加入 |
+| P1 | `rail.css` + `timeline.css` | 全局样式层叠重，rail.css 36 处 !important、274 处 body 前缀；新增样式需懂历史覆盖顺序 | 样式按领域拆源文件；整理变量 token；减少重复前缀；每次拆后跑截图基线；timeline.css 已独立 |
+| P1 | 新功能/appearance | 时间线目前为纯 CSS 选择器方案；若 DSH 升级改 DOM/aria 结构需升级适配 | 在 `check.mjs` 增稳定钩子契约；真机升级后先验证；必要时加 `bridge` 标记（但保持行为不改） |
+| P2 | CSS 混合 | settings 页面样式仍在 rail.css 里；dev 样式也在 | 拆 `settings.css` / `dev.css`，只把需要的样式打进生产 |
+| P2 | `rail.js` | 两组 workspace picker/color 队列几乎复制；IconPicker footer 两个按钮都走 native；ColorPicker 键盘导航弱 | 合并 pending bus；精简 footer；补 listbox 键盘 |
+| P2 | 包内容 | `package.json files` 把 `scripts/` 打进 npm，但其中 `check.mjs` 依赖未打包的 `src/`/`build.mjs`；`docs/` 含内部文档会随包出货 | `files` 精确列出公开文件（`docs/REQUIREMENTS.md`），内部规范/HANDOFF 不发布；scripts 不入包或独立工具包 |
+| P2 | 仓库卫生 | `tmp/` 曾 2561 个忽略文件；根目录旧 `.tgz`、`live.css`、`override.json`、`.dev-rev` 残留；`CHANGELOG.md` 被 ignore 却已跟踪 | ignore 里备注强制跟踪；清理旧产物；文档明确不要提交缓存；补 CI（build+check+test） |
+
+### 下一步建议（按顺序）
+
+1. 审阅 alpha.1 改动 → 提交到新分支 → 推送；或先让另一台机器用同一份文档 review。
+2. **State schema 重构第一步**：只做声明式字段表自动生成 default/sanitize/clone，不加新功能；迁移版本规划。
+3. **Playwright smoke**：在 DSH Web GUI 起真实页面，验证侧栏 + timeline 启用、切换、持久化、刷新后保持、原生切换恢复、左/右、hover 预览；截图入基线（不进生产包）。
+4. `SidebarRail` 先抽几何与拖拽 hook，保持 behavior parity；每步跑测试。
+5. CSS 拆 settings/dev；收口 !important；每次动样式跑截图对比。
+6. 0.5.9 性能基线：启动挂载、idle CPU/内存、流式响应时帧率、hover/drag/scroll latency、多个 running 会话动画、bundle size；先 profile 再改。
+
+---
+
+## 8. 发布与回退
+
+### 回退 alpha.1 时间线
+
+- 用户层面：开箱默认已是「原生 + 右侧」；要回到完整原始布局，把「时间线位置」切到「左侧」。要开启实验皮肤，主动选择「清透星轨（实验性）」。
+- 卸载/关 master：plugin.js 移除 `data-dshst-timeline`、`data-dshst-timeline-pos`；样式规则全部要求 studio 属性，位置规则要求 pos 属性，所以立即还原。
+- 代码层面：alpha.1 涉及新文件 `src/timeline.js`、`src/styles/timeline.css` 及 build/store/settings/plugin/check/tests/CHANGELOG/package；可整文件回退或仅把 `timelineStyle` 设 `native` 验证基线。
+
+### 分支/提交
+
+- `0.5.7-alpha.0`（扫光）：commit `15c62dd`，远端 `origin/feat/0.5.7-alpha.0-sheen`，与远端 SHA 一致。
+- `0.5.7-alpha.1`：当前分支 `feat/0.5.7-alpha.1-timeline` 的工作区修改，尚未 commit/push。
+- 不要修改/推送 `main`（当前 `a15b055` = 0.5.6 正式版）除非明确发版指令；不要创建 tag/Release/npm publish 除非明确要求。
+
+### 版本发布流程（沿用现约定）
+
+1. 确认 profile 安装方式（开发 link / 发布 npm）。
+2. `node build.mjs` → 四连检查全部通过；实机 reload + 设置页核验版本。
+3. 更新 `package.json`、`src/plugin.js`、`scripts/check.mjs` 版本、`CHANGELOG.md`、README 版本示例（发布正式版时）。
+4. 提交/合并、推送 `main` 与 tag、创建 GitHub Release、npm 发布（需用户明确指令；npm token 只在临时环境/配置，用完清理，不进仓库）。
+5. 发布后本机切回 npm 在线版，清理临时 link/node_modules 之外的文件并核对 profile package.json。
+
+---
+
+## 9. 原型与设计留档
+
+- 原型目录：`D:\Develop\sidebar-tuner-demo\timeline-prototype\`（不在插件仓库内，不参与构建/npm 发布）
+  - `index.html`：交互原型（右栏收起/展开、A/B/C 风格、悬停预览）
+  - `00-variants-contact-sheet.png`、`01…06*.png`：评审截图
+  - `README.md`：原型说明
+- 用户最终决策：只保留 **A「清透星轨」** 作为**实验性可选皮肤，默认关闭**；B/C 不进入生产。A 的最终修订以本文件第 4 节和 `src/styles/timeline.css` 为准（与原型截图中的早期大阴影胶囊/方向线不同）。
+- 原型中的右侧栏展开/收起为 HTML 示意，真实 DSH 右栏行为以宿主为准；实现用纯 CSS 复用原生位置与右栏布局，不重造右栏。
+
+---
+
+## 10. 交接检查清单（Do / Don't）
+
+**Do**
+- [ ] 读本文件第 4、5、6 节再改代码
+- [ ] 先跑四连检查并记录基线
+- [ ] 新逻辑进独立模块/文件，行为改变写清回退
+- [ ] 新增状态字段按第 5 节 11 处全部检查
+- [ ] 8 语言文案 + 测试
+- [ ] 实机 reload + 设置页版号 + 三态验收
+- [ ] 修改后清理临时文件，保持工作区只剩预期改动
+
+**Don't**
+- [ ] 不手改 `client.js`、`client.js.map`、`src/icons.js` 数据
+- [ ] 不引用 hashed class 前缀
+- [ ] 不把 timeline 移动改成 absolute（会丢滚动容器里的 sticky 定位）
+- [ ] 不重新实现 TurnNavigator 行为/计时/列表；不改原生事件
+- [ ] 不加回悬浮胶囊底板、阅读方向线；不把当前胶囊拉长成粗长条
+- [ ] 不把 B/C 风格或原型 HTML 混进生产代码
+- [ ] 不默认 `npm publish` / push main / 改 profile 之外的用户数据；除非用户明确要求
+- [ ] 不把 token、凭据、`.env`、临时 tgz、tmp 日志写入文档或提交
+
+---
+
+## 11. 本次变更文件清单（alpha.1）
+
+新增：
+- `src/timeline.js`
+- `src/styles/timeline.css`
+- `docs/HANDOFF.md`（本文件，不发布 npm）
+
+修改：
+- `build.mjs`（PARTS 增 timeline.js；CSS_FILES = rail.css + timeline.css；注释更新）
+- `package.json`（版本 alpha.1；files 精确为公开文件，去掉整目录 docs/scripts，内部 HANDOFF 不发布）
+- `src/plugin.js`（版本；cleanup 列表加两个 body 属性）
+- `src/store.js`（STATE_VERSION 2；timelineStyle / timelinePosition 默认、清洗、clone）
+- `src/rail.js`（SidebarRail 调用 `useDshstTimelineAppearance(store)`，一行接入）
+- `src/settings.js`（挂载 `DshstTimelineSettingsSection`；resetAll 重置两字段）
+- `src/i18n.js`（8 语言新增 11 个 settings key）
+- `tests/store.test.mjs`（version 2、timeline 默认/白名单/旧数据）
+- `tests/i18n.test.mjs`（timeline keys 八语言）
+- `scripts/check.mjs`（版本号、新模块/纯外观/样式选择器门禁）
+- `CHANGELOG.md`（alpha.1 条目）
+- `client.js`（重新构建的生产产物，412,766 bytes 左右；LF）
+
+> 如果接手机器上 `git status` 与此不一致，先以 `git diff --stat` 为准，不要盲目覆盖。

@@ -11,6 +11,8 @@
  *     fontFeatures:[...], terminalLigatures:boolean, rowHeight:number(24..40), railGap:number|null(0..12, null=style default),
  *     rainbowFolders:'off'|'icons'|'labels'|'surfaces' (workspace folder colours; off by default),
  *     rainbowActiveSession:boolean (active session follows its workspace colour; default true),
+ *     timelineStyle:'native'|'studio' (conversation timeline skin; studio is experimental and off by default),
+ *     timelinePosition:'right'|'left' (conversation timeline placement; default right),
  *     workspaceColors:{workspaceId:'#rrggbb'} (shows only while rainbowFolders != 'off'),
  *     railColors:{entryId|'home':'#rrggbb'} (custom rail glyph colour; absent = theme default),
  *     workspaceIcons:{workspaceId:key},
@@ -19,7 +21,7 @@
  * `icons[id] === 'native'` or absent → the entry's own native component.
  * ------------------------------------------------------------------------- */
 const DSHST_STATE_KEY = 'dsh-sidebar-tuner:state';
-const DSHST_STATE_VERSION = 1;
+const DSHST_STATE_VERSION = 2;
 const DSHST_RAIL_WIDTHS = Object.freeze({ compact: 36, comfortable: 40, wide: 48 });
 const DSHST_ICON_SIZES = Object.freeze({ small: 14, medium: 16, large: 20 });
 const DSHST_RAIL_WIDTH_KEYS = Object.freeze(Object.keys(DSHST_RAIL_WIDTHS));
@@ -27,6 +29,8 @@ const DSHST_ICON_SIZE_KEYS = Object.freeze(Object.keys(DSHST_ICON_SIZES));
 const DSHST_FONT_FEATURES = Object.freeze(['calt', 'case', 'tnum', 'ss01', 'cv11']);
 const DSHST_RAINBOW_MODES = Object.freeze(['off', 'icons', 'labels', 'surfaces']);
 const DSHST_RAINBOW_TONES = 6;
+const DSHST_TIMELINE_STYLES = Object.freeze(['native', 'studio']);
+const DSHST_TIMELINE_POSITIONS = Object.freeze(['right', 'left']);
 const DSHST_HEX_COLOR = /^#[0-9a-f]{6}$/i;
 /** Trimmed lower-case #rrggbb for persisted custom colours, or null. */
 function dshstNormalizeColor(value) {
@@ -42,7 +46,7 @@ const dshstStateListeners = new Set();
 let dshstLegacyMigrationStarted = false;
 
 function dshstDefaultState() {
-  return { version: DSHST_STATE_VERSION, enabled: true, railWidth: 'comfortable', iconSize: 'medium', railStyle: 'default', qoderOffset: 0, footFolded: false, railFolded: false, listScale: 1, contentLineHeight: 0, letterSpacing: 0, fontWeight: 0, fontFeatures: [], terminalLigatures: false, rowHeight: 32, railGap: null, footerScale: 1, accountScale: 1, rainbowFolders: 'off', rainbowActiveSession: true, workspaceColors: {}, railColors: {}, workspaceIcons: {}, order: [], hidden: [], icons: {} };
+  return { version: DSHST_STATE_VERSION, enabled: true, railWidth: 'comfortable', iconSize: 'medium', railStyle: 'default', qoderOffset: 0, footFolded: false, railFolded: false, listScale: 1, contentLineHeight: 0, letterSpacing: 0, fontWeight: 0, fontFeatures: [], terminalLigatures: false, rowHeight: 32, railGap: null, footerScale: 1, accountScale: 1, rainbowFolders: 'off', rainbowActiveSession: true, timelineStyle: 'native', timelinePosition: 'right', workspaceColors: {}, railColors: {}, workspaceIcons: {}, order: [], hidden: [], icons: {} };
 }
 
 function dshstSanitizeState(raw) {
@@ -80,6 +84,8 @@ function dshstSanitizeState(raw) {
   if (typeof raw.railGap === 'number' && Number.isFinite(raw.railGap)) base.railGap = Math.round(Math.max(0, Math.min(12, raw.railGap)));
   if (DSHST_RAINBOW_MODES.includes(raw.rainbowFolders)) base.rainbowFolders = raw.rainbowFolders;
   if (typeof raw.rainbowActiveSession === 'boolean') base.rainbowActiveSession = raw.rainbowActiveSession;
+  if (DSHST_TIMELINE_STYLES.includes(raw.timelineStyle)) base.timelineStyle = raw.timelineStyle;
+  if (DSHST_TIMELINE_POSITIONS.includes(raw.timelinePosition)) base.timelinePosition = raw.timelinePosition;
   for (const [id, value] of Object.entries(raw.workspaceColors && typeof raw.workspaceColors === 'object' && !Array.isArray(raw.workspaceColors) ? raw.workspaceColors : {})) {
     const color = dshstNormalizeColor(value);
     if (dshstSafeColorKey(id) && color !== null) base.workspaceColors[id] = color;
@@ -177,6 +183,8 @@ function dshstSetState(mutator) {
     railGap: prev.railGap,
     rainbowFolders: prev.rainbowFolders,
     rainbowActiveSession: prev.rainbowActiveSession,
+    timelineStyle: prev.timelineStyle,
+    timelinePosition: prev.timelinePosition,
     workspaceColors: Object.assign({}, prev.workspaceColors),
     railColors: Object.assign({}, prev.railColors),
     workspaceIcons: Object.assign({}, prev.workspaceIcons),

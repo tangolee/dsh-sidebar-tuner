@@ -573,6 +573,7 @@ function SidebarRail(props) {
   const [moveOffset, setMoveOffset] = React.useState(null);
   const [footerTop, setFooterTop] = React.useState(null);
   const [railHeight, setRailHeight] = React.useState(0);
+  useDshstTimelineAppearance(store);
   const tip = useRailTip();
   const dragRef = React.useRef(null);
   const ghostRef = React.useRef(null);

@@ -24,7 +24,7 @@ const api = sandbox.__api;
 
 test('defaults: new density/typography/migration-era fields and no custom map', () => {
   const s = api.dshstDefaultState();
-  assert.equal(s.version, 1);
+  assert.equal(s.version, 2);
   assert.equal(s.enabled, true);
   assert.equal(s.rowHeight, 32);
   assert.equal(s.railGap, null);
@@ -39,6 +39,30 @@ test('defaults: new density/typography/migration-era fields and no custom map', 
   assert.equal(s.contentLineHeight, 0);
   assert.deepEqual(Array.from(s.fontFeatures), []);
   assert.deepEqual({ ...s.workspaceIcons }, {});
+  assert.equal(s.timelineStyle, 'native');
+  assert.equal(s.timelinePosition, 'right');
+});
+
+test('conversation timeline: experimental studio is off by default (native/right), accepts only known style and position values', () => {
+  assert.equal(api.dshstDefaultState().timelineStyle, 'native');
+  assert.equal(api.dshstDefaultState().timelinePosition, 'right');
+  assert.equal(api.dshstSanitizeState({}).timelineStyle, 'native');
+  assert.equal(api.dshstSanitizeState({}).timelinePosition, 'right');
+  for (const mode of ['studio', 'native']) {
+    assert.equal(api.dshstSanitizeState({ timelineStyle: mode }).timelineStyle, mode);
+  }
+  for (const side of ['right', 'left']) {
+    assert.equal(api.dshstSanitizeState({ timelinePosition: side }).timelinePosition, side);
+  }
+  for (const invalid of ['', 'native-plus', 'STUDIO', null, true, 1, {}, []]) {
+    assert.equal(api.dshstSanitizeState({ timelineStyle: invalid }).timelineStyle, 'native');
+    assert.equal(api.dshstSanitizeState({ timelinePosition: invalid }).timelinePosition, 'right');
+  }
+  const legacy = api.dshstSanitizeState({ version: 1, enabled: true, listScale: 1.2 });
+  assert.equal(legacy.version, 2);
+  assert.equal(legacy.listScale, 1.2);
+  assert.equal(legacy.timelineStyle, 'native');
+  assert.equal(legacy.timelinePosition, 'right');
 });
 
 test('master switch: enabled defaults true, accepts explicit false, ignores non-boolean values', () => {
