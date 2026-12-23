@@ -15,6 +15,7 @@
 
 - **CSS 领域拆分（还债）**：`rail.css` 中的设置页控件样式拆入 `settings.css`（生产加载），调试按钮样式拆入 `dev.css`（仅 DEV 构建包含，不进入生产 `client.js`）；保留原选择器/声明、switch 与 railTip 的 reduced-motion 归属。`rail.css` 1484→1240 行，生产 CSS payload 减少 1,079 bytes；静态门禁新增第 15 条覆盖 CSS 领域与 dev-only 隔离，浏览器 smoke 新增设置控件 computed-style 断言。
 - **SidebarRail 渲染面抽离（还债）**：新增 `rail-surface-view.js` 纯视图 `RailSurfaceView`，原样迁出 nav / Qoder grip / home 与条目按钮 / gear / fold / picker/menu/color portal / ghost / retract handle；`rail.js` 837→708 行，`SidebarRail` 约 420→291 行，hooks 与回调接线保留，DOM/ARIA/事件顺序不变。
+- **SidebarRail host 协调抽离（还债）**：新增 `rail-host.js`，收拢 `useDshstRailStore`、`useDshstRailEntries`、`useDshstRailBodyPublishers`、`useDshstNativeCollapsedFlag`（store/官方槽订阅与全部 body 属性/CSS 变量发布 effects）；`rail.js` 708→566 行，`SidebarRail` 约 291→149 行且组件自身无 state/effect（仅 navRef）；浏览器 smoke 新增 rail 宽度发布与动态槽条目刷新断言。
 
 ## 0.5.7-alpha.0 — 2026-12-23
 

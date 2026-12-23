@@ -52,6 +52,7 @@ src/
   rail-overlays.js overlay 状态/焦点/四路 Esc/scrim/请求订阅 useDshstRailOverlays
   rail-overlays-view.js IconPicker / ColorPicker / RailContextMenu 纯渲染
   rail-surface-view.js rail nav/grip/按钮/ghost/retract 等纯渲染组合
+  rail-host.js    store/entries 订阅 + 全部 body 属性/CSS 变量发布 effects + native-collapsed 标志
   rail.js         左侧图标列主组件：render / tooltip / handlers / store 写入接线
   timeline.js     [0.5.7-alpha.1 新增] 对话时间线外观设置 section + body 属性发布（纯外观）
   settings.js     DSH 原生设置页（主体）；时间线分组由 timeline.js 提供
@@ -77,7 +78,7 @@ docs/
 构建顺序（`build.mjs`）：
 
 ```js
-PARTS = ['bridge.js','i18n.js','icons.js','store.js','rail-geometry.js','rail-drag.js','rail-grip.js','rail-overlays.js','rail.js','rail-surface-view.js','rail-overlays-view.js','timeline.js','settings.js','plugin.js', ...DEV]
+PARTS = ['bridge.js','i18n.js','icons.js','store.js','rail-geometry.js','rail-drag.js','rail-grip.js','rail-overlays.js','rail.js','rail-host.js','rail-surface-view.js','rail-overlays-view.js','timeline.js','settings.js','plugin.js', ...DEV]
 CSS_FILES = ['rail.css','settings.css','timeline.css', ...(DEV ? ['dev.css'] : [])]
 ```
 
@@ -258,7 +259,7 @@ someField: {
 
 ### 6.1 代码边界
 
-- **新功能先建新模块**：如 `timeline.js` + `timeline.css`、`rail-geometry.js`、`rail-drag.js`、`rail-grip.js`、`rail-overlays.js`（状态/焦点/Esc/请求订阅）、`rail-overlays-view.js`（IconPicker/ColorPicker/RailContextMenu）、`rail-surface-view.js`（nav/按钮/ghost/retract 纯渲染）；`SidebarRail` 已降至约 291 行编排但仍需谨慎，`rail.css` 仍有历史层叠。
+- **新功能先建新模块**：如 `timeline.js` + `timeline.css`、`rail-geometry.js`、`rail-drag.js`、`rail-grip.js`、`rail-overlays.js`、`rail-host.js`（订阅/body publishers）、`rail-overlays-view.js`、`rail-surface-view.js`；`SidebarRail` 已降至约 149 行 actions/props 组装，仍保持小而可测；`rail.css` 仍有历史层叠。
 - 主会话区后续美化使用独立 `conversation` 模块/样式；侧栏设置页把新分组作为独立 React 组件，挂到 `settings.section` 所在页面。
 - 样式与行为分离：优先纯 CSS + body 属性门控；必须接管 DOM 时才写最小、可清理、按 rAF 合并的观察器/监听器。
 - 任何监听器/定时器/观察器都必须成对 cleanup，并在 plugin.js 的 cleanup/effect cleanup 覆盖；异常用带意图的 try/catch 兜住，但不能吞掉测量错误而悄悄坏掉。
@@ -314,7 +315,7 @@ someField: {
 | ✅ 已完成 | `store.js`（还债 `bee7ee0`） | 字段默认/清洗/克隆/重置/自定义检测手工重复 | 已改为 `DSHST_STATE_FIELDS` 声明式字段表 + 生成 helpers；`settings.js` 只保留一行接入；store 单测 14 项，全套 44 项覆盖 |
 | ✅ 已完成 | `scripts/check.mjs`（还债 `27b42fe`） | 75 条超长源码子串断言脆弱、重构易误报 | 已收敛至14条发布/架构不变量（5.8KB）；行为由 44 项单测 + 两套浏览器 smoke 承担。历史 rail 视觉细节暂无逐项像素自动化 |
 | ✅ 已完成 | 通用侧栏浏览器行为网（本次还债） | 静态门禁收敛后，老侧栏交互缺少行为覆盖 | 新增 `sidebar-smoke`：真实构建 client.js 在 fixture 中跑原生/Qoder/折叠/菜单/图标取色/自定义色/鼠标拖拽/彩虹/底栏折叠/reload 持久化/总开关。见第 12 节 |
-| 🟡 进行中 | `rail.js` + 6 个 rail-* 模块 | `rail.js` 708 行，`SidebarRail` 约 291 行；当前 2 useState（entries/store）/1 useRef（navRef）/10 useEffect；几何/拖拽/握把/overlays 状态、picker/menu/nav/ghost/retract 渲染均已抽；剩余为状态/订阅/回调接线与业务写入 | 前六刀已完成（geometry/drag/grip/overlays state/overlays view/surface view）+ CSS 领域拆分；两套 smoke 通过。下一优先：补像素/真实宿主基线后再动 CSS 层叠，或继续收口剩余事件编排；每步跑全部 smoke |
+| 🟡 进行中 | `rail.js` + 7 个 rail-* 模块 | `rail.js` 566 行，`SidebarRail` 约 149 行；组件自身 0 useState / 1 useRef（navRef）/0 useEffect，状态/effect 均在各职责 hook；剩 actions + props 组装 + tipBind，业务写入独立成短函数 | 前七刀已完成（geometry/drag/grip/overlays state/overlays view/surface view/rail-host）+ CSS 领域拆分；两套 smoke 通过。下一优先：补像素/真实宿主基线后再动 CSS 层叠，或继续收口剩余 actions；每步跑全部 smoke |
 | P1 | `rail.css` + `settings.css` + `timeline.css` | 全局样式层叠重，rail.css 仍有大量 !important/body 前缀；新增样式需懂历史覆盖顺序 | 已拆出 settings.css（生产包含）与 dev.css（仅 DEV），timeline 独立；剩余 rail.css 1240 行，继续整理 token/重复前缀/!important；每次动样式跑截图对比，像素基线待补 |
 | P1 | 新功能/appearance | 时间线目前为纯 CSS 选择器方案；若 DSH 升级改 DOM/aria 结构需升级适配 | 在 `check.mjs` 增稳定钩子契约；真机升级后先验证；必要时加 `bridge` 标记（但保持行为不改） |
 | ✅ 已完成 | CSS 混合（本次还债） | settings 页面样式仍在 rail.css 里；dev 按钮样式也混在生产 CSS | 已拆 `settings.css`（223 行/7,785 bytes，生产加载）与 `dev.css`（42 行/1,937 bytes，仅 DEV 加载）；rail.css 1484→1240 行，原规则/选择器/文案/样式未改；静态门禁改 15 条 |
@@ -329,7 +330,7 @@ someField: {
 3. ✅ 时间线浏览器 smoke 已落地（真实构建 client.js/设置/Store/CSS；宿主 DOM/服务为 fixture，不等同真实 DSH 页面；真实宿主仍靠 CUA 实机）。
 4. ✅ `scripts/check.mjs` 已收敛至 14 条；后续新约束一律优先进行为测试或浏览器 smoke。
 5. ✅ **通用侧栏浏览器 smoke 已落地**（本次）：原生/Qoder/原生折叠/Qoder 折叠收起/展开、grip 键盘偏移、图标选择/恢复 native、rail/workspace 自定义色、原生 workspace 菜单贡献、真实鼠标拖拽排序、底部折叠、reload 持久化、总开关与偏好保留。仍是 fixture 非真实 DSH 整页；像素基线未固化。
-6. 🟡 `SidebarRail` 前六刀已完成：几何 `useDshstRailGeometry`；条目拖拽 `useDshstRailDrag`；Qoder 握把 `useDshstRailGripMove`；overlays 状态/生命周期 `useDshstRailOverlays`；overlays 组件 `rail-overlays-view.js`；整块渲染面 `RailSurfaceView`（`rail-surface-view.js`，nav/grip/按钮/ghost/retract/portals 组合）。CSS 已拆 settings/dev。下一步优先补真实宿主/像素 smoke 或收口剩余 291 行接线与 CSS 层叠；行为不变，两套 smoke 常绿。
+6. 🟡 `SidebarRail` 前七刀已完成：几何、条目拖拽、Qoder 握把、overlays 状态、overlays 组件、渲染面 `RailSurfaceView`、宿主状态/发布 `rail-host.js`（store/entries 订阅 + body attrs/vars + native collapse flag）。CSS 已拆 settings/dev。下一步优先补真实宿主/像素 smoke 或收口剩余约 149 行 actions/props；行为不变，两套 smoke 常绿。
 7. ✅ CSS 拆 settings/dev 已完成（本次）；后续收口 rail.css 剩余 !important/body 前缀并整理 token，每次动样式跑截图对比，逐步补像素基线。
 8. 0.5.9 性能基线：启动挂载、idle CPU/内存、流式响应时帧率、hover/drag/scroll latency、多个 running 会话动画、bundle size；先 profile 再改。
 
@@ -630,3 +631,31 @@ smoke 断言（真实浏览器执行，不用 jsdom/字符串模拟行为）：
 - 验证：构建、`check.mjs` 15/15、`npm test` 44/44、两套浏览器 smoke 全通过；无文案/样式/行为/版本变化。纯渲染搬移未新增单测，由现有真实浏览器界面交互覆盖。
 
 当前 `SidebarRail` 剩余职责：订阅 store/workspace 请求、body 属性发布 effects、选中/拖拽/折叠/取色写入与回调接线。进一步拆可分为状态/写入 orchestrator 与视图 props；CSS 层叠清理仍需先有稳定像素/真实宿主基线。
+
+> 状态：已提交并推送为 `894e61e refactor(0.5.7-alpha.1): 抽离 rail 渲染面 RailSurfaceView`（upstream `origin/feat/0.5.7-alpha.1-timeline`）。
+
+### 2026-12-23 · SidebarRail 第七刀：host 订阅与 body 发布 `rail-host.js`
+
+- 新增 `src/rail-host.js`（164 行）：
+  - `useDshstRailStore()`：`useState(() => dshstGetState())` + `dshstSubscribeState(setStore)`，返回 store。
+  - `useDshstRailEntries()`：官方 `sidebar.panellist` 的初始读取与 `dshstSlots.subscribe` effect 从 rail.js 整体移出，含 cleanup/disposable 兼容。
+  - `useDshstRailBodyPublishers(store)`：保持原顺序/选择器/依赖/cleanup 的全部发布 effects：
+    - `data-dshst-off` 主开关；
+    - `--dshst-rail-w` 轨道宽度；
+    - tree scale + inverse、正文行高、字距、字重、OpenType features、terminal ligatures 与对应清理；
+    - `--dshst-row-height` + `data-dshst-row-height`；
+    - `data-dshst-rainbow`；
+    - footer/account scale 与对应 attrs；
+    - `data-dshst-foot-folded`。
+  - `useDshstNativeCollapsedFlag(enabled, nativeCollapsed)`：native compact collapsed 下发布/清理 `data-dshst-native-collapsed`，参数名替换为 enabled，逻辑与依赖 `[nativeCollapsed, enabled]` 不变。
+- `src/rail.js`：
+  - 顶部状态改为 `store = useDshstRailStore()` / `entries = useDshstRailEntries()`，调用 `useDshstRailBodyPublishers(store)` 与 `useDshstNativeCollapsedFlag(...)`；删除原生 effect 块。
+  - **708 → 566 行**；`SidebarRail` 约 **291 → 149 行**；组件自身现在 **0 useState / 1 useRef（navRef）/0 useEffect**（状态与生命周期全部在职责 hooks 中，仍通过自定义 hooks 调用）。
+- `build.mjs`：PARTS 在 `rail.js` 后加 `rail-host.js`（`rail-surface-view.js` 前）；生产 `client.js` 重建 **424,351 bytes**。
+- `tests/browser/sidebar-fixture.html`：官方槽的 fake `subscribe` 真正维护 listener，并暴露 `addEntry()`；新增挂载后动态条目的回归能力。
+- `tests/browser/sidebar-smoke.mjs` 新增断言：
+  - 初始 `body.style --dshst-rail-w = 40px`；通过真实设置页 radio 切「宽松」→ store.railWidth=wide 且 body 变量=48px；切回「舒适」→40px；
+  - 运行后通过 fake 官方槽 `addEntry` 添加 inbox 条目 → rail 实时出现 `[data-dshst-id="inbox"]` 且渲染其 native 图标（验证 entries 订阅迁移）。
+- 验证：构建、`check.mjs` 15/15、`npm test` 44/44、时间线 + 通用侧栏两套浏览器 smoke 全通过；DSH 桌面端重载正常。
+
+边界：Rail 发布的其余外观变量（字号/行高/字重/features/rowHeight/footer scales/rainbow 等）由原样代码搬移与现有 rainbow/master/footfold smoke 保护；本轮新增强断言覆盖 railWidth 与动态 entries；尚未为每个 publisher 单独写浏览器数值断言，也未完成像素级基线。

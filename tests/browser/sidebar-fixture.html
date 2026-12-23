@@ -133,9 +133,20 @@
         { options: { id: 'automation', label: '自动化' }, component: nativeEntryIcon('automation') },
         { options: { id: 'notes', label: '笔记' }, component: nativeEntryIcon('notes') },
       ];
+      const slotListeners = new Set();
+      function addEntry(entry) {
+        entries.push(entry);
+        for (const callback of slotListeners) {
+          try { callback(); } catch (error) { /* fixture listener */ }
+        }
+      }
       const slots = {
         entriesOfSlot(name) { return name === 'sidebar.panellist' ? entries : []; },
-        subscribe() { return function unsubscribe() {}; },
+        subscribe(name, callback) {
+          if (name !== 'sidebar.panellist') return function unsubscribe() {};
+          slotListeners.add(callback);
+          return function unsubscribe() { slotListeners.delete(callback); };
+        },
         inject(_name, callback) { return callback(); },
         register(meta, component) {
           (registered[meta.name] || (registered[meta.name] = [])).push({ meta, component });
@@ -192,7 +203,7 @@
         railRoot.render(React.createElement(rail, { usePanelInfo }));
         const settingsRoot = ReactDOM.createRoot(document.getElementById('settingsRoot'));
         settingsRoot.render(React.createElement(settings));
-        window.__sidebarFixture = { layout, menus, entries, registered, disposers };
+        window.__sidebarFixture = { layout, menus, entries, registered, disposers, nativeEntryIcon, addEntry };
         window.__sidebarFixtureCleanup = function cleanupFixture() {
           railRoot.unmount();
           settingsRoot.unmount();

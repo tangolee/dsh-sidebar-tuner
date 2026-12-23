@@ -2772,8 +2772,8 @@ window.__ModuleLoader__.load({
       dshstUseLocaleRevision();
       const usePanelInfo = props && props.usePanelInfo;
       const active = usePanelInfo((info) => (info && info.activePanelId != null ? info.activePanelId : null));
-      const [entries, setEntries] = React.useState(() => dshstReadEntries());
-      const [store, setStore] = React.useState(() => dshstGetState());
+      const store = useDshstRailStore();
+      const entries = useDshstRailEntries();
       const navRef = React.useRef(null);
       const { geom, collapsed: collapsedState, collapsedBox, footerTop, railHeight } = useDshstRailGeometry(navRef, store.footFolded);
       useDshstTimelineAppearance(store);
@@ -2781,8 +2781,178 @@ window.__ModuleLoader__.load({
       const overlays = useDshstRailOverlays(tip);
       const { menu, picker, wsPicker, colorPicker, menuRef } = overlays;
 
-      React.useEffect(() => dshstSubscribeState(setStore), []);
+      useDshstRailBodyPublishers(store);
 
+      const ordered = dshstOrderEntries(entries, store.order);
+      const hiddenSet = new Set(store.hidden);
+      const visibleAll = ordered.filter((entry) => !hiddenSet.has(entry.id));
+      const drag = useDshstRailDrag({
+        navRef,
+        ordered,
+        visibleAll,
+        hideTip: tip.hide,
+        blocked: overlays.anyOpen,
+        commitOrder: (order) => dshstSetState((s) => { s.order = order; return s; }),
+      });
+      const { dragRef } = drag;
+
+      const select = React.useCallback((id) => {
+        tip.hide();
+        try {
+          const layout = dshstGetLayout();
+          if (id === null) {
+            const drawer = document.querySelector('[data-sidebar-drawer]');
+            if (drawer !== null && layout && typeof layout.toggleSidebar === 'function') { layout.toggleSidebar(); return; }
+          }
+          if (layout && typeof layout.selectPanel === 'function') layout.selectPanel(id);
+          if (id === null) document.dispatchEvent(new CustomEvent('dsh-panel-activate', { detail: null }));
+        } catch (e) { /* navigation failures must never break the rail */ }
+      }, []);
+
+      const toggleHidden = (id) => {
+        dshstSetState((s) => {
+          if (s.hidden.includes(id)) s.hidden = s.hidden.filter((x) => x !== id);
+          else s.hidden = s.hidden.concat(id);
+          return s;
+        });
+      };
+      const resetState = () => { dshstSetState((s) => { s.order = []; s.hidden = []; s.icons = {}; s.railColors = {}; s.qoderOffset = 0; s.railFolded = false; return s; }); };
+      const pickIcon = (id, key) => {
+        dshstSetState((s) => {
+          if (key === 'native') delete s.icons[id];
+          else s.icons[id] = key;
+          return s;
+        });
+        overlays.closePicker();
+      };
+      const pickWorkspaceIcon = (id, key) => {
+        dshstSetState((s) => {
+          if (!s.workspaceIcons || typeof s.workspaceIcons !== 'object') s.workspaceIcons = {};
+          if (key === 'native') delete s.workspaceIcons[id];
+          else s.workspaceIcons[id] = key;
+          return s;
+        });
+        overlays.closeWsPicker();
+      };
+      const pickColor = (choice) => {
+        if (colorPicker === null) return;
+        const color = choice === null ? null : dshstNormalizeColor(choice);
+        if (choice !== null && color === null) return;
+        dshstSetState((s) => {
+          if (colorPicker.kind === 'workspace') {
+            if (!s.workspaceColors || typeof s.workspaceColors !== 'object') s.workspaceColors = {};
+            if (color === null) delete s.workspaceColors[colorPicker.id];
+            else {
+              s.workspaceColors[colorPicker.id] = color;
+              if (!DSHST_RAINBOW_MODES.includes(s.rainbowFolders) || s.rainbowFolders === 'off') s.rainbowFolders = 'icons';
+            }
+          } else {
+            if (!s.railColors || typeof s.railColors !== 'object') s.railColors = {};
+            if (color === null) delete s.railColors[colorPicker.id];
+            else s.railColors[colorPicker.id] = color;
+          }
+          return s;
+        });
+        overlays.closeColorPicker();
+      };
+
+      const homeLabel = dshstUI('home');
+      const navLabel = dshstUI('nav');
+      const collapsed = collapsedState;
+      // Collapsed inherits the expanded rail's style — one setting drives both:
+      //   railStyle = 'default' (compact native) → native collapse scheme: on
+      //       collapse the rail docks to the host's collapsed position at the top
+      //       (40px column, 36px buttons, primary ink), still self-drawn so the
+      //       right-click menu / icon picking keep working.
+      //   railStyle = 'qoder' (floating capsule) → floating scheme: on collapse
+      //       the rail stays exactly where it was during expansion; only the
+      //       session area shrinks while the host expands the content area.
+      const qoderStyle = store.railStyle === 'qoder';
+      const nativeCollapsed = collapsed && !qoderStyle;
+      // Collapsed Qoder rail may retract itself when it would cover the timeline:
+      // only the slim restore handle at the very left edge stays. Expanding the
+      // sidebar shows the full rail again; the retracted preference is remembered
+      // for the next collapse.
+      const foldedFloating = qoderStyle && collapsed && store.railFolded === true;
+      const grip = useDshstRailGripMove({
+        navRef, geom, collapsedBox, nativeCollapsed, qoderStyle,
+        enabled: store.enabled !== false, storedOffset: store.qoderOffset,
+        footerTop, railHeight, hideTip: tip.hide,
+      });
+      const { railLeftPx, railTopPx, railMaxHeightPx } = grip.placement;
+      const foldRail = () => {
+        tip.hide(); overlays.closeAll();
+        dshstSetState((s) => { s.railFolded = true; return s; });
+      };
+      const unfoldRail = () => {
+        tip.hide();
+        dshstSetState((s) => { s.railFolded = false; return s; });
+      };
+      // Native collapsed scheme reproduces the host rail geometry (40px column,
+      // 36px buttons, 2px gap). Floating/Qoder keeps the width setting and anchor.
+      const railWidthPx = nativeCollapsed ? 40 : (DSHST_RAIL_WIDTHS[store.railWidth] || DSHST_RAIL_WIDTHS.comfortable);
+      const iconPx = DSHST_ICON_SIZES[store.iconSize] || DSHST_ICON_SIZES.medium;
+      useDshstNativeCollapsedFlag(store.enabled !== false, nativeCollapsed);
+      const tipBind = (label) => ({
+        onPointerEnter: (event) => { if (event.pointerType === 'touch' || dragRef.current !== null) return; tip.show(event.currentTarget, label); },
+        onPointerLeave: () => tip.hide(),
+        onPointerCancel: () => tip.hide(),
+        onFocus: (event) => { if (event.currentTarget.matches(':focus-visible')) tip.show(event.currentTarget, label, true); },
+        onBlur: () => tip.hide(),
+      });
+
+      // Master switch off: render none of the plugin's overlay UI (rail, tips,
+      // menus, icon pickers, drag ghost, collapsed restore handle). All hooks
+      // above still run so the switch can bring the rail back without a remount.
+      if (store.enabled === false) return null;
+
+      return h(RailSurfaceView, {
+        qoderStyle, nativeCollapsed, collapsed, foldedFloating, geom,
+        railLeftPx, railTopPx, railMaxHeightPx, railWidthPx, iconPx,
+        store, active, visible: drag.visible, ordered, hiddenSet, homeLabel, navLabel,
+        drag, overlays, grip, tipBind, hideTip: tip.hide, select, foldRail, unfoldRail,
+        menu, picker, wsPicker, colorPicker, menuRef,
+        pickIcon, pickWorkspaceIcon, pickColor, toggleHidden, resetState,
+        navRef, tipNode: tip.node,
+      });
+    }
+
+
+    /* ---------------------------------------------------------------------------
+     * Rail host-state coordination (extracted from SidebarRail, 0.5.7 debt).
+     *
+     * Owns the persistent-store subscription, official panel-entry subscription,
+     * and every body attribute/CSS-variable publication effect. No visual markup,
+     * no navigation/selection policy. Each effect preserves original selectors,
+     * write conditions, dependencies and cleanup so disabling the plugin/master
+     * switch restores the shipped sidebar in the same way.
+     * ------------------------------------------------------------------------- */
+    function useDshstRailStore() {
+      const [store, setStore] = React.useState(() => dshstGetState());
+      React.useEffect(() => dshstSubscribeState(setStore), []);
+      return store;
+    }
+
+    function useDshstRailEntries() {
+      const [entries, setEntries] = React.useState(() => dshstReadEntries());
+      React.useEffect(() => {
+        const refresh = () => setEntries(dshstReadEntries());
+        refresh();
+        let off = null;
+        try {
+          if (dshstSlots && typeof dshstSlots.subscribe === 'function') {
+            const result = dshstSlots.subscribe('sidebar.panellist', refresh);
+            if (typeof result === 'function') off = result;
+            else if (result && typeof result.dispose === 'function') off = () => { try { result.dispose(); } catch (e) {} };
+          }
+        } catch (e) { /* best effort */ }
+        return () => { if (off) { try { off(); } catch (e) {} } };
+      }, []);
+      return entries;
+    }
+
+    /** Publish all persisted appearance knobs to body attributes/variables. */
+    function useDshstRailBodyPublishers(store) {
       // Master switch (0.5.2). data-dshst-ui stays on so this plugin's own settings
       // page keeps its styling while management is off; data-dshst-off suppresses
       // every change to the native sidebar. The stored preferences stay intact.
@@ -2902,161 +3072,15 @@ window.__ModuleLoader__.load({
         else document.body.removeAttribute('data-dshst-foot-folded');
         return () => { try { document.body.removeAttribute('data-dshst-foot-folded'); } catch (e) { /* ignore */ } };
       }, [store.footFolded, store.enabled]);
+    }
 
+    /** Reserve the collapsed native rail column only while that geometry is active. */
+    function useDshstNativeCollapsedFlag(enabled, nativeCollapsed) {
       React.useEffect(() => {
-        const refresh = () => setEntries(dshstReadEntries());
-        refresh();
-        let off = null;
-        try {
-          if (dshstSlots && typeof dshstSlots.subscribe === 'function') {
-            const result = dshstSlots.subscribe('sidebar.panellist', refresh);
-            if (typeof result === 'function') off = result;
-            else if (result && typeof result.dispose === 'function') off = () => { try { result.dispose(); } catch (e) {} };
-          }
-        } catch (e) { /* best effort */ }
-        return () => { if (off) { try { off(); } catch (e) {} } };
-      }, []);
-
-      const ordered = dshstOrderEntries(entries, store.order);
-      const hiddenSet = new Set(store.hidden);
-      const visibleAll = ordered.filter((entry) => !hiddenSet.has(entry.id));
-      const drag = useDshstRailDrag({
-        navRef,
-        ordered,
-        visibleAll,
-        hideTip: tip.hide,
-        blocked: overlays.anyOpen,
-        commitOrder: (order) => dshstSetState((s) => { s.order = order; return s; }),
-      });
-      const { dragRef } = drag;
-
-      const select = React.useCallback((id) => {
-        tip.hide();
-        try {
-          const layout = dshstGetLayout();
-          if (id === null) {
-            const drawer = document.querySelector('[data-sidebar-drawer]');
-            if (drawer !== null && layout && typeof layout.toggleSidebar === 'function') { layout.toggleSidebar(); return; }
-          }
-          if (layout && typeof layout.selectPanel === 'function') layout.selectPanel(id);
-          if (id === null) document.dispatchEvent(new CustomEvent('dsh-panel-activate', { detail: null }));
-        } catch (e) { /* navigation failures must never break the rail */ }
-      }, []);
-
-      const toggleHidden = (id) => {
-        dshstSetState((s) => {
-          if (s.hidden.includes(id)) s.hidden = s.hidden.filter((x) => x !== id);
-          else s.hidden = s.hidden.concat(id);
-          return s;
-        });
-      };
-      const resetState = () => { dshstSetState((s) => { s.order = []; s.hidden = []; s.icons = {}; s.railColors = {}; s.qoderOffset = 0; s.railFolded = false; return s; }); };
-      const pickIcon = (id, key) => {
-        dshstSetState((s) => {
-          if (key === 'native') delete s.icons[id];
-          else s.icons[id] = key;
-          return s;
-        });
-        overlays.closePicker();
-      };
-      const pickWorkspaceIcon = (id, key) => {
-        dshstSetState((s) => {
-          if (!s.workspaceIcons || typeof s.workspaceIcons !== 'object') s.workspaceIcons = {};
-          if (key === 'native') delete s.workspaceIcons[id];
-          else s.workspaceIcons[id] = key;
-          return s;
-        });
-        overlays.closeWsPicker();
-      };
-      const pickColor = (choice) => {
-        if (colorPicker === null) return;
-        const color = choice === null ? null : dshstNormalizeColor(choice);
-        if (choice !== null && color === null) return;
-        dshstSetState((s) => {
-          if (colorPicker.kind === 'workspace') {
-            if (!s.workspaceColors || typeof s.workspaceColors !== 'object') s.workspaceColors = {};
-            if (color === null) delete s.workspaceColors[colorPicker.id];
-            else {
-              s.workspaceColors[colorPicker.id] = color;
-              if (!DSHST_RAINBOW_MODES.includes(s.rainbowFolders) || s.rainbowFolders === 'off') s.rainbowFolders = 'icons';
-            }
-          } else {
-            if (!s.railColors || typeof s.railColors !== 'object') s.railColors = {};
-            if (color === null) delete s.railColors[colorPicker.id];
-            else s.railColors[colorPicker.id] = color;
-          }
-          return s;
-        });
-        overlays.closeColorPicker();
-      };
-
-      const homeLabel = dshstUI('home');
-      const navLabel = dshstUI('nav');
-      const collapsed = collapsedState;
-      // Collapsed inherits the expanded rail's style — one setting drives both:
-      //   railStyle = 'default' (compact native) → native collapse scheme: on
-      //       collapse the rail docks to the host's collapsed position at the top
-      //       (40px column, 36px buttons, primary ink), still self-drawn so the
-      //       right-click menu / icon picking keep working.
-      //   railStyle = 'qoder' (floating capsule) → floating scheme: on collapse
-      //       the rail stays exactly where it was during expansion; only the
-      //       session area shrinks while the host expands the content area.
-      const qoderStyle = store.railStyle === 'qoder';
-      const nativeCollapsed = collapsed && !qoderStyle;
-      // Collapsed Qoder rail may retract itself when it would cover the timeline:
-      // only the slim restore handle at the very left edge stays. Expanding the
-      // sidebar shows the full rail again; the retracted preference is remembered
-      // for the next collapse.
-      const foldedFloating = qoderStyle && collapsed && store.railFolded === true;
-      const grip = useDshstRailGripMove({
-        navRef, geom, collapsedBox, nativeCollapsed, qoderStyle,
-        enabled: store.enabled !== false, storedOffset: store.qoderOffset,
-        footerTop, railHeight, hideTip: tip.hide,
-      });
-      const { railLeftPx, railTopPx, railMaxHeightPx } = grip.placement;
-      const foldRail = () => {
-        tip.hide(); overlays.closeAll();
-        dshstSetState((s) => { s.railFolded = true; return s; });
-      };
-      const unfoldRail = () => {
-        tip.hide();
-        dshstSetState((s) => { s.railFolded = false; return s; });
-      };
-      // Native collapsed scheme reproduces the host rail geometry (40px column,
-      // 36px buttons, 2px gap). Floating/Qoder keeps the width setting and anchor.
-      const railWidthPx = nativeCollapsed ? 40 : (DSHST_RAIL_WIDTHS[store.railWidth] || DSHST_RAIL_WIDTHS.comfortable);
-      const iconPx = DSHST_ICON_SIZES[store.iconSize] || DSHST_ICON_SIZES.medium;
-      // Native compact collapsed: the host hides its sidebar column completely
-      // (main content starts at x=0), while our docked rail still occupies
-      // x=8..48. Publish the state so CSS reserves that 48px column for the centre
-      // column; otherwise the rail paints over the conversation title and tabs.
-      React.useEffect(() => {
-        if (store.enabled !== false && nativeCollapsed) document.body.setAttribute('data-dshst-native-collapsed', '');
+        if (enabled !== false && nativeCollapsed) document.body.setAttribute('data-dshst-native-collapsed', '');
         else document.body.removeAttribute('data-dshst-native-collapsed');
         return () => { try { document.body.removeAttribute('data-dshst-native-collapsed'); } catch (e) { /* ignore */ } };
-      }, [nativeCollapsed, store.enabled]);
-      const tipBind = (label) => ({
-        onPointerEnter: (event) => { if (event.pointerType === 'touch' || dragRef.current !== null) return; tip.show(event.currentTarget, label); },
-        onPointerLeave: () => tip.hide(),
-        onPointerCancel: () => tip.hide(),
-        onFocus: (event) => { if (event.currentTarget.matches(':focus-visible')) tip.show(event.currentTarget, label, true); },
-        onBlur: () => tip.hide(),
-      });
-
-      // Master switch off: render none of the plugin's overlay UI (rail, tips,
-      // menus, icon pickers, drag ghost, collapsed restore handle). All hooks
-      // above still run so the switch can bring the rail back without a remount.
-      if (store.enabled === false) return null;
-
-      return h(RailSurfaceView, {
-        qoderStyle, nativeCollapsed, collapsed, foldedFloating, geom,
-        railLeftPx, railTopPx, railMaxHeightPx, railWidthPx, iconPx,
-        store, active, visible: drag.visible, ordered, hiddenSet, homeLabel, navLabel,
-        drag, overlays, grip, tipBind, hideTip: tip.hide, select, foldRail, unfoldRail,
-        menu, picker, wsPicker, colorPicker, menuRef,
-        pickIcon, pickWorkspaceIcon, pickColor, toggleHidden, resetState,
-        navRef, tipNode: tip.node,
-      });
+      }, [nativeCollapsed, enabled]);
     }
 
 

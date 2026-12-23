@@ -17,7 +17,7 @@ import { fileURLToPath } from 'node:url';
 const root = path.dirname(fileURLToPath(import.meta.url));
 const OUT = path.join(root, 'client.js');
 const DEV = process.argv.includes('--dev') || process.argv.includes('--watch');
-const PARTS = ['bridge.js', 'i18n.js', 'icons.js', 'store.js', 'rail-geometry.js', 'rail-drag.js', 'rail-grip.js', 'rail-overlays.js', 'rail.js', 'rail-surface-view.js', 'rail-overlays-view.js', 'timeline.js', 'settings.js', 'plugin.js', ...(DEV ? ['dev.js'] : [])]
+const PARTS = ['bridge.js', 'i18n.js', 'icons.js', 'store.js', 'rail-geometry.js', 'rail-drag.js', 'rail-grip.js', 'rail-overlays.js', 'rail.js', 'rail-host.js', 'rail-surface-view.js', 'rail-overlays-view.js', 'timeline.js', 'settings.js', 'plugin.js', ...(DEV ? ['dev.js'] : [])]
   .map((f) => path.join(root, 'src', f));
 const CSS_FILES = ['rail.css', 'settings.css', 'timeline.css', ...(DEV ? ['dev.css'] : [])].map((f) => path.join(root, 'src', 'styles', f));
 const REV_FILE = path.join(root, '.dev-rev');

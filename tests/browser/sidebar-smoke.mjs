@@ -122,6 +122,13 @@ try {
     setDisplay: 'flex', setDirection: 'column', segDisplay: 'flex',
     switchWidth: '40px', chipHeight: '26px', miniHeight: '24px',
   }, 'settings.css is loaded in production and keeps original control geometry');
+  assert.equal(await page.evaluate(() => document.body.style.getPropertyValue('--dshst-rail-w')), '40px');
+  await settings.getByRole('radio', { name: '宽松' }).click();
+  await waitStored("s.railWidth === 'wide'");
+  assert.equal(await page.evaluate(() => document.body.style.getPropertyValue('--dshst-rail-w')), '48px', 'railWidth host publisher updates its body variable');
+  await settings.getByRole('radio', { name: '舒适' }).click();
+  await waitStored("s.railWidth === 'comfortable'");
+  assert.equal(await page.evaluate(() => document.body.style.getPropertyValue('--dshst-rail-w')), '40px');
   await capture(page, 'sidebar-01-native-expanded.png');
 
   // Navigation is delegated to the host layout service; no click handler is reimplemented in the test.
@@ -363,6 +370,14 @@ try {
   assert.equal(await page.locator('body').getAttribute('data-dshst-timeline-pos'), 'right');
   assert.equal(await rail.locator('[data-dshst-id="files"]').getAttribute('data-dshst-color'), '');
   assert.deepEqual(await entryIds(), ['notes', 'files', 'automation']);
+
+  // Official slot subscription refreshes entries after mount (useDshstRailEntries).
+  await page.evaluate(() => window.__sidebarFixture.addEntry({
+    options: { id: 'inbox', label: '收件箱' },
+    component: window.__sidebarFixture.nativeEntryIcon('inbox'),
+  }));
+  await page.waitForSelector('.dshst-rail [data-dshst-id="inbox"]');
+  assert.equal(await rail.locator('[data-dshst-id="inbox"] [data-native-entry="inbox"]').count(), 1);
 
   assert.deepEqual(pageErrors, [], 'browser page errors');
   assert.deepEqual(consoleErrors, [], 'browser console errors');
