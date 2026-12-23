@@ -1,6 +1,6 @@
 # sidebar-tuner 开发规范与交接文档
 
-> 适用版本：`0.5.7-alpha.2`（右侧「清透星轨」时间线 + 主会话「轻纸浮光」；会话串线已取消）
+> 适用版本：`0.5.7` 正式版（双层羽毛扫光 +「清透星轨」时间线 +「轻纸浮光」；会话串线已取消；后续还债留 0.5.8）
 > 基线仓库：`D:\Develop\gitrepository\dsh-sidebar-tuner`
 > 远端：`https://github.com/tangolee/dsh-sidebar-tuner.git`
 > 最后核验：2026-12-23，本机实机通过
@@ -15,7 +15,7 @@
 |---|---|---|
 | `0.5.7-alpha.0` | 运行中会话双层羽毛扫光 | 已提交 `15c62dd`，已推送分支 `feat/0.5.7-alpha.0-sheen` |
 | `0.5.7-alpha.1` | 主会话右侧「清透星轨」轮次时间线 + 原生/位置开关 | **当前工作区实现完成，待提交/推送** |
-| `0.5.7-alpha.2` | 合入本机「轻纸浮光」并与重构基线集成；无会话串线 | **本机 PROTON 合并完成，待推送验收** |
+| `0.5.7` | 汇总扫光/清透星轨/轻纸浮光与结构还债，正式发布 | **发布中：版本与文档正式化，见 §15** |
 | `0.5.7` 后续 alpha | 只做细节打磨与还债，不再堆新功能 | 规划 |
 | `0.5.8` | 主会话区整体美化 | 规划；新功能放独立 conversation 模块 |
 | `0.5.9` | 性能优化（先量化再改） | 规划 |
@@ -713,3 +713,11 @@ smoke 断言（真实浏览器执行，不用 jsdom/字符串模拟行为）：
   - 右键「笔记」→ menu 中该 `menuitemcheckbox` 的 `aria-checked` 从 true 点击为 false，store.hidden 含 notes 且 rail 中该按钮消失；再次点击恢复 true、按钮重新出现，Escape 关闭菜单。
   - 右键 →「恢复默认」→ store.order/hidden/icons/railColors 全空、qoderOffset=0、railFolded=false，files 恢复原生图标并移除 rail 自定义色属性；workspace 自定义与其它字段未被清掉。
 - 验证：`node build.mjs`、`node --check client.js`、`node scripts/check.mjs` **17/17**、`npm test` **44/44**、`npm run test:e2e` **两套全通过**。本轮仍为 fixture/无头浏览器验证，真实 DSH 人工观感/手感与像素基线保持为后续任务。
+
+## 15. 2026-12-23 · 0.5.7 正式版发布
+
+- 用户明确指示将整合后的功能分支推入主分支、构建 **`0.5.7` 正式版** 并发布 GitHub Release 与 npm；剩余的像素/真实宿主基线、后续结构或样式还债留到 **0.5.8**，本轮不扩大功能范围。
+- 版本正式化：`package.json` / `package-lock.json` / `src/plugin.js` / `scripts/check.mjs` / 两套 smoke mounted 断言统一 `0.5.7`；`CHANGELOG.md` 将 alpha.0/alpha.1/alpha.2 合并归档到单个 `## 0.5.7 — 2026-12-23` 正式版（各视觉与还债作为三级小节），不改历史版本记录。
+- 中英文 README：当前版本与安装示例升级 `0.5.7`，更高版本示例改 `0.5.8`；新增「清透星轨」时间线、轻纸浮光与 5.6s 双层羽毛扫光说明，设置分组/恢复默认同步写清时间线默认原生样式、右侧位置。包描述同步正式功能集合。
+- 发布前验证（PROTON）：生产 `client.js` **436353 bytes**；`node --check client.js` 通过；`check.mjs` **17/17**；`npm test` **44/44**；两套 Playwright smoke 全通过；`git diff --check` 干净；新增文档行无禁用硬词。`npm pack --dry-run` 为 **11 个公开文件**，packed **196075 bytes** / unpacked **653346 bytes**，不含 tests/scripts/HANDOFF/锁文件/临时产物。
+- 发布动作：release 提交从功能分支 fast-forward 到 `main`，推送 `main` 与附注 tag `v0.5.7`；GitHub Release 附正式 `dsh-sidebar-tuner-0.5.7.tgz`，npm 公共源发布 `dsh-sidebar-tuner@0.5.7` 并核验 `latest`、tarball integrity、Release 资产哈希与下载；发布后将本机 desktop profile 从 link 切回 npm 在线 `0.5.7` 并核对 installed client 哈希。临时 npmrc/tgz/截图清理，不写仓库或文档。

@@ -409,7 +409,7 @@ try {
 
   assert.deepEqual(pageErrors, [], 'browser page errors');
   assert.deepEqual(consoleErrors, [], 'browser console errors');
-  assert.equal(infoLogs.filter((line) => line.includes('mounted 0.5.7-alpha.2')).length, 2, 'plugin booted on first load and reload');
+  assert.equal(infoLogs.filter((line) => line.includes('mounted 0.5.7')).length, 2, 'plugin booted on first load and reload');
   console.log('sidebar browser smoke: passed');
   console.log('  native expanded: ready geometry, real slot entries/native icons, layout.selectPanel delegation, footer toggle');
   console.log('  menus: icon picker replacement, normalised custom rail color, workspace menu pickers + rainbow tagging');

@@ -2,11 +2,11 @@
 
 **[简体中文](README.md) · English**
 
-A client-side tuning plugin for the DSH desktop sidebar and body typography: a model-driven persistent icon rail, Compact native and Floating-bar styles, a bundled icon library, rainbow workspace folders and custom colors, workspace-folder icons, session-tree scale and density, body typography, terminal ligatures, independent scaling for the footer actions area and account entry, a footer fold bar and a master switch for sidebar management, plus a floating main-session card and a matching floating card for the expanded right sidebar, sidebar hover micro-interactions and a breathing glow with a diagonal sheen on the running session — everything live and saved automatically.
+A client-side tuning plugin for the DSH desktop sidebar and body typography: a model-driven persistent icon rail, Compact native and Floating-bar styles, a bundled icon library, rainbow workspace folders and custom colors, workspace-folder icons, session-tree scale and density, body typography, terminal ligatures, independent scaling for the footer actions area and account entry, a footer fold bar and a master switch for sidebar management, plus a floating main-session card and a matching floating card for the expanded right sidebar, Quiet Paper main-conversation refinements, an optional Clear Star Trail turn navigator, sidebar hover micro-interactions and a breathing glow with a double-layer feather sheen on the running session — everything live and saved automatically.
 
 ![dsh-sidebar-tuner: icon rail, session tree, footer actions area and typography](https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/hero-1280x640.png)
 
-**Current version: `0.5.6` (stable)**
+**Current version: `0.5.7` (stable)**
 
 ## Screenshots
 
@@ -81,10 +81,12 @@ The settings page is registered inside DSH's **native Settings** modal. Full lon
 
 - **Floating main-session card**: the main session area becomes its own rounded, elevated card. Expanded, it sits flush against the sidebar (`0px` left gap) with `10px` top/right/bottom breathing room, an `18px` radius, a 1px theme-aware rim and two soft shadows. Collapsed mode has its own left gap (`10px`) so the card never glues itself to the viewport edge. Rim and shadows adapt to light/dark themes without backdrop blur; every gap, radius and shadow parameter is driven by `--dshst-float-*` variables and is live-tunable from the Dev Lab in dev builds.
 - **Floating expanded right sidebar**: in normal (push) mode the expanded right sidebar is a tall floating card too, with the same `10px` top/right/bottom breathing room, `18px` radius, theme-aware rim and two soft shadows, plus a clear gutter beside the main session card. Both cards share the `--dshst-float-*` parameters. Its radius, fill, rim and shadow ride the native docked surface itself during the host slide, so there is no second animation to drift out of sync and no backdrop blur. A fullscreen right sidebar keeps its native presentation.
+- **Clear Star Trail turn navigator (experimental skin, off by default)**: choose Right (default) or Left under Settings → sidebar-tuner → Conversation timeline. Position and skin are independent: native mode still mirrors DSH’s original ticks and preview to the chosen side; only selecting “Clear Star Trail (Experimental)” applies the blue-dot skin — hollow dots for unloaded turns, filled dots for loaded turns, and a short capsule with a restrained halo for the current turn. There is no vertical reading line or floating track plate, and click, keyboard, hover preview, history loading and virtual scrolling keep their native behaviour.
+- **Quiet Paper main-conversation refinements**: the floating main card gains static bright-to-shaded inner rim light. User bubbles get a faint accent-tinted diagonal wash, a fine top inner highlight and a soft contact shadow. Code blocks and inline code share cooler paper tones, with rounded fenced blocks, a pale blue hairline and a light outer shadow. The header rule fades at both ends; the active tab has a tinted rounded wash, inner highlight and short gradient underline. The composer shows a pale accent focus ring, and the primary send/stop button makes a small hover/press scale. Shadows do not animate; reduced motion removes the scaling and transitions.
 - **Workspace header actions** (search, filter, add workspace): use the same hover wash as the icon rail, nudge the button up `1px`, and spring the glyph to `scale(1.1) rotate(-6deg)`; pressing settles it back.
 - **New-session button**: carries a faint resting shadow; on hover it rises `1.5px` with a deeper soft shadow and slightly crisper border, while the glyph nudges up and scales; pressing settles it down.
 - **Session tree**: session rows lift `1px` on hover with a soft shadow; the active session and workspace folder rows keep a `-0.5px` resting elevation, and the active session rises to `-1.5px` on hover. Works alongside the 0.5.3 rainbow folders and custom colours.
-- **Running session**: the running session slot carries a 3.2s breathing glow in its workspace colour (or the theme accent) plus a diagonal highlight band sweeping left to right once per cycle. Drag insert indicators keep priority, and reduced-motion mode swaps the animation for a static tinted halo.
+- **Running session**: keeps its 3.2s breathing glow and adds an independent 5.6s double-layer feather sheen that occasionally sweeps across: a wider low-opacity tinted tail beneath a narrow bright white core, feathered at both ends. Drag insertion indicators keep priority; reduced-motion mode removes the sweep and keeps a static tinted halo.
 - Micro-motion only runs on fine-pointer hover devices; `prefers-reduced-motion: reduce` removes movement and transitions, keeping only static washes/shadows.
 
 ### Collapse, retract and drag
@@ -171,9 +173,9 @@ Body typography affects conversation text blocks only. **Code blocks, terminal f
 ### Settings and reset
 
 - Open via the gear button or DSH native Settings → **sidebar-tuner**.
-- Groups: **Sidebar management · Icon rail · Session tree · Body typography · Footer actions & account · Reset / Customisation**.
+- Groups: **Sidebar management · Icon rail · Session tree · Body typography · Conversation timeline · Footer actions & account · Reset / Customisation**.
 - Every change applies immediately and saves automatically.
-- **Reset everything** restores sidebar management to enabled, rail style/width/icon size/icon spacing, tree scale/row height, body and terminal typography, footer actions and account entry scales, icon and workspace-folder customisation, rainbow folders to Off, active-session follow to On, all workspace/rail custom colors to empty, footer fold, floating position and retracted state.
+- **Reset everything** restores sidebar management to enabled, rail style/width/icon size/icon spacing, tree scale/row height, body and terminal typography, footer actions and account entry scales, icon and workspace-folder customisation, rainbow folders to Off, active-session follow to On, all workspace/rail custom colors to empty, footer fold, floating position and retracted state, and the conversation timeline back to native/right.
 - **Reset customisation only** clears order, visibility, rail icons, workspace icons, workspace/rail custom colors, turns rainbow folders Off and active-session follow back On, and resets floating offset and retracted state; rail appearance, scales, typography and the master switch stay unchanged.
 
 ## Installation and updates
@@ -182,18 +184,18 @@ In DSH Plugin Manager → Add plugin → **Package name or address**, you can en
 
 ### Option 1: Direct GitHub Release tarball link (available now, recommended)
 
-Paste the v0.5.6 release asset URL into Plugin Manager:
+Paste the v0.5.7 release asset URL into Plugin Manager:
 
 ```text
-https://github.com/tangolee/dsh-sidebar-tuner/releases/download/v0.5.6/dsh-sidebar-tuner-0.5.6.tgz
+https://github.com/tangolee/dsh-sidebar-tuner/releases/download/v0.5.7/dsh-sidebar-tuner-0.5.7.tgz
 ```
 
-- Set to stable `0.5.6` (does not follow `main`). GitHub addresses and direct `.tgz` links bypass npm registries, so this machine must reach GitHub directly or through a configured proxy.
-- Release page: <https://github.com/tangolee/dsh-sidebar-tuner/releases/tag/v0.5.6>; the asset can also be downloaded manually for archival.
+- Set to stable `0.5.7` (does not follow `main`). GitHub addresses and direct `.tgz` links bypass npm registries, so this machine must reach GitHub directly or through a configured proxy.
+- Release page: <https://github.com/tangolee/dsh-sidebar-tuner/releases/tag/v0.5.7>; the asset can also be downloaded manually for archival.
 
 ### Option 2: Local directory / offline install
 
-Download and extract `dsh-sidebar-tuner-0.5.6.tgz` (an npm tarball extracts to a `package` directory), then enter that directory's absolute path in Plugin Manager, for example:
+Download and extract `dsh-sidebar-tuner-0.5.7.tgz` (an npm tarball extracts to a `package` directory), then enter that directory's absolute path in Plugin Manager, for example:
 
 ```text
 D:\plugins\sidebar-tuner\package
@@ -211,15 +213,15 @@ Installs from the repository and follows the latest commit on the default branch
 
 ### Option 4: npm package name
 
-Now that `0.5.6` is published to npm, install the stable release by package name in Plugin Manager:
+Now that `0.5.7` is published to npm, install the stable release by package name in Plugin Manager:
 
 ```text
-dsh-sidebar-tuner@0.5.6
+dsh-sidebar-tuner@0.5.7
 ```
 
-When a newer stable version is published (e.g. `0.5.7`), the native manager reads available versions from the configured npm registry and offers an update on the detail page. If `0.5.6` is not yet visible in the manager, use Option 1 or 2 (GitHub Release or local directory).
+When a newer stable version is published (e.g. `0.5.8`), the native manager reads available versions from the configured npm registry and offers an update on the detail page. If `0.5.7` is not yet visible in the manager, use Option 1 or 2 (GitHub Release or local directory).
 
-> Prereleases (such as `0.5.0-alpha.10`) are hidden behind “Show prerelease versions” in the native version list; stable `0.5.6` needs no checkbox.
+> Prereleases (such as `0.5.0-alpha.10`) are hidden behind “Show prerelease versions” in the native version list; stable `0.5.7` needs no checkbox.
 
 ### Requirements
 
@@ -229,7 +231,7 @@ When a newer stable version is published (e.g. `0.5.7`), the native manager read
 ## Upgrading from 0.4.x
 
 1. Uninstall the enabled 0.4.x plugin and restart DSH.
-2. Install `0.5.6`. If the old folder still has `override.json`, first launch read-only maps `listScale`, `railWidth→Compact/Comfortable/Wide`, `foldedGap→icon spacing`, `terminalLigatures` and restored body-typography fields. The old icon rowHeight is not mapped to the new session-tree rowHeight; retired fields are dropped and existing 0.5 state is never overwritten.
+2. Install `0.5.7`. If the old folder still has `override.json`, first launch read-only maps `listScale`, `railWidth→Compact/Comfortable/Wide`, `foldedGap→icon spacing`, `terminalLigatures` and restored body-typography fields. The old icon rowHeight is not mapped to the new session-tree rowHeight; retired fields are dropped and existing 0.5 state is never overwritten.
 3. The five-page custom panel is gone: use DSH **native Settings → sidebar-tuner**. State stays in local storage; `override.json` and `live.css` are no longer written.
 4. Font family/size now belong to native DSH font settings; the old sidebar font family and terminal tracking are no longer offered.
 
