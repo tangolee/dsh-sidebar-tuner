@@ -2,8 +2,8 @@
  * Rail overlay state and lifecycle (extracted from SidebarRail, 0.5.7 debt).
  *
  * Owns which menu / icon picker / workspace picker / colour picker is open,
- * the menu's focus entry/return refs, the four-way Escape dismissal, the
- * workspace request subscriptions, and the state transition helpers.
+ * the menu's focus entry/return refs, the four-way Escape dismissal, one
+ * subscription to the shared workspace request bus, and state transitions.
  *
  * Rendering of menu/picker portals, data writes and store persistence remain
  * in SidebarRail. All closing transitions preserve the original setState order
@@ -17,8 +17,9 @@ function useDshstRailOverlays(tip) {
   const menuRef = React.useRef(null);
   const menuReturnFocusRef = React.useRef(null);
 
-  React.useEffect(() => dshstSubscribeWorkspacePicker(setWsPicker), []);
-  React.useEffect(() => dshstSubscribeWorkspaceColorPicker((request) => {
+  React.useEffect(() => dshstSubscribeWorkspaceRequests((kind, request) => {
+    if (kind === 'icon') { setWsPicker(request); return; }
+    if (kind !== 'color') return;
     tip.hide();
     setMenu(null);
     setPicker(null);
@@ -36,15 +37,10 @@ function useDshstRailOverlays(tip) {
     return () => document.removeEventListener('keydown', onKey, true);
   }, [menu, picker, wsPicker, colorPicker]);
 
-  // Right-click menu focus: move focus in on open, restore it on close, and
+  // Right-click menu: capture its trigger, move focus to the first action, and
   // support Arrow/Home/End navigation (Esc/Tab close through existing paths).
   React.useEffect(() => {
-    if (menu === null) {
-      const prev = menuReturnFocusRef.current;
-      menuReturnFocusRef.current = null;
-      if (prev && prev.isConnected && typeof prev.focus === 'function') { try { prev.focus(); } catch (e) { /* ok */ } }
-      return undefined;
-    }
+    if (menu === null) return undefined;
     menuReturnFocusRef.current = document.activeElement;
     const frame = window.requestAnimationFrame(() => {
       const root = menuRef.current;
@@ -54,6 +50,16 @@ function useDshstRailOverlays(tip) {
     });
     return () => window.cancelAnimationFrame(frame);
   }, [menu]);
+
+  // Restore the captured trigger only after every overlay is closed. Moving
+  // menu -> icon/colour picker keeps the ref alive, so keyboard focus returns
+  // to the originating rail button after a picker closes or is cancelled.
+  React.useEffect(() => {
+    if (anyOpen) return;
+    const prev = menuReturnFocusRef.current;
+    menuReturnFocusRef.current = null;
+    if (prev && prev.isConnected && typeof prev.focus === 'function') { try { prev.focus(); } catch (e) { /* ok */ } }
+  }, [anyOpen]);
 
   const onMenuKey = (event) => {
     const root = event.currentTarget;

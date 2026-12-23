@@ -1,6 +1,6 @@
 # sidebar-tuner 开发规范与交接文档
 
-> 适用版本：`0.5.8-alpha.0` 开发版（CSS 层叠还债 + 真实宿主自动验收/插件区域像素回归；0.5.7 正式版已发布，线上仍为 0.5.7）
+> 适用版本：`0.5.8-alpha.0` 开发版（CSS 层叠还债 + 真实宿主自动验收/像素回归 + 侧栏 P2 交互收口；0.5.7 正式版已发布，线上仍为 0.5.7）
 > 基线仓库：`D:\Develop\gitrepository\dsh-sidebar-tuner`
 > 远端：`https://github.com/tangolee/dsh-sidebar-tuner.git`
 > 最后核验：2026-12-23，本机实机通过
@@ -16,7 +16,7 @@
 | `0.5.7-alpha.0` | 运行中会话双层羽毛扫光 | 已提交 `15c62dd`，已推送分支 `feat/0.5.7-alpha.0-sheen` |
 | `0.5.7-alpha.1` | 主会话右侧「清透星轨」轮次时间线 + 原生/位置开关 | **当前工作区实现完成，待提交/推送** |
 | `0.5.7` | 汇总扫光/清透星轨/轻纸浮光与结构还债，正式发布 | **已发布 npm latest / GitHub Release v0.5.7，见 §15** |
-| `0.5.8-alpha.0` | CSS 层叠整理 + 真实 Electron 宿主 smoke：专用 profile 复用、真实设置/主题/减弱动态、四张插件区域像素基线 | **本地功能分支完成，见 §16、§17；未发布** |
+| `0.5.8-alpha.0` | CSS 层叠整理 + 真实 Electron 宿主 smoke + 侧栏 P2 交互收口（统一请求总线、单一恢复动作、ColorPicker roving keyboard、握把 pointercancel 回滚） | **已安装本机 desktop profile（link，哈希核对一致），见 §19；用户完全退出重启后人工验收，未发布** |
 | `0.5.7` 后续 alpha | 只做细节打磨与还债，不再堆新功能 | 规划 |
 | `0.5.8` | 主会话区整体美化 | 规划；新功能放独立 conversation 模块 |
 | `0.5.9` | 性能优化（先量化再改） | 规划 |
@@ -324,7 +324,7 @@ someField: {
 | ✅ 真实宿主网已建立（§17） | `tests/host/real-host-smoke.mjs` + `png.mjs` + `tests/host/baselines/` | 过去只有 fixture 浏览器 smoke，真实 Electron 整壳、设置宿主、深色/减弱动态只能靠人工 CUA；普通截图无基线且每次全新 profile 要重新登录 | `npm run test:host` 复用专用已引导 profile，只替换当前打包插件并清插件偏好；驱动真实 Electron 渲染器，断言挂载/设置/主题/减弱动态并逐像素核对4张插件区域 golden；`--update` 显式重录。剩余：真实多轮会话星轨/长历史/流式/拖拽/真实计费卡片等数据场景仍需后续专用 fixture（不能把新网当全量会话验收） |
 | P1 | 新功能/appearance | 时间线目前为纯 CSS 选择器方案；若 DSH 升级改 DOM/aria 结构需升级适配 | 在 `check.mjs` 增稳定钩子契约；真机升级后先验证；必要时加 `bridge` 标记（但保持行为不改） |
 | ✅ 已完成 | CSS 混合（本次还债） | settings 页面样式仍在 rail.css 里；dev 按钮样式也混在生产 CSS | 已拆 `settings.css`（223 行/7,785 bytes，生产加载）与 `dev.css`（42 行/1,937 bytes，仅 DEV 加载）；rail.css 1484→1240 行，原规则/选择器/文案/样式未改；静态门禁改 15 条 |
-| P2 | `rail.js` | 两组 workspace picker/color 队列几乎复制；IconPicker footer 两个按钮都走 native；ColorPicker 键盘导航弱 | 合并 pending bus；精简 footer；补 listbox 键盘 |
+| ✅ 已完成（§18） | `picker-controls.js` + `rail-overlays*.js` + `rail-surface-view.js` | 两组 workspace picker/color 队列几乎复制；IconPicker footer 两个按钮都走 native；ColorPicker 键盘导航弱；握把取消手势缺回归 | 已统一请求总线、单 footer「恢复默认」、24色卡 roving tabindex/全方向/Home/End/Enter/Esc/焦点归还；补可信 pointercancel 回归时发现并修复 tipBind 覆盖 onPointerCancel 的真实回滚缺陷。单测51/51、两类 smoke/真实宿主网均通过；剩余性能债按用户要求0.5.9做，真实会话数据场景用户自做 |
 | ✅ 已完成 | 包内容（alpha.1 提交前顺手还债） | `scripts/` 等不可运行脚本进 npm；内部 docs 随包出货 | `package.json files` 已精确为公开文件（含 `docs/REQUIREMENTS.md`），不再包含 `scripts/`/`docs/`/HANDOFF；`npm pack --dry-run` 验证 11 个公开文件 |
 | P2 | 仓库卫生 | `tmp/` 曾 2561 个忽略文件；根目录旧 `.tgz`、`live.css`、`override.json`、`.dev-rev` 残留；`CHANGELOG.md` 被 ignore 却已跟踪 | ignore 里备注强制跟踪；清理旧产物；文档明确不要提交缓存；补 CI（build+check+test） |
 
@@ -749,3 +749,21 @@ smoke 断言（真实浏览器执行，不用 jsdom/字符串模拟行为）：
 - **四张 golden** 在 `tests/host/baselines/win32-x64-dsh-0.3.0-rc.5-dsf-1.5/`：`01-native-light.png` 480×993、`02-settings-light.png` 864×1062（真实原生设置壳内的 sidebar-tuner 页面区域）、`03-qoder-light.png` 480×993、`04-qoder-dark.png` 480×993；加 `manifest.json`（hostVersion/build、插件版本、DSF、视口、每图region/RGBA SHA-256）。仅保存插件 rail/设置页面区域，裁掉原生账号/底部身份条，避免个人账号、模型选项等登录相关画面进入公开基线；四PNG合计约170KB。基线按 platform/arch/DSH版本/DSF 分键，其它宿主需在本机显式 `test:host:update` 重录并复核，不跨机混用。
 - **证据**：最终正常 `npm run test:host` 多次连续通过，4张逐像素 identical；故障注入把 `--dshst-accent` 暂时改为红色，网以 exit1 报四张差异 2866 / 3069 / 1666 / 1666 px 并于保留临时目录输出 `*-actual.png`/`*-diff.png`（红色标出活动图标）。恢复源码重建后再次全绿，现专用profile装回正常产物、偏好已清除；自建探测目录和故障工件已清理，仅保留固定profile/基线。
 - **边界**：真机自动网覆盖初始新会话壳、真实设置宿主、真实本地持久化、light/dark token、悬停/减弱动态；未覆盖也不冒充：真实多轮会话的“清透星轨”TurnNavigator预览/滚动/焦点、长历史/流式输出、真实拖拽手感、真实计费卡片高度、屏幕阅读器。时间线/主会话/拖拽等继续由 `tests/browser/*` fixture smoke 做行为回归；真实登录账号内容不做截图基线，后续若要覆盖上述真实数据场景应另建专用会话fixture并保持同样的隐私裁剪。
+
+## 18. 2026-12-23 深夜 · 0.5.8-alpha.0：侧栏 P2 交互小债收口
+
+- **用户分工**：真实会话数据场景由用户自己做；性能基线0.5.9做；本轮做侧栏剩余P2交互小债，完成后把alpha装回本机 desktop profile供用户手动测试。生产版本仍0.5.8-alpha.0（未发布）；此范围不改设置页显示版本，真实宿主四golden应保持逐像素一致。
+- **统一请求总线**：`src/picker-controls.js` 新增 `dshstCreatePickerRequestBus()`（构建PARTS在rail-overlays前）。内部一个 `pending Map(kind→request)` + 一个 `listeners Set`；request向现有监听者广播，任何非false返回即清掉该kind pending；若全拒收/抛错/未挂载则按kind排队。subscribe时只把pending交给新订阅者，不重放给已拒收的旧监听者。`rail.js` 删除两套 `dshstPendingWorkspace*` / listener sets，保留 `dshstRequestWorkspacePicker` / `dshstRequestWorkspaceColorPicker` 包装，新增 `dshstSubscribeWorkspaceRequests(listener(kind,request))`；`rail-overlays.js` 一个 effect订阅，icon→setWsPicker，color→tip.hide/menu/picker/wsPicker清理→setColorPicker。`plugin.js` 两个原生工作区菜单调用名不变。
+- **IconPicker / 焦点**：footer只保留一个 `.dshst-pickerFootBtn` 文案 `picker.restore`（恢复默认），点它仍 `onPick('native')` 清该条目的自定义图标；删除8个语言里的 `picker.useNative`（不再有调用）；顶部原生预览按钮保留。`useDshstRailOverlays` 的菜单焦点效果只负责进入菜单；新增 `anyOpen` 变false时归还触发按钮的effect，因此 menu→picker 期间不抢焦点，picker提交/取消后回到原 rail 按钮。菜单Tab关闭仍保留。
+- **ColorPicker**：`dshstColorGridTargetIndex(key,at,length,columns)` 纯函数；Left/Right阅读顺序且末尾不环回，Up/Down±8行且缺行原地，Home首/End尾，其余键null。24枚 `.dshst-swatch` roving tabindex：打开时当前预设聚焦、否则第一枚；全grid单Tab停靠点；onKeyDown只移动焦点并preventDefault，不提前提交；Enter/Space原生click应用，Esc取消；关闭后焦点回rail触发。draft颜色输入、色卡选中/aria-selected与自定义hex行为不变。
+- **实际缺陷：pointercancel被覆盖**：原 `rail-surface-view.js` 写 `Object.assign({握把事件}, tipBind(label))`，而 `tipBind` 含 `onPointerCancel:()=>tip.hide()`，后写覆盖了grip的取消→`onGripEnd(event,false)`。真实触摸取消会清pointer capture但预览state留在最后pointermove位置；存储qoderOffset虽不提交，浮轨却停在被丢弃的预览。修复为先 `Object.assign({}, tipBind(label), {握把自身事件})`，grip的 `onPointerCancel:(event)=>{hideTip();grip.onGripEnd(event,false);}` 同时保留tooltip隐藏和回滚。测试中曾先误用 untrusted synthetic dispatch/直接调内部props绕过，最终用CDP `Emulation.setTouchEmulationEnabled`+`Input.dispatchTouchEvent(touchStart/touchMove/touchCancel)`经真实pointer管线复现；修复后取消前后存储均0且浮轨回锚点，mouse拖拽预览/提交/夹紧仍通过，测试结束后关闭touch emulation。
+- **测试**：新增 `tests/picker-controls.test.mjs` 4项：总线按kind排队、单次接管不重复通知、拒收/抛错容错、未订阅后重新排队；色卡Right/Left上下行边界/Home/End/部分尾行；非法键/非法索引。`tests/rainbow.test.mjs` VM加载rail.js时先注入picker-controls纯源；`tests/i18n.test.mjs`精确键清单去 `picker.useNative`。`tests/browser/sidebar-smoke.mjs`新增：菜单ArrowDown/ArrowUp上回绕/下回绕/End/Home/Tab关闭；IconPicker footer count=1、文本「恢复默认」、点击native还原并焦点归还；ColorPicker打开首枚焦点、全24项仅1 tabindex0/23个-1、Right/Down/Left/Up/End/Right边界/Home/Left边界、Esc取消焦点归还、重开ArrowRight到橙+Enter提交持久`#f97316`并还焦、重开聚焦当前已选橙、再hex覆盖#12ab34并还焦；Qoder握把真实触摸preview→pointercancel→不落盘回锚。原测试选择器/行为语义保持。
+- **结果**：单测51/51、check18/18、timeline/sidebar fixture smoke全过；最终真实host smoke另跑核对4golden不变。生产client.js **438696 bytes**（本次净增2087，无新依赖）。已备份desktop profile并安装/核对alpha见§19。
+
+## 19. 2026-12-23 本机 alpha 安装（供用户手测）
+
+- 用户在 P2 收口完成后要求把 alpha 装回本机 desktop profile，由用户手动测试。
+- 安装前桌面 profile 为 npm 在线 `0.5.7`。先备份 `package.json`、`pnpm-lock.yaml`、`pnpm-workspace.yaml`、`.npmrc`、`node_modules\.modules.yaml` 到 `E:\AI\cache\temp\online-0.5.7-to-link-alpha-0.5.8-20261223-232023`。
+- 因 `dsh plugin --profile desktop` 拒绝 Electron 托管 profile，继续使用其底层同一 pnpm：`pnpm --dir C:\Users\Proton\.dsh\profiles\desktop add 'dsh-sidebar-tuner@link:D:/Develop/Repository/dsh-sidebar-tuner' --save-exact --config.minimum-release-age=0`（exit0）。
+- 核对：profile dependency = `link:D:/Develop/Repository/dsh-sidebar-tuner`；`node_modules\dsh-sidebar-tuner` 为符号链接指向仓库；installedVersion `0.5.8-alpha.0`，bundle patch `./cordis.patch.yml`，client platform `web`；安装后的 `client.js` **438696 bytes**，SHA-256 `a1ebed7f94000b442798b8e0de59102b8261ef29b04e37f8912a2e4f0842be57` 与仓库当前构建一致。desktop manifest 的原插件 bundle 列表保留完整。
+- **未自动重启用户正在使用的 DSH**。运行中的 Electron 仍持有已加载的旧0.5.7前端；用户手测前需完全退出（含托盘）再启动。当前 alpha 只在未发布的 `refactor/0.5.8-css-cascade` 分支，main/npm/Release仍0.5.7。回退可用 npm 已发布的0.5.7或按上述备份恢复。

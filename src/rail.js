@@ -240,55 +240,19 @@ function dshstInstallFootToggle() {
 }
 
 /* --------------------- workspace folder icon customisation ---------------- */
-// The native workspace menu contribution (registered through ctx.contextMenus)
-// calls dshstRequestWorkspacePicker; the mounted rail opens the shared picker.
-let dshstPendingWorkspaceTarget = null;
-const dshstWorkspacePickerListeners = new Set();
-function dshstRequestWorkspacePicker(target) {
-  if (!target || target.workspaceId === undefined || target.workspaceId === null) return;
+// The native workspace menu contributions (registered through ctx.contextMenus)
+// share one pending-request bus. The mounted rail subscribes once and routes
+// "icon" requests to the icon picker and "color" requests to the colour card.
+const dshstWorkspaceRequestBus = dshstCreatePickerRequestBus();
+function dshstRequestWorkspaceTarget(kind, target) {
+  if (!target || target.workspaceId === undefined || target.workspaceId === null) return false;
   const id = String(target.workspaceId);
   const label = String(target.displayTitle || target.path || id);
-  const request = { id, label };
-  let delivered = false;
-  for (const listener of Array.from(dshstWorkspacePickerListeners)) {
-    try { if (listener(request) !== false) delivered = true; } catch (e) { /* ignore listener failure */ }
-  }
-  dshstPendingWorkspaceTarget = delivered ? null : request;
+  return dshstWorkspaceRequestBus.request(kind, { id, label });
 }
-function dshstSubscribeWorkspacePicker(listener) {
-  dshstWorkspacePickerListeners.add(listener);
-  if (dshstPendingWorkspaceTarget !== null) {
-    const pending = dshstPendingWorkspaceTarget;
-    dshstPendingWorkspaceTarget = null;
-    try { listener(pending); } catch (e) { /* ignore */ }
-  }
-  return () => dshstWorkspacePickerListeners.delete(listener);
-}
-
-// Right-click colour card for a workspace: queued like the icon picker so a
-// menu request that arrives before the rail mounts is delivered on mount.
-let dshstPendingWorkspaceColorTarget = null;
-const dshstWorkspaceColorListeners = new Set();
-function dshstRequestWorkspaceColorPicker(target) {
-  if (!target || target.workspaceId === undefined || target.workspaceId === null) return;
-  const id = String(target.workspaceId);
-  const label = String(target.displayTitle || target.path || id);
-  const request = { id, label };
-  let delivered = false;
-  for (const listener of Array.from(dshstWorkspaceColorListeners)) {
-    try { if (listener(request) !== false) delivered = true; } catch (e) { /* ignore listener failure */ }
-  }
-  dshstPendingWorkspaceColorTarget = delivered ? null : request;
-}
-function dshstSubscribeWorkspaceColorPicker(listener) {
-  dshstWorkspaceColorListeners.add(listener);
-  if (dshstPendingWorkspaceColorTarget !== null) {
-    const pending = dshstPendingWorkspaceColorTarget;
-    dshstPendingWorkspaceColorTarget = null;
-    try { listener(pending); } catch (e) { /* ignore */ }
-  }
-  return () => dshstWorkspaceColorListeners.delete(listener);
-}
+function dshstRequestWorkspacePicker(target) { return dshstRequestWorkspaceTarget('icon', target); }
+function dshstRequestWorkspaceColorPicker(target) { return dshstRequestWorkspaceTarget('color', target); }
+function dshstSubscribeWorkspaceRequests(listener) { return dshstWorkspaceRequestBus.subscribe(listener); }
 
 // Replace the glyph of workspace folder icons in the session tree without
 // touching React's own children: tag the native folder slot and hide its svg

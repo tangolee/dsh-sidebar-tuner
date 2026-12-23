@@ -146,6 +146,14 @@ try {
   assert.match(await page.evaluate(() => document.activeElement?.textContent || ''), /更改图标…/);
   await page.keyboard.press('ArrowDown');
   assert.match(await page.evaluate(() => document.activeElement?.textContent || ''), /更改图标颜色…/);
+  await page.keyboard.press('ArrowUp');
+  assert.match(await page.evaluate(() => document.activeElement?.textContent || ''), /更改图标…/);
+  await page.keyboard.press('ArrowUp');
+  assert.equal(await page.locator('.dshst-menu button').last().evaluate((node) => document.activeElement === node), true, 'ArrowUp from the first action wraps to the last');
+  await page.keyboard.press('ArrowDown');
+  assert.match(await page.evaluate(() => document.activeElement?.textContent || ''), /更改图标…/);
+  await page.keyboard.press('End');
+  assert.equal(await page.locator('.dshst-menu button').last().evaluate((node) => document.activeElement === node), true, 'End focuses the final action');
   await page.keyboard.press('Home');
   assert.match(await page.evaluate(() => document.activeElement?.textContent || ''), /更改图标…/);
   await page.keyboard.press('Escape');
@@ -155,6 +163,11 @@ try {
   await page.waitForSelector('.dshst-menu[role="menu"]');
   await page.mouse.click(4, 4);
   await page.waitForSelector('.dshst-menu', { state: 'detached' });
+  await filesButton.click({ button: 'right' });
+  await page.waitForSelector('.dshst-menu[role="menu"]');
+  await page.waitForFunction(() => document.activeElement?.classList.contains('dshst-menuAction'));
+  await page.keyboard.press('Tab');
+  await page.waitForSelector('.dshst-menu', { state: 'detached' });
 
   // Right-click menu: real icon picker replaces only the picked entry and persists the library key.
   await filesButton.click({ button: 'right' });
@@ -162,6 +175,8 @@ try {
   assert.equal(await page.locator('.dshst-menu [role="menuitemcheckbox"]').count(), 3);
   await page.locator('.dshst-menu [role="menuitem"]').filter({ hasText: '更改图标…' }).click();
   await page.waitForSelector('.dshst-picker[role="dialog"]');
+  assert.equal(await page.locator('.dshst-picker .dshst-pickerFootBtn').count(), 1, 'icon picker offers one restore-default footer action');
+  assert.equal(await page.locator('.dshst-picker .dshst-pickerFootBtn').textContent(), '恢复默认');
   const iconOptions = page.locator('.dshst-picker .dshst-pickerCell');
   assert.ok((await iconOptions.count()) >= 300, 'the bundled Lucide library is available');
   const pickedTitle = await iconOptions.nth(37).getAttribute('title');
@@ -172,13 +187,48 @@ try {
   assert.equal(await rail.locator('[data-dshst-id="files"] [data-native-entry="files"]').count(), 0);
   assert.equal(await rail.locator('[data-dshst-id="files"] svg').count(), 1);
 
-  // Custom rail color: hex is normalised and applied only to the chosen button.
+  // Colour listbox: focus enters the selected/first swatch; roving tabindex
+  // gives the grid one Tab stop; arrows follow the 8-column grid; Home/End and
+  // action keys work; Escape and a committed pick both restore rail focus.
   await rail.locator('[data-dshst-id="files"]').click({ button: 'right' });
   await page.locator('.dshst-menu [role="menuitem"]').filter({ hasText: '更改图标颜色…' }).click();
   await page.waitForSelector('.dshst-colorPicker[role="dialog"]');
+  await page.waitForFunction(() => document.activeElement?.classList.contains('dshst-swatch'));
+  const focusedColor = () => page.evaluate(() => document.activeElement?.getAttribute('title'));
+  assert.equal(await focusedColor(), '#ef4444', 'fresh palette focuses its first swatch');
+  assert.equal(await page.locator('.dshst-colorPicker .dshst-swatch[tabindex="0"]').count(), 1, 'only one swatch is in the Tab order');
+  assert.equal(await page.locator('.dshst-colorPicker .dshst-swatch[tabindex="-1"]').count(), 23);
+  for (const [key, expected] of [
+    ['ArrowRight', '#f97316'], ['ArrowDown', '#3b82f6'], ['ArrowLeft', '#0ea5e9'], ['ArrowUp', '#ef4444'],
+    ['End', '#475569'], ['ArrowRight', '#475569'], ['Home', '#ef4444'], ['ArrowLeft', '#ef4444'],
+  ]) {
+    await page.keyboard.press(key);
+    assert.equal(await focusedColor(), expected, `${key} moves swatch focus to ${expected}`);
+  }
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('.dshst-colorPicker', { state: 'detached' });
+  assert.equal(await filesButton.evaluate((node) => document.activeElement === node), true, 'cancelled colour picker restores rail focus');
+  await rail.locator('[data-dshst-id="files"]').click({ button: 'right' });
+  await page.locator('.dshst-menu [role="menuitem"]').filter({ hasText: '更改图标颜色…' }).click();
+  await page.waitForSelector('.dshst-colorPicker[role="dialog"]');
+  await page.waitForFunction(() => document.activeElement?.classList.contains('dshst-swatch'));
+  await page.keyboard.press('ArrowRight');
+  assert.equal(await focusedColor(), '#f97316');
+  await page.keyboard.press('Enter');
+  await page.waitForSelector('.dshst-colorPicker', { state: 'detached' });
+  await waitStored("s.railColors.files === '#f97316'");
+  assert.equal(await filesButton.evaluate((node) => document.activeElement === node), true, 'committed colour pick restores rail focus');
+  await rail.locator('[data-dshst-id="files"]').click({ button: 'right' });
+  await page.locator('.dshst-menu [role="menuitem"]').filter({ hasText: '更改图标颜色…' }).click();
+  await page.waitForSelector('.dshst-colorPicker[role="dialog"]');
+  await page.waitForFunction(() => document.activeElement?.classList.contains('dshst-swatch'));
+  assert.equal(await focusedColor(), '#f97316', 'reopening focuses the currently selected preset');
+
+  // Custom rail color: hex is normalised and applied only to the chosen button.
   await page.locator('.dshst-colorPicker .dshst-colorHex').fill('#12AB34');
   await page.locator('.dshst-colorPicker .dshst-colorApply').click();
   await page.waitForSelector('.dshst-colorPicker', { state: 'detached' });
+  assert.equal(await filesButton.evaluate((node) => document.activeElement === node), true, 'hex-applied colour picker restores rail focus');
   assert.deepEqual((await stored()).railColors, { files: '#12ab34' });
   assert.equal(await rail.locator('[data-dshst-id="files"]').getAttribute('data-dshst-color'), '');
   assert.equal(await rail.locator('[data-dshst-id="files"]').evaluate((node) => node.style.getPropertyValue('--dshst-rail-color')), '#12ab34');
@@ -266,11 +316,12 @@ try {
   await rail.locator('[data-dshst-id="files"]').click({ button: 'right' });
   await page.locator('.dshst-menu [role="menuitem"]').filter({ hasText: '更改图标…' }).click();
   await page.waitForSelector('.dshst-picker[role="dialog"]');
-  await page.locator('.dshst-picker .dshst-pickerNative').click();
+  await page.locator('.dshst-picker .dshst-pickerFootBtn').click();
   await page.waitForSelector('.dshst-picker', { state: 'detached' });
   await waitStored("s.icons.files === undefined");
   assert.equal(await rail.locator('[data-dshst-id="files"] [data-native-entry="files"]').count(), 1, 'native pick restores the entry component');
   assert.equal(await rail.locator('[data-dshst-id="files"] svg').count(), 0);
+  assert.equal(await filesButton.evaluate((node) => document.activeElement === node), true, 'closing the icon picker restores focus to its rail trigger');
   await rail.locator('[data-dshst-id="files"]').click({ button: 'right' });
   await page.locator('.dshst-menu [role="menuitem"]').filter({ hasText: '更改图标…' }).click();
   await page.waitForSelector('.dshst-picker[role="dialog"]');
@@ -322,6 +373,32 @@ try {
   await waitStored('s.qoderOffset === 0');
   await page.waitForTimeout(80);
   assert.ok(Math.abs((await rail.boundingBox()).y - qoderTop) < 1, 'dragging above the anchor clamps the persisted offset back to zero');
+
+  // A browser-trusted touch cancel emits pointercancel. The live preview
+  // drops without writing the previewed offset; the rail returns to its last
+  // committed anchor. Drive the real pointer pipeline through CDP touch input
+  // so the tooltip and grip handlers run in their actual event order.
+  const touchCdp = await page.context().newCDPSession(page);
+  await touchCdp.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
+  await page.waitForTimeout(100);
+  try {
+    const cancelBox = await grip.boundingBox();
+    const cancelX = cancelBox.x + cancelBox.width / 2;
+    const cancelY = cancelBox.y + cancelBox.height / 2;
+    const point = (y) => [{ x: cancelX, y, id: 11, radiusX: 2, radiusY: 2, force: 1 }];
+    await touchCdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: point(cancelY) });
+    for (let step = 1; step <= 6; step += 1) await touchCdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: point(cancelY + step * 4) });
+    await page.waitForTimeout(100);
+    assert.ok((await rail.boundingBox()).y > qoderTop + 8, 'touch drag previews the rail before cancel');
+    assert.equal((await stored()).qoderOffset, 0, 'uncommitted preview never writes the stored offset');
+    await touchCdp.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
+    await page.waitForTimeout(160);
+    assert.equal((await stored()).qoderOffset, 0, 'trusted pointercancel does not persist the previewed offset');
+    assert.ok(Math.abs((await rail.boundingBox()).y - qoderTop) < 1, 'trusted pointercancel returns the floating rail to its committed anchor');
+  } finally {
+    await touchCdp.send('Emulation.setTouchEmulationEnabled', { enabled: false }).catch(() => {});
+    await touchCdp.detach().catch(() => {});
+  }
 
   await page.locator('#hostSidebarRoot').evaluate((node) => node.classList.add('abc123_collapsed'));
   await page.waitForFunction(() => Boolean(document.querySelector('.dshst-rail.dshst-rail--qoder .dshst-railFold')));
@@ -566,9 +643,9 @@ try {
   assert.equal(infoLogs.filter((line) => line.includes('mounted 0.5.8-alpha.0')).length, 2, 'plugin booted on first load and reload');
   console.log('sidebar browser smoke: passed');
   console.log('  native expanded: ready geometry, real slot entries/native icons, layout.selectPanel delegation, footer toggle');
-  console.log('  menus: icon picker replacement, normalised custom rail color, workspace menu pickers + rainbow tagging');
+  console.log('  menus: full menu arrows/wrap/Tab, single restore-default footer, icon replacement, keyboard colour grid + focus return, workspace pickers + rainbow');
   console.log('  drag: real mouse reorder persisted; reload restores order/icons/colors/rainbow/folded footer');
-  console.log('  qoder: floating style, backdrop-filter none, grip keyboard offset, collapsed retract/unfold; native collapse geometry');
+  console.log('  qoder: floating style, backdrop-filter none, grip keyboard/pointer drag/pointercancel rollback, collapsed retract/unfold; native collapse geometry');
   console.log('  master switch: overlays unmount, footer hides, timeline attrs removed, preferences retained and restored');
   console.log('  actions: context-menu visibility toggle and rail-only reset update store and rendered entries');
   console.log('  css cascade: owned overrides, rainbow/typography/row-height/off states and reduced-motion win without !important');

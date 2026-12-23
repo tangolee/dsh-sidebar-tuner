@@ -23,12 +23,16 @@ function RailSurfaceView(props) {
   const children = [];
   if (qoderStyle) {
     const gripLabel = dshstUI('grip');
-    children.push(h('div', Object.assign({
+    // Tooltip handlers go first: tipBind also owns onPointerCancel, which must
+    // not replace the grip's own cancel path. The grip hides the tip and rolls
+    // its preview back in the same pointercancel event.
+    children.push(h('div', Object.assign({}, tipBind(gripLabel), {
       key: 'grip', className: 'dshst-railGrip', role: 'button', tabIndex: 0, 'aria-label': gripLabel,
       onPointerDown: grip.onGripDown, onPointerMove: grip.onGripMove,
-      onPointerUp: (event) => grip.onGripEnd(event, true), onPointerCancel: (event) => grip.onGripEnd(event, false),
+      onPointerUp: (event) => grip.onGripEnd(event, true),
+      onPointerCancel: (event) => { hideTip(); grip.onGripEnd(event, false); },
       onKeyDown: grip.onGripKey,
-    }, tipBind(gripLabel)), dshstGlyph('ellipsis', 12)));
+    }), dshstGlyph('ellipsis', 12)));
   }
   const homeSelected = active === null;
   const railColors = store.railColors || {};

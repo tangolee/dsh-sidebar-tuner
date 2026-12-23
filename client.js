@@ -406,7 +406,6 @@ window.__ModuleLoader__.load({
           "picker.note": "Defaults stay the plugin’s own icon; only entries you pick are replaced.",
           "picker.native": "Native icon (default)",
           "picker.library": "Icon library",
-          "picker.useNative": "Use native icon",
           "picker.restore": "Restore default",
           "home": "Chat",
           "nav": "Sidebar navigation",
@@ -444,7 +443,6 @@ window.__ModuleLoader__.load({
           "picker.note": "默认使用插件自带图标；只有你自己选择的条目才会替换。",
           "picker.native": "原生图标（默认）",
           "picker.library": "图标库",
-          "picker.useNative": "使用原生图标",
           "picker.restore": "恢复默认",
           "home": "对话",
           "nav": "侧栏导航",
@@ -482,7 +480,6 @@ window.__ModuleLoader__.load({
           "picker.note": "既定ではプラグイン本来のアイコンを使用し、自分で選んだ項目だけを置き換えます。",
           "picker.native": "ネイティブアイコン（既定）",
           "picker.library": "アイコンライブラリ",
-          "picker.useNative": "ネイティブアイコンを使う",
           "picker.restore": "既定に戻す",
           "home": "チャット",
           "nav": "サイドバーナビゲーション",
@@ -520,7 +517,6 @@ window.__ModuleLoader__.load({
           "picker.note": "Standardmäßig gilt das eigene Symbol des Plugins; nur selbst gewählte Einträge werden ersetzt.",
           "picker.native": "Natives Symbol (Standard)",
           "picker.library": "Symbolbibliothek",
-          "picker.useNative": "Natives Symbol verwenden",
           "picker.restore": "Standard wiederherstellen",
           "home": "Chat",
           "nav": "Seitenleisten-Navigation",
@@ -558,7 +554,6 @@ window.__ModuleLoader__.load({
           "picker.note": "Por defecto se usa el icono propio del plugin; solo se sustituyen las entradas que elijas.",
           "picker.native": "Icono nativo (predeterminado)",
           "picker.library": "Biblioteca de iconos",
-          "picker.useNative": "Usar icono nativo",
           "picker.restore": "Restaurar predeterminado",
           "home": "Chat",
           "nav": "Navegación lateral",
@@ -596,7 +591,6 @@ window.__ModuleLoader__.load({
           "picker.note": "Par défaut, l’icône d’origine du plugin est conservée ; seules les entrées que vous choisissez sont remplacées.",
           "picker.native": "Icône native (par défaut)",
           "picker.library": "Bibliothèque d’icônes",
-          "picker.useNative": "Utiliser l’icône native",
           "picker.restore": "Rétablir par défaut",
           "home": "Chat",
           "nav": "Navigation latérale",
@@ -634,7 +628,6 @@ window.__ModuleLoader__.load({
           "picker.note": "По умолчанию используется собственный значок плагина; заменяются только выбранные вами пункты.",
           "picker.native": "Исходный значок (по умолчанию)",
           "picker.library": "Библиотека значков",
-          "picker.useNative": "Использовать исходный значок",
           "picker.restore": "Вернуть по умолчанию",
           "home": "Чат",
           "nav": "Навигация по боковой панели",
@@ -672,7 +665,6 @@ window.__ModuleLoader__.load({
           "picker.note": "Por padrão, mantém o ícone original do plugin; só as entradas que escolher são substituídas.",
           "picker.native": "Ícone nativo (padrão)",
           "picker.library": "Biblioteca de ícones",
-          "picker.useNative": "Usar ícone nativo",
           "picker.restore": "Restaurar padrão",
           "home": "Chat",
           "nav": "Navegação lateral",
@@ -2243,11 +2235,64 @@ window.__ModuleLoader__.load({
 
 
     /* ---------------------------------------------------------------------------
+     * Pure controls shared by the rail pickers (0.5.8 interaction debt).
+     *
+     * One request bus replaces the duplicated workspace icon/color queues.
+     * Requests are delivered to mounted listeners; a request nobody accepted is
+     * queued per kind until the matching subscriber mounts. This keeps native
+     * context-menu actions usable even when the rail mounts after the click.
+     * ------------------------------------------------------------------------- */
+    function dshstCreatePickerRequestBus() {
+      const pending = new Map();
+      const listeners = new Set();
+      return {
+        request(kind, payload) {
+          let delivered = false;
+          for (const listener of Array.from(listeners)) {
+            try { if (listener(kind, payload) !== false) delivered = true; } catch (e) { /* ignore listener failure */ }
+          }
+          if (delivered) pending.delete(kind);
+          else pending.set(kind, payload);
+          return delivered;
+        },
+        subscribe(listener) {
+          listeners.add(listener);
+          // A late subscriber takes only the queued requests it was waiting for;
+          // existing listeners already declined them and are not called twice.
+          for (const [kind, payload] of Array.from(pending.entries())) {
+            pending.delete(kind);
+            try { listener(kind, payload); } catch (e) { /* ignore */ }
+          }
+          return () => listeners.delete(listener);
+        },
+      };
+    }
+
+    /**
+     * Next swatch index for the 8-column colour listbox. Left/Right follow
+     * reading order (and stop at the ends); Up/Down move one row and stay put
+     * when that row does not exist; Home/End jump to the first/last swatch.
+     * Returns null for keys the grid does not own.
+     */
+    function dshstColorGridTargetIndex(key, at, length, columns) {
+      if (!Number.isInteger(length) || length <= 0 || !Number.isInteger(at) || at < 0 || at >= length) return null;
+      if (key === 'Home') return 0;
+      if (key === 'End') return length - 1;
+      if (key === 'ArrowLeft') return at > 0 ? at - 1 : at;
+      if (key === 'ArrowRight') return at + 1 < length ? at + 1 : at;
+      const stride = Number.isInteger(columns) && columns > 0 ? columns : 8;
+      if (key === 'ArrowDown') return at + stride < length ? at + stride : at;
+      if (key === 'ArrowUp') return at - stride >= 0 ? at - stride : at;
+      return null;
+    }
+
+
+    /* ---------------------------------------------------------------------------
      * Rail overlay state and lifecycle (extracted from SidebarRail, 0.5.7 debt).
      *
      * Owns which menu / icon picker / workspace picker / colour picker is open,
-     * the menu's focus entry/return refs, the four-way Escape dismissal, the
-     * workspace request subscriptions, and the state transition helpers.
+     * the menu's focus entry/return refs, the four-way Escape dismissal, one
+     * subscription to the shared workspace request bus, and state transitions.
      *
      * Rendering of menu/picker portals, data writes and store persistence remain
      * in SidebarRail. All closing transitions preserve the original setState order
@@ -2261,8 +2306,9 @@ window.__ModuleLoader__.load({
       const menuRef = React.useRef(null);
       const menuReturnFocusRef = React.useRef(null);
 
-      React.useEffect(() => dshstSubscribeWorkspacePicker(setWsPicker), []);
-      React.useEffect(() => dshstSubscribeWorkspaceColorPicker((request) => {
+      React.useEffect(() => dshstSubscribeWorkspaceRequests((kind, request) => {
+        if (kind === 'icon') { setWsPicker(request); return; }
+        if (kind !== 'color') return;
         tip.hide();
         setMenu(null);
         setPicker(null);
@@ -2280,15 +2326,10 @@ window.__ModuleLoader__.load({
         return () => document.removeEventListener('keydown', onKey, true);
       }, [menu, picker, wsPicker, colorPicker]);
 
-      // Right-click menu focus: move focus in on open, restore it on close, and
+      // Right-click menu: capture its trigger, move focus to the first action, and
       // support Arrow/Home/End navigation (Esc/Tab close through existing paths).
       React.useEffect(() => {
-        if (menu === null) {
-          const prev = menuReturnFocusRef.current;
-          menuReturnFocusRef.current = null;
-          if (prev && prev.isConnected && typeof prev.focus === 'function') { try { prev.focus(); } catch (e) { /* ok */ } }
-          return undefined;
-        }
+        if (menu === null) return undefined;
         menuReturnFocusRef.current = document.activeElement;
         const frame = window.requestAnimationFrame(() => {
           const root = menuRef.current;
@@ -2298,6 +2339,16 @@ window.__ModuleLoader__.load({
         });
         return () => window.cancelAnimationFrame(frame);
       }, [menu]);
+
+      // Restore the captured trigger only after every overlay is closed. Moving
+      // menu -> icon/colour picker keeps the ref alive, so keyboard focus returns
+      // to the originating rail button after a picker closes or is cancelled.
+      React.useEffect(() => {
+        if (anyOpen) return;
+        const prev = menuReturnFocusRef.current;
+        menuReturnFocusRef.current = null;
+        if (prev && prev.isConnected && typeof prev.focus === 'function') { try { prev.focus(); } catch (e) { /* ok */ } }
+      }, [anyOpen]);
 
       const onMenuKey = (event) => {
         const root = event.currentTarget;
@@ -2699,55 +2750,19 @@ window.__ModuleLoader__.load({
     }
 
     /* --------------------- workspace folder icon customisation ---------------- */
-    // The native workspace menu contribution (registered through ctx.contextMenus)
-    // calls dshstRequestWorkspacePicker; the mounted rail opens the shared picker.
-    let dshstPendingWorkspaceTarget = null;
-    const dshstWorkspacePickerListeners = new Set();
-    function dshstRequestWorkspacePicker(target) {
-      if (!target || target.workspaceId === undefined || target.workspaceId === null) return;
+    // The native workspace menu contributions (registered through ctx.contextMenus)
+    // share one pending-request bus. The mounted rail subscribes once and routes
+    // "icon" requests to the icon picker and "color" requests to the colour card.
+    const dshstWorkspaceRequestBus = dshstCreatePickerRequestBus();
+    function dshstRequestWorkspaceTarget(kind, target) {
+      if (!target || target.workspaceId === undefined || target.workspaceId === null) return false;
       const id = String(target.workspaceId);
       const label = String(target.displayTitle || target.path || id);
-      const request = { id, label };
-      let delivered = false;
-      for (const listener of Array.from(dshstWorkspacePickerListeners)) {
-        try { if (listener(request) !== false) delivered = true; } catch (e) { /* ignore listener failure */ }
-      }
-      dshstPendingWorkspaceTarget = delivered ? null : request;
+      return dshstWorkspaceRequestBus.request(kind, { id, label });
     }
-    function dshstSubscribeWorkspacePicker(listener) {
-      dshstWorkspacePickerListeners.add(listener);
-      if (dshstPendingWorkspaceTarget !== null) {
-        const pending = dshstPendingWorkspaceTarget;
-        dshstPendingWorkspaceTarget = null;
-        try { listener(pending); } catch (e) { /* ignore */ }
-      }
-      return () => dshstWorkspacePickerListeners.delete(listener);
-    }
-
-    // Right-click colour card for a workspace: queued like the icon picker so a
-    // menu request that arrives before the rail mounts is delivered on mount.
-    let dshstPendingWorkspaceColorTarget = null;
-    const dshstWorkspaceColorListeners = new Set();
-    function dshstRequestWorkspaceColorPicker(target) {
-      if (!target || target.workspaceId === undefined || target.workspaceId === null) return;
-      const id = String(target.workspaceId);
-      const label = String(target.displayTitle || target.path || id);
-      const request = { id, label };
-      let delivered = false;
-      for (const listener of Array.from(dshstWorkspaceColorListeners)) {
-        try { if (listener(request) !== false) delivered = true; } catch (e) { /* ignore listener failure */ }
-      }
-      dshstPendingWorkspaceColorTarget = delivered ? null : request;
-    }
-    function dshstSubscribeWorkspaceColorPicker(listener) {
-      dshstWorkspaceColorListeners.add(listener);
-      if (dshstPendingWorkspaceColorTarget !== null) {
-        const pending = dshstPendingWorkspaceColorTarget;
-        dshstPendingWorkspaceColorTarget = null;
-        try { listener(pending); } catch (e) { /* ignore */ }
-      }
-      return () => dshstWorkspaceColorListeners.delete(listener);
-    }
+    function dshstRequestWorkspacePicker(target) { return dshstRequestWorkspaceTarget('icon', target); }
+    function dshstRequestWorkspaceColorPicker(target) { return dshstRequestWorkspaceTarget('color', target); }
+    function dshstSubscribeWorkspaceRequests(listener) { return dshstWorkspaceRequestBus.subscribe(listener); }
 
     // Replace the glyph of workspace folder icons in the session tree without
     // touching React's own children: tag the native folder slot and hide its svg
@@ -3145,12 +3160,16 @@ window.__ModuleLoader__.load({
       const children = [];
       if (qoderStyle) {
         const gripLabel = dshstUI('grip');
-        children.push(h('div', Object.assign({
+        // Tooltip handlers go first: tipBind also owns onPointerCancel, which must
+        // not replace the grip's own cancel path. The grip hides the tip and rolls
+        // its preview back in the same pointercancel event.
+        children.push(h('div', Object.assign({}, tipBind(gripLabel), {
           key: 'grip', className: 'dshst-railGrip', role: 'button', tabIndex: 0, 'aria-label': gripLabel,
           onPointerDown: grip.onGripDown, onPointerMove: grip.onGripMove,
-          onPointerUp: (event) => grip.onGripEnd(event, true), onPointerCancel: (event) => grip.onGripEnd(event, false),
+          onPointerUp: (event) => grip.onGripEnd(event, true),
+          onPointerCancel: (event) => { hideTip(); grip.onGripEnd(event, false); },
           onKeyDown: grip.onGripKey,
-        }, tipBind(gripLabel)), dshstGlyph('ellipsis', 12)));
+        }), dshstGlyph('ellipsis', 12)));
       }
       const homeSelected = active === null;
       const railColors = store.railColors || {};
@@ -3286,9 +3305,10 @@ window.__ModuleLoader__.load({
     /* ---------------------------------------------------------------------------
      * Rail overlay views (extracted from rail.js, 0.5.7 debt).
      *
-     * Pure render components: the real IconPicker, ColorPicker dialogs and the
-     * right-click menu portal. State, focus management and transitions are owned
-     * by rail-overlays.js / rail.js; markup, labels, ARIA and classes are unchanged.
+     * Render components: the real IconPicker, ColorPicker dialogs and the
+     * right-click menu portal. Overlay state/focus return live in rail-overlays.js;
+     * ColorPicker owns its roving listbox focus and IconPicker exposes one clear
+     * restore-default action instead of two buttons for the same native reset.
      * ------------------------------------------------------------------------- */
     /* ------------------------------ icon picker ------------------------------ */
     function IconPicker(props) {
@@ -3361,9 +3381,7 @@ window.__ModuleLoader__.load({
               }),
             ),
             h('div', { className: 'dshst-pickerFoot' },
-              h('button', { type: 'button', className: 'dshst-pickerFootBtn', onClick: () => onPick('native') }, dshstUI('picker.useNative')),
-              h('button', { type: 'button', className: 'dshst-pickerFootBtn', onClick: () => onPick('native') }, dshstUI('picker.restore')),
-            ),
+              h('button', { type: 'button', className: 'dshst-pickerFootBtn', onClick: () => onPick('native') }, dshstUI('picker.restore'))),
           ),
         ),
         document.body,
@@ -3381,6 +3399,23 @@ window.__ModuleLoader__.load({
       const normalized = dshstNormalizeColor(/^[0-9a-f]{6}$/i.test(draft.trim()) ? '#' + draft.trim() : draft);
       const draftColor = normalized;
       const applyDraft = () => { if (draftColor !== null) onPick(draftColor); };
+      const swatchGridRef = React.useRef(null);
+      const [focusIndex, setFocusIndex] = React.useState(() => Math.max(0, DSHST_COLOR_SWATCHES.indexOf(current)));
+      React.useEffect(() => {
+        const grid = swatchGridRef.current;
+        const initial = grid && grid.querySelector('[role="option"][tabindex="0"]');
+        if (initial && typeof initial.focus === 'function') { try { initial.focus(); } catch (e) { /* ok */ } }
+      }, []);
+      const onSwatchGridKey = (event) => {
+        const items = Array.from(event.currentTarget.querySelectorAll('[role="option"]'));
+        const at = items.indexOf(document.activeElement);
+        const next = dshstColorGridTargetIndex(event.key, at, items.length, 8);
+        if (next === null) return;
+        event.preventDefault();
+        if (next === at) return;
+        setFocusIndex(next);
+        try { items[next].focus(); } catch (e) { /* ok */ }
+      };
       return ReactDOM.createPortal(
         h(React.Fragment, null,
           h('div', { className: 'dshst-scrim', onPointerDown: onClose }),
@@ -3399,11 +3434,12 @@ window.__ModuleLoader__.load({
             h('span', { className: 'dshst-colorAutoSwatch', 'aria-hidden': 'true' }),
             h('span', { className: 'dshst-colorAutoLabel' }, dshstUI('color.auto.' + kind)),
             current === null ? h('span', { className: 'dshst-colorAutoCheck' }, dshstGlyph('check', 15)) : null),
-            h('div', { className: 'dshst-colorGrid', role: 'listbox', 'aria-label': dshstUI('color.palette') },
-              DSHST_COLOR_SWATCHES.map((color) => {
+            h('div', { className: 'dshst-colorGrid', role: 'listbox', 'aria-label': dshstUI('color.palette'), ref: swatchGridRef, onKeyDown: onSwatchGridKey },
+              DSHST_COLOR_SWATCHES.map((color, index) => {
                 const active = current === color;
                 return h('button', {
                   key: color, type: 'button', role: 'option', 'aria-selected': active ? 'true' : 'false',
+                  tabIndex: index === focusIndex ? 0 : -1, onFocus: () => setFocusIndex(index),
                   className: 'dshst-swatch' + (active ? ' is-active' : ''), title: color, 'aria-label': color,
                   style: { '--dshst-swatch-color': color }, onClick: () => onPick(color),
                 }, active ? h('span', { className: 'dshst-swatchCheck', 'aria-hidden': 'true' }, dshstGlyph('check', 15)) : null);

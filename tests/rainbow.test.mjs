@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const source = fs.readFileSync(path.join(root, 'src', 'rail.js'), 'utf8');
+const controls = fs.readFileSync(path.join(root, 'src', 'picker-controls.js'), 'utf8');
 
 function makeSandbox(initial) {
   const state = { enabled: true, workspaceIcons: {}, workspaceColors: {}, railColors: {}, ...initial };
@@ -89,7 +90,7 @@ function makeSandbox(initial) {
     dshstGlyphMarkup() { return '<svg></svg>'; },
   };
   vm.createContext(sandbox);
-  vm.runInContext(source + '\n;this.__api = { dshstInstallWorkspaceIcons, dshstRailColorProps };', sandbox);
+  vm.runInContext(controls + '\n' + source + '\n;this.__api = { dshstInstallWorkspaceIcons, dshstRailColorProps };', sandbox);
   const attr = (i) => rows[i].getAttribute('data-dshst-rainbow-index');
   return {
     api: sandbox.__api,

@@ -1,9 +1,10 @@
 /* ---------------------------------------------------------------------------
  * Rail overlay views (extracted from rail.js, 0.5.7 debt).
  *
- * Pure render components: the real IconPicker, ColorPicker dialogs and the
- * right-click menu portal. State, focus management and transitions are owned
- * by rail-overlays.js / rail.js; markup, labels, ARIA and classes are unchanged.
+ * Render components: the real IconPicker, ColorPicker dialogs and the
+ * right-click menu portal. Overlay state/focus return live in rail-overlays.js;
+ * ColorPicker owns its roving listbox focus and IconPicker exposes one clear
+ * restore-default action instead of two buttons for the same native reset.
  * ------------------------------------------------------------------------- */
 /* ------------------------------ icon picker ------------------------------ */
 function IconPicker(props) {
@@ -76,9 +77,7 @@ function IconPicker(props) {
           }),
         ),
         h('div', { className: 'dshst-pickerFoot' },
-          h('button', { type: 'button', className: 'dshst-pickerFootBtn', onClick: () => onPick('native') }, dshstUI('picker.useNative')),
-          h('button', { type: 'button', className: 'dshst-pickerFootBtn', onClick: () => onPick('native') }, dshstUI('picker.restore')),
-        ),
+          h('button', { type: 'button', className: 'dshst-pickerFootBtn', onClick: () => onPick('native') }, dshstUI('picker.restore'))),
       ),
     ),
     document.body,
@@ -96,6 +95,23 @@ function ColorPicker(props) {
   const normalized = dshstNormalizeColor(/^[0-9a-f]{6}$/i.test(draft.trim()) ? '#' + draft.trim() : draft);
   const draftColor = normalized;
   const applyDraft = () => { if (draftColor !== null) onPick(draftColor); };
+  const swatchGridRef = React.useRef(null);
+  const [focusIndex, setFocusIndex] = React.useState(() => Math.max(0, DSHST_COLOR_SWATCHES.indexOf(current)));
+  React.useEffect(() => {
+    const grid = swatchGridRef.current;
+    const initial = grid && grid.querySelector('[role="option"][tabindex="0"]');
+    if (initial && typeof initial.focus === 'function') { try { initial.focus(); } catch (e) { /* ok */ } }
+  }, []);
+  const onSwatchGridKey = (event) => {
+    const items = Array.from(event.currentTarget.querySelectorAll('[role="option"]'));
+    const at = items.indexOf(document.activeElement);
+    const next = dshstColorGridTargetIndex(event.key, at, items.length, 8);
+    if (next === null) return;
+    event.preventDefault();
+    if (next === at) return;
+    setFocusIndex(next);
+    try { items[next].focus(); } catch (e) { /* ok */ }
+  };
   return ReactDOM.createPortal(
     h(React.Fragment, null,
       h('div', { className: 'dshst-scrim', onPointerDown: onClose }),
@@ -114,11 +130,12 @@ function ColorPicker(props) {
         h('span', { className: 'dshst-colorAutoSwatch', 'aria-hidden': 'true' }),
         h('span', { className: 'dshst-colorAutoLabel' }, dshstUI('color.auto.' + kind)),
         current === null ? h('span', { className: 'dshst-colorAutoCheck' }, dshstGlyph('check', 15)) : null),
-        h('div', { className: 'dshst-colorGrid', role: 'listbox', 'aria-label': dshstUI('color.palette') },
-          DSHST_COLOR_SWATCHES.map((color) => {
+        h('div', { className: 'dshst-colorGrid', role: 'listbox', 'aria-label': dshstUI('color.palette'), ref: swatchGridRef, onKeyDown: onSwatchGridKey },
+          DSHST_COLOR_SWATCHES.map((color, index) => {
             const active = current === color;
             return h('button', {
               key: color, type: 'button', role: 'option', 'aria-selected': active ? 'true' : 'false',
+              tabIndex: index === focusIndex ? 0 : -1, onFocus: () => setFocusIndex(index),
               className: 'dshst-swatch' + (active ? ' is-active' : ''), title: color, 'aria-label': color,
               style: { '--dshst-swatch-color': color }, onClick: () => onPick(color),
             }, active ? h('span', { className: 'dshst-swatchCheck', 'aria-hidden': 'true' }, dshstGlyph('check', 15)) : null);

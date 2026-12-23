@@ -22,6 +22,14 @@
 - **可重复 + 会失败**：连续多轮真实宿主验证 4/4 像素 identical；曾临时把 rail accent 改红作为故障注入，宿主网以非零退出并报告四张分别差 2866 / 3069 / 1666 / 1666 像素，同时在保留的临时目录写 `*-actual.png` / `*-diff.png`（diff 用红色标出活动图标区域）。源码恢复重建后再次 4/4 全绿，说明不仅会打印通过，也能抓出真实回归。测试期曾发现并修正：新实例每次丢 profile 麻烦、同版本 pnpm `--force` 仍可能复用旧 tgz、原生设置打开时 Playwright 截图等待字体/动画卡住（改为 CDP `Page.captureScreenshot` 直接取真实合成帧）。
 - **仍未覆盖的真实宿主内容**：真实宿主自动网目前覆盖初始新会话壳、真实设置宿主、主题切换、减弱动态；真实多轮会话的 TurnNavigator 星轨/预览/滚动、长历史、流式生成、拖拽手感、计费卡片高度与屏幕阅读器仍需真实数据场景，现有 fixture smoke 继续承担这部分行为回归，不能把本网当成全量真实会话验收。
 
+### 侧栏 P2 交互小债收口
+
+- **统一请求总线**：新增纯函数模块 `src/picker-controls.js`，原来 `rail.js` 里两套几乎复制的 workspace icon / workspace color pending 队列与两个订阅 effect 收敛为一个 `dshstCreatePickerRequestBus()`、一个订阅入口 `dshstSubscribeWorkspaceRequests`。总线按 kind 保存未送达请求、只向当前监听者广播；新订阅者挂载时只接管自己尚未处理的请求，不会重复通知先前已拒收的监听者。`dshstRequestWorkspacePicker` / `dshstRequestWorkspaceColorPicker` 调用名保留，原生工作区右键入口不变。
+- **IconPicker footer 精简**：顶部已有完整的「原生图标（默认）」选项，底部不再放两个都执行 native reset 的按钮，只保留一个「恢复默认」动作；移除八套语言里已无调用的 `picker.useNative`，保留 `picker.restore` 及其余全部翻译。菜单 → 图标/颜色选择器 → 关闭的焦点归还统一到 overlay hook：打开子选择器时不由菜单提前抢回焦点，全部关闭后才把焦点还给原 rail 触发按钮。
+- **ColorPicker 真正可键盘操作**：24 个色卡采用 roving tabindex，对话框打开时聚焦当前已选预设（自定义或未选时聚焦第一枚）；整组色卡在 Tab 顺序里只有一个停靠点。左右键按阅读顺序移动、上下键移动一整行（8列，不存在的下一行保持不动）、Home/End 到首尾；Enter/Space 用原生按钮语义应用颜色，Esc 取消。方向键只移动焦点、不提前提交，应用或取消后焦点回到原 rail 按钮。规则抽为纯函数 `dshstColorGridTargetIndex`。
+- **pointercancel 顺带修出真实缺陷**：补写此前缺失的 Qoder 握把取消手势回归时，发现 `rail-surface-view.js` 中 grip 的 `onPointerCancel` 被后展开的 `tipBind()` 同名处理器覆盖，只剩隐藏 tooltip，导致真实触摸取消后存储虽未提交但浮轨停在被丢弃的预览位置。现在先展开 tooltip 绑定再覆盖握把自身事件，取消时同时 `hideTip()` 与 `onGripEnd(event, false)`；用 CDP 真实触摸输入触发浏览器 `pointercancel` 后确认 `qoderOffset` 仍为0且浮轨回到已提交锚点。原有鼠标拖拽预览/提交/越界夹紧路径继续通过。
+- **回归与体积**：新增 `tests/picker-controls.test.mjs` 4 项（总线按 kind 排队/单次接管/拒收或抛错容错、24色卡全方向与边界、非法键/索引）；`tests/i18n.test.mjs` 同步删除已废弃键的精确清单；sidebar smoke 增加菜单 ArrowUp/ArrowDown 回绕、End/Home、Tab 关闭，单一 footer 恢复并还焦点，ColorPicker 初始/方向/边界/Enter提交/Esc取消/焦点归还，真实触摸 pointercancel 回滚。单测 **51/51**、静态不变量18/18、两套 fixture smoke 全过；生产 `client.js` 438696 bytes（新增键盘/总线能力后比上一笔 +2087 bytes，无运行依赖增加）。
+
 ## 0.5.7 — 2026-12-23
 
 **正式版。** 本版汇总运行中会话双层羽毛扫光、可选的「清透星轨」主会话轮次时间线、主会话「轻纸浮光」细节，以及状态表、侧栏模块与测试基础设施的还债；所有实验开关保持原有默认值，主会话时间线默认原生样式、右侧位置。

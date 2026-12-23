@@ -106,7 +106,7 @@ test('ui catalog: rail, menus, picker, workspace menu and legacy alert cover all
     'fold', 'footer.collapse', 'footer.expand', 'grip', 'home', 'legacy.alert',
     'menu.change', 'menu.color', 'menu.hide', 'menu.reset', 'menu.show', 'menu.title', 'nav',
     'picker.close', 'picker.library', 'picker.native', 'picker.note', 'picker.restore',
-    'picker.search', 'picker.title', 'picker.useNative', 'settings', 'unfold',
+      'picker.search', 'picker.title', 'settings', 'unfold',
     'workspace.change', 'workspace.color', 'workspace.native', 'workspace.note',
   ]);
   for (const locale of LOCALES) {
