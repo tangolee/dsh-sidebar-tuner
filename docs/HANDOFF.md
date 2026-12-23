@@ -1,6 +1,6 @@
 # sidebar-tuner 开发规范与交接文档
 
-> 适用版本：`0.5.7-alpha.1`（右侧「清透星轨」对话时间线）
+> 适用版本：`0.5.7-alpha.2`（右侧「清透星轨」时间线 + 主会话「轻纸浮光」；会话串线已取消）
 > 基线仓库：`D:\Develop\gitrepository\dsh-sidebar-tuner`
 > 远端：`https://github.com/tangolee/dsh-sidebar-tuner.git`
 > 最后核验：2026-12-23，本机实机通过
@@ -15,6 +15,7 @@
 |---|---|---|
 | `0.5.7-alpha.0` | 运行中会话双层羽毛扫光 | 已提交 `15c62dd`，已推送分支 `feat/0.5.7-alpha.0-sheen` |
 | `0.5.7-alpha.1` | 主会话右侧「清透星轨」轮次时间线 + 原生/位置开关 | **当前工作区实现完成，待提交/推送** |
+| `0.5.7-alpha.2` | 合入本机「轻纸浮光」并与重构基线集成；无会话串线 | **本机 PROTON 合并完成，待推送验收** |
 | `0.5.7` 后续 alpha | 只做细节打磨与还债，不再堆新功能 | 规划 |
 | `0.5.8` | 主会话区整体美化 | 规划；新功能放独立 conversation 模块 |
 | `0.5.9` | 性能优化（先量化再改） | 规划 |
@@ -62,6 +63,7 @@ src/
     settings.css  [0.5.7 还债新增] 设置页控件样式（生产包含）
     dev.css       [0.5.7 还债新增] 仅 DEV 构建包含的调试按钮样式（生产不含）
     timeline.css  [0.5.7-alpha.1 新增] 原生 TurnNavigator 的样式与位置覆盖
+    conversation.css [0.5.7-alpha.2 新增] 主会话「轻纸浮光」领域样式；纯 CSS、生产加载、不含时间线/串线
 client.js         build.mjs 产物，不要手改
 client.js.map     行级 source map 产物
 build.mjs         按 PARTS 顺序拼接源码；CSS = rail.css + settings.css + timeline.css（DEV 再按顺序加 dev.css）；原子写入
@@ -659,3 +661,38 @@ smoke 断言（真实浏览器执行，不用 jsdom/字符串模拟行为）：
 - 验证：构建、`check.mjs` 15/15、`npm test` 44/44、时间线 + 通用侧栏两套浏览器 smoke 全通过；DSH 桌面端重载正常。
 
 边界：Rail 发布的其余外观变量（字号/行高/字重/features/rowHeight/footer scales/rainbow 等）由原样代码搬移与现有 rainbow/master/footfold smoke 保护；本轮新增强断言覆盖 railWidth 与动态 entries；尚未为每个 publisher 单独写浏览器数值断言，也未完成像素级基线。
+
+## 13. 2026-12-23 晚 · PROTON 合并：轻纸浮光进入重构线，会话串线取消
+
+### 分支与版本
+
+- 远端基线：`origin/feat/0.5.7-alpha.1-timeline` @ `a83c14a`（已包含 `origin/feat/0.5.7-alpha.0-sheen` @ `15c62dd` 及整套还债）；`origin/main` 仍 `a15b055`（0.5.6）不改。
+- 本机旧 `main` 的 `1f5e654`（轻纸浮光）与 `5fa1411`（会话串线）保留在本地备份分支 `backup/proton-0.5.7-pre-merge-20261223` @ `5fa1411`。旧 `main` 未强推，工作分支从远程重构线建立后用 `-s ours` 双亲合并并按新规范重做集成，旧实验内容不直接覆盖新架构。
+- 版本冲突按规范重编号为 **`0.5.7-alpha.2`**：`package.json`、`package-lock.json`、`src/plugin.js`、`scripts/check.mjs` 与两套浏览器 smoke 的 mounted 版本断言同步。`CHANGELOG.md` 新增 alpha.2，不改远端 alpha.1 的星轨设计。
+
+### 新领域：`src/styles/conversation.css`
+
+- 约 179 行、10.6 KB，纯 CSS；`build.mjs` 的 `CSS_FILES` 为 `rail.css → settings.css → timeline.css → conversation.css →（DEV）dev.css`，生产构建内联，不带额外 JS、依赖或 npm 文件。
+- `rail.css`、`timeline.css`、`settings.css`、`dev.css`、`store.js`、`settings.js`、`i18n.js`、`rail-host.js`、`timeline.js` 均未混入轻纸浮光或串线状态；不新增 store 字段、设置项、observer、timer 或事件处理。
+
+### 主会话稳定选择器契约（均限定在 `body[data-dshst-ui]:not([data-dshst-off])` 与 `[data-dshst-part~="center-col"]`）
+
+| 目标宿主节点 | 稳定钩子 | 只做什么 |
+|---|---|---|
+| 主会话悬浮卡片 | 既有 `center-col` 标记 + `::after` | 补 `position: relative` 上下文；`pointer-events:none`、`z-index:auto` 覆盖层画静态上亮下暗内光，不改 rail 外层 float 几何/阴影 |
+| 用户消息气泡 | `[data-message-bubble]` | 淡主题蓝斜向底光、顶部细内光、轻接触影 |
+| 代码块 / 内联代码 | 全局 `.md-code-block`、`--dsl-code-block-*`；正文列 `--dsw-alias-markdown-inline-code` | 冷调填充、12px 圆角、1px 淡蓝边、轻外影；不改 Shiki/字体/换行/复制 |
+| 顶栏与标签 | `header[data-window-drag]`、`[data-conversation-tabs] [role="tab"][aria-selected]` | 底部渐变细线、激活淡色底/内光/短渐变下划线、未激活 hover 浅底；其余头部槽位按钮保留原生 |
+| 输入卡片与按钮 | `[data-composer-card]`、`:focus-within`、`button[aria-busy]`、`button[aria-haspopup="listbox"]` | 内光/柔影/静态焦点环；主发送/停止仅可用时 hover `scale(1.035)`、press `scale(0.97)`（120ms）；命令添加按钮仅背景淡变；reduced-motion 全关 |
+
+### 取消项
+
+- 会话串线 `threadRail`、`data-dshst-thread`、设置分段、八语言 `thread.*`、`thread.*` 视觉规则与旧计划文档不进入 `alpha.2`。`check.mjs` 有专门不变量阻止它们重新混入；时间线 smoke 另断言设置页不存在该分组/文案。
+
+### 验证结果（PROTON）
+
+- `node build.mjs`：生产 `client.js` **435238 bytes**（含 `conversation.css`，无 dev）；`node --check client.js` 通过。
+- `node scripts/check.mjs`：**17/17** 通过（新增 conversation 领域/纯静态与串线取消不变量，保留原 15 条）；`npm test`：**44/44** 通过。
+- `npm run test:e2e:timeline`：通过；真实构建 `client.js` + React 设置页 + 原生导航 fixture，另验证轻纸浮光 computed style：伪层内光、气泡渐变/内光、冷调代码变量/圆角/边线、顶栏渐变、激活/hover 标签、输入焦点环、主按钮 hover/press 矩阵与布局宽高不变、深色调、总开关撤销、reduced-motion；并断言取消的串线设置不存在。
+- `npm run test:e2e:sidebar`：通过；远端通用侧栏行为网（菜单/图标/拖拽/Qoder/折叠/总开关等）无回退。
+- 本段为自动化与 fixture 验证；真实 DSH 窗口的 alpha.2 版本号、深色/长会话视觉与人工手感尚未由本机确认。未创建 tag/Release/npm publish，未改 `main`。

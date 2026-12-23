@@ -278,6 +278,134 @@ try {
   assert.equal(reduced.animationName, 'none');
   await page.emulateMedia({ reducedMotion: 'no-preference' });
 
+  // Quiet Paper merged into the independent conversation stylesheet. These
+  // assertions exercise the real production bundle's inlined CSS on stable
+  // host attributes; no sidebar/timeline behaviour is replaced here.
+  assert.equal(await page.locator('#settingsRoot .dshst-setThread').count(), 0, 'cancelled thread settings must not exist');
+  assert.doesNotMatch(await page.locator('#settingsRoot').innerText(), /会话串线/);
+  const paper = await page.evaluate(() => {
+    const card = document.querySelector('#paperProbe');
+    const bubble = card.querySelector('[data-message-bubble]');
+    const code = card.querySelector('.md-code-block');
+    const inline = card.querySelector('#paperInline');
+    const header = card.querySelector('header[data-window-drag]');
+    const activeTab = card.querySelector('[role="tab"][aria-selected="true"]');
+    const composer = card.querySelector('[data-composer-card]');
+    const cardStyle = getComputedStyle(card);
+    const cardAfter = getComputedStyle(card, '::after');
+    const bubbleStyle = getComputedStyle(bubble);
+    const codeStyle = getComputedStyle(code);
+    const headerStyle = getComputedStyle(header);
+    const activeStyle = getComputedStyle(activeTab);
+    const activeBar = getComputedStyle(activeTab, '::after');
+    const composerStyle = getComputedStyle(composer);
+    const sendStyle = getComputedStyle(card.querySelector('#paperSend'));
+    return {
+      tagged: card.getAttribute('data-dshst-part'),
+      position: cardStyle.position,
+      inner: { content: cardAfter.content, shadow: cardAfter.boxShadow, pointer: cardAfter.pointerEvents },
+      bubble: { background: bubbleStyle.backgroundColor, image: bubbleStyle.backgroundImage, shadow: bubbleStyle.boxShadow },
+      code: { radius: codeStyle.borderTopLeftRadius, borderWidth: codeStyle.borderTopWidth, shadow: codeStyle.boxShadow, token: codeStyle.getPropertyValue('--dsl-code-block-background').trim() },
+      inline: { background: getComputedStyle(inline).backgroundColor },
+      header: { borderColor: headerStyle.borderBottomColor, image: headerStyle.backgroundImage },
+      activeTab: { background: activeStyle.backgroundColor, image: activeBar.backgroundImage },
+      composer: { shadow: composerStyle.boxShadow },
+      primary: { transition: sendStyle.transition, transform: sendStyle.transform },
+      edgeLight: cardStyle.getPropertyValue('--dshst-paper-edge-light').trim(),
+    };
+  });
+  assert.match(paper.tagged || '', /center-col/);
+  assert.equal(paper.position, 'relative');
+  assert.equal(paper.inner.content, '""');
+  assert.equal(paper.inner.pointer, 'none');
+  assert.match(paper.inner.shadow, /inset/);
+  assert.equal(paper.bubble.background, 'rgb(238, 243, 255)');
+  assert.match(paper.bubble.image, /linear-gradient/);
+  assert.match(paper.bubble.shadow, /inset/);
+  assert.equal(paper.code.radius, '12px');
+  assert.equal(paper.code.borderWidth, '1px');
+  assert.notEqual(paper.code.shadow, 'none');
+  assert.notEqual(paper.code.token, '');
+  assert.notEqual(paper.inline.background, 'rgb(243, 244, 246)');
+  assert.equal(paper.header.borderColor, 'rgba(0, 0, 0, 0)');
+  assert.match(paper.header.image, /linear-gradient/);
+  assert.notEqual(paper.activeTab.background, 'rgba(0, 0, 0, 0)');
+  assert.match(paper.activeTab.image, /linear-gradient/);
+  assert.match(paper.composer.shadow, /inset/);
+  assert.match(paper.primary.transition, /transform 0\.12s/);
+  assert.equal(paper.primary.transform, 'none');
+
+  // Inactive tab hover and the two command actions use their small, bounded states.
+  const inactiveTab = page.locator('#paperProbe [role="tab"][aria-selected="false"]');
+  await inactiveTab.hover();
+  await page.waitForTimeout(180);
+  assert.notEqual(await inactiveTab.evaluate((el) => getComputedStyle(el).backgroundColor), 'rgba(0, 0, 0, 0)');
+  const add = page.locator('#paperAdd');
+  const addBefore = await add.evaluate((el) => getComputedStyle(el).backgroundColor);
+  await add.hover();
+  await page.waitForTimeout(180);
+  assert.notEqual(await add.evaluate((el) => getComputedStyle(el).backgroundColor), addBefore);
+
+  // Composer focus changes only its static ring; the primary button transforms
+  // on hover and press without touching its width or height.
+  const send = page.locator('#paperSend');
+  const sendBoxBefore = await send.boundingBox();
+  await send.focus();
+  const focusedShadow = await page.evaluate(() => getComputedStyle(document.querySelector('#paperProbe [data-composer-card]')).boxShadow);
+  assert.notEqual(focusedShadow, paper.composer.shadow);
+  assert.match(focusedShadow, /3px/);
+  await send.hover();
+  await page.waitForTimeout(180);
+  const hoveredSend = await send.evaluate((el) => {
+    const style = getComputedStyle(el);
+    return { transform: style.transform, width: style.width, height: style.height, rect: el.getBoundingClientRect().toJSON() };
+  });
+  assert.match(hoveredSend.transform, /^matrix\(1\.035,\s*0,\s*0,\s*1\.035,/);
+  assert.equal(hoveredSend.width, '32px');
+  assert.equal(hoveredSend.height, '32px');
+  assert.ok(Math.abs(hoveredSend.rect.width - sendBoxBefore.width * 1.035) < 0.001);
+  assert.ok(Math.abs(hoveredSend.rect.height - sendBoxBefore.height * 1.035) < 0.001);
+  await page.mouse.down();
+  await page.waitForTimeout(160);
+  assert.match(await send.evaluate((el) => getComputedStyle(el).transform), /^matrix\(0\.97,\s*0,\s*0,\s*0\.97,/);
+  await page.mouse.up();
+
+  // Dark theme uses low-alpha cool light instead of white lines; the sweep and
+  // body master switch both restore the native/unpainted state.
+  await page.evaluate(() => document.body.setAttribute('data-ds-dark-theme', ''));
+  const darkPaper = await page.evaluate(() => ({
+    edge: getComputedStyle(document.querySelector('#paperProbe')).getPropertyValue('--dshst-paper-edge-light').trim(),
+    bubble: getComputedStyle(document.querySelector('#paperProbe [data-message-bubble]')).backgroundColor,
+  }));
+  assert.match(darkPaper.edge, /0\.075/);
+  assert.notEqual(darkPaper.bubble, paper.bubble.background);
+  const offPaper = await page.evaluate(() => {
+    const body = document.body;
+    body.setAttribute('data-dshst-off', '');
+    const card = document.querySelector('#paperProbe');
+    const result = {
+      inner: getComputedStyle(card, '::after').content,
+      bubble: getComputedStyle(card.querySelector('[data-message-bubble]')).backgroundImage,
+      tab: getComputedStyle(card.querySelector('[role="tab"][aria-selected="true"]')).backgroundColor,
+    };
+    body.removeAttribute('data-dshst-off');
+    body.removeAttribute('data-ds-dark-theme');
+    return result;
+  });
+  assert.equal(offPaper.inner, 'none');
+  assert.equal(offPaper.bubble, 'none');
+  assert.equal(offPaper.tab, 'rgba(0, 0, 0, 0)');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await send.hover();
+  await page.waitForTimeout(180);
+  const reducedPaper = await send.evaluate((el) => {
+    const style = getComputedStyle(el);
+    return { transform: style.transform, transition: style.transitionDuration };
+  });
+  assert.equal(reducedPaper.transform, 'none');
+  assert.match(reducedPaper.transition, /^0s/);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+
   // Reset all from the real settings page returns to native/right and closes experimental skin.
   await timeline.getByRole('radio', { name: '清透星轨（实验性）' }).click();
   await timeline.getByRole('radio', { name: '左侧' }).click();
@@ -290,12 +418,13 @@ try {
 
   assert.deepEqual(pageErrors, [], 'browser page errors or plugin error-level logs');
   assert.deepEqual(consoleErrors, [], 'browser console errors');
-  assert.equal(infoLogs.filter((line) => line.includes('mounted 0.5.7-alpha.1')).length, 2, 'plugin booted on first load and reload');
+  assert.equal(infoLogs.filter((line) => line.includes('mounted 0.5.7-alpha.2')).length, 2, 'plugin booted on first load and reload');
   console.log('timeline browser smoke: passed');
   console.log('  settings: native/right default (experimental skin off), real buttons update store and body');
   console.log('  geometry: native+right mirrored; studio+right/left; preview direction; right/left gutters');
   console.log('  interaction: hover transform scale(1.3) with fixed 5px layout box; reduced-motion disables motion');
   console.log('  persistence: reload keeps studio+left; reset all returns native+right');
+  console.log('  conversation: Quiet Paper inner light/bubble/code/header/composer from real bundle; dark, master-off, reduced-motion; thread entry absent');
 } catch (error) {
   failed = true;
   console.error(error);

@@ -3,9 +3,10 @@
  * sidebar-tuner 0.5.7 build.
  *
  * Concatenates the ordered src/*.js parts into one self-contained client.js
- * registered with DSH's module loader, with the stylesheets (rail.css +
- * timeline.css) inlined as a string. Writes atomically (tmp + rename) and emits a
- * line-level source map so a failed build never replaces the last good bundle.
+ * registered with DSH's module loader, with the domain stylesheets (rail,
+ * settings, timeline, conversation) inlined as a string. Writes atomically
+ * (tmp + rename) and emits a line-level source map so a failed build never
+ * replaces the last good bundle.
  *
  *   node build.mjs            one-shot build
  *   node build.mjs --watch    rebuild on src/** changes (dev / hot reload)
@@ -19,7 +20,7 @@ const OUT = path.join(root, 'client.js');
 const DEV = process.argv.includes('--dev') || process.argv.includes('--watch');
 const PARTS = ['bridge.js', 'i18n.js', 'icons.js', 'store.js', 'rail-geometry.js', 'rail-drag.js', 'rail-grip.js', 'rail-overlays.js', 'rail.js', 'rail-host.js', 'rail-surface-view.js', 'rail-overlays-view.js', 'timeline.js', 'settings.js', 'plugin.js', ...(DEV ? ['dev.js'] : [])]
   .map((f) => path.join(root, 'src', f));
-const CSS_FILES = ['rail.css', 'settings.css', 'timeline.css', ...(DEV ? ['dev.css'] : [])].map((f) => path.join(root, 'src', 'styles', f));
+const CSS_FILES = ['rail.css', 'settings.css', 'timeline.css', 'conversation.css', ...(DEV ? ['dev.css'] : [])].map((f) => path.join(root, 'src', 'styles', f));
 const REV_FILE = path.join(root, '.dev-rev');
 const VERSION = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version;
 

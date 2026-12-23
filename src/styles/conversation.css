@@ -1,0 +1,178 @@
+/* ---------------------------------------------------------------------------
+ * 0.5.7-alpha.2 — Quiet Paper (轻纸浮光) for the main conversation only.
+ *
+ * A restrained finishing pass on the host's existing floating card: static
+ * inner light, cooler code paper, a refined user bubble, a softer top-bar
+ * rule and a small composer focus/action response. No backdrop blur, no
+ * whole-card filter or animated shadow, and no per-token animation. Only the
+ * composer button transform and two tiny control colour fades move; all
+ * decorative layers are static. Targets are host-owned stable attributes:
+ * data-message-bubble, global .md-code-block, header[data-window-drag],
+ * [data-conversation-tabs] + role=tab, [data-composer-card] + aria-busy.
+ * ------------------------------------------------------------------------- */
+/* The outer float rule lives in rail.css; relative context belongs to this
+ * visual layer so its non-interactive inner-light overlay can cover the card. */
+body[data-dshst-ui]:not([data-dshst-off]):not(:has([data-sidebar-drawer])) [data-dshst-part~="center-col"] {
+  position: relative;
+}
+
+body[data-dshst-ui]:not([data-dshst-off]) {
+  --dshst-paper-edge-light: rgb(255 255 255 / 0.78);
+  --dshst-paper-edge-shade: rgb(15 23 42 / 0.04);
+  --dshst-paper-control-light: rgb(255 255 255 / 0.58);
+  --dshst-paper-accent: var(--dsw-alias-state-business-primary, #4176e6);
+  --dshst-paper-divider: color-mix(in srgb, var(--dsw-alias-label-primary, #222222) 11%, transparent);
+  --dshst-paper-tab-wash: color-mix(in srgb, var(--dshst-paper-accent) 8%, transparent);
+  --dshst-paper-tab-hover: color-mix(in srgb, var(--dshst-paper-accent) 5%, transparent);
+  --dshst-paper-button-wash: color-mix(in srgb, var(--dshst-paper-accent) 8%, transparent);
+  --dshst-paper-focus-ring: color-mix(in srgb, var(--dshst-paper-accent) 44%, transparent);
+  --dshst-paper-focus-halo: color-mix(in srgb, var(--dshst-paper-accent) 10%, transparent);
+  --dshst-paper-bubble-light: rgb(255 255 255 / 0.68);
+  --dshst-paper-bubble-glow: color-mix(in srgb, var(--dshst-paper-accent) 7%, transparent);
+  --dshst-paper-bubble-shadow: rgb(37 72 150 / 0.25);
+  --dshst-paper-code-fill: color-mix(in srgb, var(--dsw-alias-markdown-code-block, #f5f7fa) 94%, var(--dshst-paper-accent));
+  --dshst-paper-code-banner: color-mix(in srgb, var(--dsw-alias-markdown-code-block-banner, #f5f7fa) 90%, var(--dshst-paper-accent));
+  --dshst-paper-code-inline: color-mix(in srgb, var(--dsw-alias-markdown-inline-code, #f3f4f6) 92%, var(--dshst-paper-accent));
+  --dshst-paper-code-border: color-mix(in srgb, var(--dshst-paper-accent) 15%, transparent);
+  --dshst-paper-code-shadow: rgb(31 61 120 / 0.18);
+  --dshst-paper-composer-shadow: rgb(31 61 120 / 0.16);
+}
+body[data-ds-dark-theme][data-dshst-ui]:not([data-dshst-off]) {
+  --dshst-paper-edge-light: rgb(255 255 255 / 0.075);
+  --dshst-paper-edge-shade: rgb(0 0 0 / 0.22);
+  --dshst-paper-control-light: rgb(255 255 255 / 0.09);
+  --dshst-paper-divider: color-mix(in srgb, var(--dsw-alias-label-primary, #f4f4f5) 12%, transparent);
+  --dshst-paper-tab-wash: color-mix(in srgb, var(--dshst-paper-accent) 14%, transparent);
+  --dshst-paper-tab-hover: color-mix(in srgb, var(--dshst-paper-accent) 8%, transparent);
+  --dshst-paper-button-wash: color-mix(in srgb, var(--dshst-paper-accent) 14%, transparent);
+  --dshst-paper-focus-ring: color-mix(in srgb, var(--dshst-paper-accent) 62%, transparent);
+  --dshst-paper-focus-halo: color-mix(in srgb, var(--dshst-paper-accent) 16%, transparent);
+  --dshst-paper-bubble-light: rgb(255 255 255 / 0.08);
+  --dshst-paper-bubble-glow: color-mix(in srgb, var(--dshst-paper-accent) 12%, transparent);
+  --dshst-paper-bubble-shadow: rgb(0 0 0 / 0.42);
+  --dshst-paper-code-fill: color-mix(in srgb, var(--dsw-alias-markdown-code-block, #161b22) 91%, var(--dshst-paper-accent));
+  --dshst-paper-code-banner: color-mix(in srgb, var(--dsw-alias-markdown-code-block-banner, #1b2230) 88%, var(--dshst-paper-accent));
+  --dshst-paper-code-inline: color-mix(in srgb, var(--dsw-alias-markdown-inline-code, #1f2937) 88%, var(--dshst-paper-accent));
+  --dshst-paper-code-border: color-mix(in srgb, var(--dshst-paper-accent) 24%, transparent);
+  --dshst-paper-code-shadow: rgb(0 0 0 / 0.38);
+  --dshst-paper-composer-shadow: rgb(0 0 0 / 0.34);
+}
+
+/* A1 — inner rim light on the main floating card. It is a sibling overlay,
+ * not an inset on centerCol itself: the host's opaque content root would
+ * cover an inset painted beneath it. No z-index, so no new stacking context. */
+body[data-dshst-ui]:not([data-dshst-off]):not(:has([data-sidebar-drawer])) [data-dshst-part~="center-col"]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: auto;
+  pointer-events: none;
+  border-radius: inherit;
+  box-shadow:
+    inset 0 1px 0 var(--dshst-paper-edge-light),
+    inset 0 -1px 0 var(--dshst-paper-edge-shade);
+}
+
+/* A2 — user-authored bubbles only. Keep the host's measured width, padding
+ * and radius; add a barely tinted diagonal wash, a soft top edge and a
+ * compact contact shadow. */
+body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="center-col"] [data-message-bubble] {
+  background-color: var(--dsw-specific-bubble) !important;
+  background-image: linear-gradient(140deg, var(--dshst-paper-bubble-glow) 0%, transparent 62%) !important;
+  box-shadow:
+    inset 0 1px 0 var(--dshst-paper-bubble-light),
+    0 3px 11px -7px var(--dshst-paper-bubble-shadow);
+}
+
+/* A3 — cool paper for fenced code. The host exposes the stable global hook
+ * `.md-code-block`; its own --dsl-* variables let us tint the block and its
+ * sticky banner without touching Shiki token colours, dimensions or wrap. */
+body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="center-col"] {
+  --dsw-alias-markdown-inline-code: var(--dshst-paper-code-inline);
+}
+body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="center-col"] .md-code-block {
+  --dsl-code-block-border-radius: 12px;
+  --dsl-code-block-background: var(--dshst-paper-code-fill);
+  --dsl-code-block-banner-background-color: var(--dshst-paper-code-banner);
+  border: 1px solid var(--dshst-paper-code-border);
+  border-radius: 12px;
+  box-shadow: 0 3px 12px -9px var(--dshst-paper-code-shadow);
+}
+
+/* A4 — the host header is a stable <header data-window-drag>. Replace the
+ * solid bottom hairline with a static fading rule. Tabs ride stable roles
+ * inside [data-conversation-tabs]; only colour/background fades on hover. */
+body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="center-col"] header[data-window-drag] {
+  border-bottom-color: transparent !important;
+  background-image: linear-gradient(90deg, transparent 0%, var(--dshst-paper-divider) 9%, var(--dshst-paper-divider) 91%, transparent 100%);
+  background-repeat: no-repeat;
+  background-position: left bottom;
+  background-size: 100% 1px;
+}
+body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="center-col"] [data-conversation-tabs] [role="tab"] {
+  border-radius: 10px;
+  transition: background-color 140ms ease, color 140ms ease;
+}
+body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="center-col"] [data-conversation-tabs] [role="tab"][aria-selected="true"] {
+  background-color: var(--dshst-paper-tab-wash);
+  box-shadow: inset 0 1px 0 var(--dshst-paper-control-light);
+}
+body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="center-col"] [data-conversation-tabs] [role="tab"][aria-selected="true"]::after {
+  right: calc(var(--dsh-tab-hit-inline, 10px) + 5px);
+  left: calc(var(--dsh-tab-hit-inline, 10px) + 5px);
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent 0%, var(--dshst-paper-accent) 18%, var(--dshst-paper-accent) 82%, transparent 100%);
+}
+@media (hover: hover) and (pointer: fine) {
+  body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="center-col"] [data-conversation-tabs] [role="tab"][aria-selected="false"]:hover {
+    color: var(--dsw-alias-label-secondary);
+    background-color: var(--dshst-paper-tab-hover);
+  }
+}
+
+/* A5 — composer card inner light and a static focus ring; no transition on
+ * this surface's shadow. Only the round primary button scales; the command
+ * add button (the stable listbox trigger) gets a compact accent wash. Other
+ * slot-owned controls keep their native transitions and artwork. */
+body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="center-col"] [data-composer-card] {
+  box-shadow:
+    inset 0 1px 0 var(--dshst-paper-edge-light),
+    0 8px 22px -14px var(--dshst-paper-composer-shadow),
+    var(--dsw-elevation-soft);
+}
+body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="center-col"] [data-composer-card]:focus-within {
+  box-shadow:
+    0 0 0 1px var(--dshst-paper-focus-ring),
+    0 0 0 3px var(--dshst-paper-focus-halo),
+    0 8px 22px -14px var(--dshst-paper-composer-shadow),
+    var(--dsw-elevation-soft);
+}
+body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="center-col"] [data-composer-card] button[aria-haspopup="listbox"] {
+  transition: background-color 140ms ease;
+}
+body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="center-col"] [data-composer-card] button[aria-busy] {
+  transform-origin: center;
+  transition: transform 120ms cubic-bezier(0.2, 0.8, 0.2, 1), background-color 100ms ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="center-col"] [data-composer-card] button[aria-haspopup="listbox"]:not(:disabled):hover {
+    background-color: var(--dshst-paper-button-wash);
+  }
+  body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="center-col"] [data-composer-card] button[aria-busy]:not(:disabled):hover {
+    transform: scale(1.035);
+  }
+  body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="center-col"] [data-composer-card] button[aria-busy]:not(:disabled):active {
+    transform: scale(0.97);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="center-col"] [data-conversation-tabs] [role="tab"],
+  body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="center-col"] [data-composer-card] button[aria-haspopup="listbox"],
+  body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="center-col"] [data-composer-card] button[aria-busy] {
+    transition: none !important;
+  }
+  body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="center-col"] [data-composer-card] button[aria-busy]:not(:disabled):hover,
+  body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="center-col"] [data-composer-card] button[aria-busy]:not(:disabled):active {
+    transform: none !important;
+  }
+}
