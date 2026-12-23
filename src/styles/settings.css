@@ -1,0 +1,223 @@
+/* ---------------------------------------------------------------------------
+ * Settings page styles (extracted from rail.css, 0.5.7 debt).
+ * Loaded after rail.css; every rule keeps the original body[data-dshst-ui]
+ * scope and declarations. Dev-only button styles live in dev.css.
+ * ------------------------------------------------------------------------- */
+
+body[data-dshst-ui] .dshst-segBtn:focus-visible,
+body[data-dshst-ui] .dshst-setBtn:focus-visible {
+  outline: 2px solid var(--dsw-alias-state-business-primary, #4176e6);
+  outline-offset: -2px;
+}
+
+/* Settings page inside DSH's native settings modal. */
+body[data-dshst-ui] .dshst-set { display: flex; flex-direction: column; gap: 14px; padding: 4px 2px 12px; color: var(--dsw-alias-label-primary, #222222); font-size: 13px; text-align: start; }
+body[data-dshst-ui] .dshst-setHead { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+body[data-dshst-ui] .dshst-setHeadText { min-width: 0; flex: 1 1 auto; }
+body[data-dshst-ui] .dshst-setTitle { font-size: 18px; font-weight: 600; line-height: 26px; }
+body[data-dshst-ui] .dshst-setSub { margin-top: 2px; font-size: 12px; color: var(--dsw-alias-label-tertiary, #8a8a8a); }
+body[data-dshst-ui] .dshst-setGroup { border-top: 1px solid var(--dsw-alias-border-l3, rgba(127, 127, 127, 0.18)); padding-top: 12px; }
+body[data-dshst-ui] .dshst-setGroupTitle { margin-bottom: 6px; font-size: 12px; font-weight: 600; color: var(--dsw-alias-label-secondary, #666666); }
+body[data-dshst-ui] .dshst-setRow { display: flex; align-items: center; justify-content: space-between; gap: 8px 16px; padding: 8px 0; flex-wrap: wrap; }
+body[data-dshst-ui] .dshst-setRowText { min-width: 0; flex: 1 1 260px; }
+body[data-dshst-ui] .dshst-setRowLabel { font-size: 13px; font-weight: 500; line-height: 20px; }
+body[data-dshst-ui] .dshst-setRowDesc { margin-top: 2px; font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-tertiary, #8a8a8a); }
+/* 0.5.3-alpha.3 — subordinate switch inside the rainbow-folder setting. */
+body[data-dshst-ui] .dshst-setRow--rainbowFollow {
+  margin-top: -4px;
+  padding: 6px 8px 8px 12px;
+  border-inline-start: 2px solid var(--dsw-alias-border-l3, rgba(127, 127, 127, 0.18));
+  border-radius: 0 6px 6px 0;
+}
+body[data-dshst-ui] .dshst-setRow--rainbowFollow .dshst-setRowLabel {
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+  color: var(--dsw-alias-label-secondary, #666666);
+}
+body[data-dshst-ui] .dshst-seg {
+  display: inline-flex;
+  flex: none;
+  flex-wrap: wrap;
+  max-width: 100%;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background: var(--dshst-hover);
+}
+body[data-dshst-ui] .dshst-segBtn {
+  min-width: 56px;
+  height: 28px;
+  padding-block: 0;
+  padding-inline: 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--dsw-alias-label-secondary, #666666);
+  font: inherit;
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+body[data-dshst-ui] .dshst-segBtn.is-active {
+  background: var(--dsw-alias-bg-layer-2, #ffffff);
+  color: var(--dsw-alias-label-primary, #222222);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.14);
+}
+body[data-dshst-ui] .dshst-setBtn {
+  flex: none;
+  min-height: 28px;
+  padding-block: 4px;
+  padding-inline: 12px;
+  border-radius: 8px;
+  border: 1px solid var(--dsw-alias-border-l3, rgba(127, 127, 127, 0.25));
+  background: transparent;
+  color: var(--dsw-alias-label-primary, #222222);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.35;
+  max-width: 100%;
+  cursor: pointer;
+}
+body[data-dshst-ui] .dshst-setBtn:hover:not(:disabled) { background: var(--dshst-hover); }
+body[data-dshst-ui] .dshst-setBtn:disabled { opacity: 0.45; cursor: default; }
+body[data-dshst-ui] .dshst-switchWrap { display: inline-flex; align-items: center; gap: 8px; flex: none; }
+body[data-dshst-ui] .dshst-switchState { font-size: 12px; line-height: 18px; white-space: nowrap; color: var(--dsw-alias-label-tertiary, #8a8a8a); }
+body[data-dshst-ui] .dshst-switchState.is-on { color: var(--dsw-alias-label-primary, #222222); }
+body[data-dshst-ui] .dshst-switch {
+  position: relative;
+  flex: none;
+  box-sizing: border-box;
+  width: 40px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(127, 127, 127, 0.32);
+  cursor: pointer;
+  transition: background-color 0.16s ease;
+}
+body[data-dshst-ui] .dshst-switch.is-on { background: var(--dshst-accent); }
+body[data-dshst-ui] .dshst-switchThumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #ffffff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
+  transition: transform 0.16s ease;
+}
+body[data-dshst-ui] .dshst-switch.is-on .dshst-switchThumb { transform: translateX(16px); }
+body[data-dshst-ui] .dshst-switch:focus-visible { outline: 2px solid var(--dshst-accent); outline-offset: 2px; }
+body[data-dshst-ui] .dshst-setFoot { font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-tertiary, #8a8a8a); }
+
+/* Settings: numeric sliders and feature chips. */
+body[data-dshst-ui] .dshst-setRow--slider .dshst-setRowText {
+  flex: 1 1 260px;
+}
+body[data-dshst-ui] .dshst-setRow--top {
+  align-items: flex-start;
+}
+body[data-dshst-ui] .dshst-setCtrl {
+  display: flex;
+  flex-direction: column;
+  align-items: end;
+  gap: 8px;
+  flex: none;
+  max-width: 100%;
+}
+body[data-dshst-ui] .dshst-sliderWrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: 1 1 200px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  min-width: 0;
+  max-width: 100%;
+}
+body[data-dshst-ui] .dshst-slider {
+  width: 168px;
+  max-width: 100%;
+  flex: 1 1 120px;
+  min-width: 80px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--dshst-accent);
+  cursor: pointer;
+}
+body[data-dshst-ui] .dshst-sliderVal {
+  min-width: 0;
+  max-width: 100%;
+  text-align: end;
+  white-space: nowrap;
+  flex: none;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--dsw-alias-label-secondary, #666666);
+}
+body[data-dshst-ui] .dshst-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  flex: 1 1 240px;
+  max-width: 100%;
+}
+body[data-dshst-ui] .dshst-chip {
+  box-sizing: border-box;
+  height: 26px;
+  padding: 0 9px;
+  border-radius: 8px;
+  border: 1px solid var(--dsw-alias-border-l2, rgba(127, 127, 127, 0.22));
+  background: transparent;
+  color: var(--dsw-alias-label-secondary, #666666);
+  font-size: 12px;
+  line-height: 24px;
+  cursor: pointer;
+}
+body[data-dshst-ui] .dshst-chip:hover {
+  background: var(--dshst-hover);
+  color: var(--dsw-alias-label-primary, #222222);
+}
+body[data-dshst-ui] .dshst-chip.is-active {
+  color: var(--dshst-accent);
+  border-color: color-mix(in srgb, var(--dshst-accent) 55%, transparent);
+  background: color-mix(in srgb, var(--dshst-accent) 12%, transparent);
+}
+body[data-dshst-ui] .dshst-chip:focus-visible {
+  outline: 2px solid var(--dshst-accent);
+  outline-offset: 1px;
+}
+body[data-dshst-ui] .dshst-miniBtn {
+  box-sizing: border-box;
+  height: 24px;
+  padding-block: 0;
+  padding-inline: 8px;
+  border-radius: 7px;
+  border: 1px solid var(--dsw-alias-border-l2, rgba(127, 127, 127, 0.22));
+  background: transparent;
+  color: var(--dsw-alias-label-secondary, #666666);
+  font-size: 12px;
+  line-height: 22px;
+  cursor: pointer;
+}
+body[data-dshst-ui] .dshst-miniBtn:hover:not(:disabled) {
+  background: var(--dshst-hover);
+  color: var(--dsw-alias-label-primary, #222222);
+}
+body[data-dshst-ui] .dshst-miniBtn:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+body[data-dshst-ui] .dshst-miniBtn:focus-visible {
+  outline: 2px solid var(--dshst-accent);
+  outline-offset: 1px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body[data-dshst-ui] .dshst-switch,
+  body[data-dshst-ui] .dshst-switchThumb { transition: none; }
+}

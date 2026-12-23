@@ -16,6 +16,8 @@ const host = read('index.js');
 const patch = read('cordis.patch.yml');
 const client = read('client.js');
 const railCss = read('src/styles/rail.css');
+const settingsCss = read('src/styles/settings.css');
+const devCss = read('src/styles/dev.css');
 const timelineCss = read('src/styles/timeline.css');
 const timelineJs = read('src/timeline.js');
 
@@ -64,11 +66,15 @@ console.log('== 样式与时间线边界 ==');
 check('样式默认关闭：rail 基态隐藏且所有改造受 body[data-dshst-ui] 门控；不碰原生左上折叠按钮', railCss.includes('.dshst-rail {\n  display: none;')
   && railCss.includes('body[data-dshst-ui] .dshst-rail') && !railCss.includes('[data-sidebar-toggle]') && !client.includes('[data-sidebar-toggle]'));
 check('性能/动效静态护栏：不用 backdrop-filter；过渡不写 width/height/grid', !/backdrop-filter\s*:/.test(railCss)
-  && !/backdrop-filter\s*:/.test(timelineCss) && !/transition:[^;]*(width|height|grid)/.test(railCss.replace(/\s+/g, ' ')));
+  && !/backdrop-filter\s*:/.test(settingsCss) && !/backdrop-filter\s*:/.test(timelineCss)
+  && !/transition:[^;]*(width|height|grid)/.test((railCss + '\n' + settingsCss).replace(/\s+/g, ' ')));
 check('timeline 外观模块保持纯声明：无 DOM query/观察器/事件/定时器/索引操作，无硬编码 CJK', !/querySelector|MutationObserver|ResizeObserver|addEventListener|setInterval|setTimeout|requestAnimationFrame|scrollIntoView|data-index/.test(timelineJs)
   && !/[\u3400-\u9fff]/.test(timelineJs));
 check('时间线属性成对清理，且 CSS 中有独立的 reduced-motion 分支', client.includes("'data-dshst-timeline', 'data-dshst-timeline-pos'")
   && timelineCss.includes('@media (prefers-reduced-motion: reduce)'));
+check('CSS 领域拆分：settings 样式独立进生产，dev.css 仅 DEV 构建包含', settingsCss.includes('.dshst-setRow--rainbowFollow') && devCss.includes('.dshst-devOpenBtn')
+  && client.includes('.dshst-setRow--rainbowFollow') && client.includes('.dshst-segBtn:focus-visible') && !client.includes('.dshst-devOpenBtn')
+  && read('build.mjs').includes("...(DEV ? ['dev.css'] : [])"));
 
 console.log(`\n${failed ? `${failed} 项未通过` : '全部通过'}（${passed} 条静态不变量；行为由 npm test + npm run test:e2e 验证）`);
 if (failed) process.exitCode = 1;

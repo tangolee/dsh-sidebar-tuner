@@ -46,21 +46,28 @@ src/
   i18n.js         8 语言 × ui/settings/common 文案；Intl 格式与 locale 绑定
   icons.js        Lucide 1.94.0 图标库 + SVG 序列化（生成数据，不要手改）
   store.js        本地状态 schema、清洗、迁移、订阅（当前 STATE_VERSION = 2）
-  rail.js         左侧图标列 + tooltip / 菜单 / picker / 拖拽 / 几何 / body 属性
+  rail-geometry.js rail 测量/折叠框/Qoder 边界/拖拽排序/placement 纯函数 + useDshstRailGeometry
+  rail-drag.js    条目拖拽状态机 useDshstRailDrag（阈值/预览/自动滚动/ghost/click suppression）
+  rail-grip.js    Qoder 握把移动状态机 useDshstRailGripMove
+  rail-overlays.js overlay 状态/焦点/四路 Esc/scrim/请求订阅 useDshstRailOverlays
+  rail-overlays-view.js IconPicker / ColorPicker / RailContextMenu 纯渲染
+  rail.js         左侧图标列主组件：render / tooltip / handlers / store 写入接线
   timeline.js     [0.5.7-alpha.1 新增] 对话时间线外观设置 section + body 属性发布（纯外观）
   settings.js     DSH 原生设置页（主体）；时间线分组由 timeline.js 提供
   plugin.js       apply：样式标签、body 皮肤、slot 注册、可选服务、旧版冲突检测
   styles/
-    rail.css      侧栏/滚动/悬浮卡片/设置控件等既有样式
+    rail.css      侧栏/滚动/悬浮卡片/overlay 等核心样式
+    settings.css  [0.5.7 还债新增] 设置页控件样式（生产包含）
+    dev.css       [0.5.7 还债新增] 仅 DEV 构建包含的调试按钮样式（生产不含）
     timeline.css  [0.5.7-alpha.1 新增] 原生 TurnNavigator 的样式与位置覆盖
 client.js         build.mjs 产物，不要手改
 client.js.map     行级 source map 产物
-build.mjs         按 PARTS 顺序拼接源码；CSS = rail.css + timeline.css；原子写入
+build.mjs         按 PARTS 顺序拼接源码；CSS = rail.css + settings.css + timeline.css（DEV 再按顺序加 dev.css）；原子写入
 scripts/
-  check.mjs       74+ 项静态门禁（源码/产物子串断言，偏脆，后续要收口为行为测试）
+  check.mjs       15 条发布/架构/领域不变量（行为由单元与浏览器 smoke 覆盖）
   import-lucide.mjs 图标数据生成
 tests/
-  store / bridge / rainbow / i18n 单元测试（Node test + vm / fake DOM）
+  store / bridge / rainbow / i18n / rail-geometry 单元测试 + browser/ 两套 Playwright smoke
 docs/
   REQUIREMENTS.md 打包发布的需求文档
   HANDOFF.md      本文件（不发布到 npm）
@@ -69,8 +76,8 @@ docs/
 构建顺序（`build.mjs`）：
 
 ```js
-PARTS = ['bridge.js','i18n.js','icons.js','store.js','rail.js','timeline.js','settings.js','plugin.js', ...DEV]
-CSS_FILES = ['rail.css','timeline.css']
+PARTS = ['bridge.js','i18n.js','icons.js','store.js','rail-geometry.js','rail-drag.js','rail-grip.js','rail-overlays.js','rail.js','rail-overlays-view.js','timeline.js','settings.js','plugin.js', ...DEV]
+CSS_FILES = ['rail.css','settings.css','timeline.css', ...(DEV ? ['dev.css'] : [])]
 ```
 
 - 所有 JS 拼进同一个 `factory(require)` 作用域；跨文件函数/常量靠全局名字共享，**新增文件必须明确依赖顺序**。
@@ -116,7 +123,7 @@ npm run test:e2e:timeline    # 仅时间线 smoke
 npm run test:e2e:sidebar     # 仅通用侧栏 smoke
 ```
 
-当前结果：构建成功；`check.mjs` 14/14 通过；`npm test` 44/44 通过；`npm run test:e2e` 两套 smoke 均通过。
+当前结果：构建成功；`check.mjs` 15/15 通过；`npm test` 44/44 通过；`npm run test:e2e` 两套 smoke 均通过。
 
 ### 3.3 实机验收（桌面窗口）
 
@@ -307,9 +314,9 @@ someField: {
 | ✅ 已完成 | `scripts/check.mjs`（还债 `27b42fe`） | 75 条超长源码子串断言脆弱、重构易误报 | 已收敛至14条发布/架构不变量（5.8KB）；行为由 44 项单测 + 两套浏览器 smoke 承担。历史 rail 视觉细节暂无逐项像素自动化 |
 | ✅ 已完成 | 通用侧栏浏览器行为网（本次还债） | 静态门禁收敛后，老侧栏交互缺少行为覆盖 | 新增 `sidebar-smoke`：真实构建 client.js 在 fixture 中跑原生/Qoder/折叠/菜单/图标取色/自定义色/鼠标拖拽/彩虹/底栏折叠/reload 持久化/总开关。见第 12 节 |
 | 🟡 进行中 | `rail.js` + 5 个 rail-* 模块 | `rail.js` 837 行，`SidebarRail` 约 420 行；当前 2 useState（entries/store）/1 useRef（navRef）/10 useEffect；几何/拖拽/握把/overlays 状态与 picker/menu 渲染已抽，rail 本体/ghost/业务写入仍耦合 | 前五刀已完成：geometry / drag / grip / overlays state / overlays view；两套 smoke 通过。下一步可拆 CSS settings/dev、拆 rail 本体渲染子块或 ghost/retract 视图，每次跑全部 smoke；像素基线仍待补 |
-| P1 | `rail.css` + `timeline.css` | 全局样式层叠重，rail.css 36 处 !important、274 处 body 前缀；新增样式需懂历史覆盖顺序 | 样式按领域拆源文件；整理变量 token；减少重复前缀；每次拆后跑截图基线；timeline.css 已独立 |
+| P1 | `rail.css` + `settings.css` + `timeline.css` | 全局样式层叠重，rail.css 仍有大量 !important/body 前缀；新增样式需懂历史覆盖顺序 | 已拆出 settings.css（生产包含）与 dev.css（仅 DEV），timeline 独立；剩余 rail.css 1240 行，继续整理 token/重复前缀/!important；每次动样式跑截图对比，像素基线待补 |
 | P1 | 新功能/appearance | 时间线目前为纯 CSS 选择器方案；若 DSH 升级改 DOM/aria 结构需升级适配 | 在 `check.mjs` 增稳定钩子契约；真机升级后先验证；必要时加 `bridge` 标记（但保持行为不改） |
-| P2 | CSS 混合 | settings 页面样式仍在 rail.css 里；dev 样式也在 | 拆 `settings.css` / `dev.css`，只把需要的样式打进生产 |
+| ✅ 已完成 | CSS 混合（本次还债） | settings 页面样式仍在 rail.css 里；dev 按钮样式也混在生产 CSS | 已拆 `settings.css`（223 行/7,785 bytes，生产加载）与 `dev.css`（42 行/1,937 bytes，仅 DEV 加载）；rail.css 1484→1240 行，原规则/选择器/文案/样式未改；静态门禁改 15 条 |
 | P2 | `rail.js` | 两组 workspace picker/color 队列几乎复制；IconPicker footer 两个按钮都走 native；ColorPicker 键盘导航弱 | 合并 pending bus；精简 footer；补 listbox 键盘 |
 | ✅ 已完成 | 包内容（alpha.1 提交前顺手还债） | `scripts/` 等不可运行脚本进 npm；内部 docs 随包出货 | `package.json files` 已精确为公开文件（含 `docs/REQUIREMENTS.md`），不再包含 `scripts/`/`docs/`/HANDOFF；`npm pack --dry-run` 验证 11 个公开文件 |
 | P2 | 仓库卫生 | `tmp/` 曾 2561 个忽略文件；根目录旧 `.tgz`、`live.css`、`override.json`、`.dev-rev` 残留；`CHANGELOG.md` 被 ignore 却已跟踪 | ignore 里备注强制跟踪；清理旧产物；文档明确不要提交缓存；补 CI（build+check+test） |
@@ -322,7 +329,7 @@ someField: {
 4. ✅ `scripts/check.mjs` 已收敛至 14 条；后续新约束一律优先进行为测试或浏览器 smoke。
 5. ✅ **通用侧栏浏览器 smoke 已落地**（本次）：原生/Qoder/原生折叠/Qoder 折叠收起/展开、grip 键盘偏移、图标选择/恢复 native、rail/workspace 自定义色、原生 workspace 菜单贡献、真实鼠标拖拽排序、底部折叠、reload 持久化、总开关与偏好保留。仍是 fixture 非真实 DSH 整页；像素基线未固化。
 6. 🟡 `SidebarRail` 前五刀已完成：几何 `useDshstRailGeometry`；条目拖拽 `useDshstRailDrag`；Qoder 握把 `useDshstRailGripMove`；overlays 状态/生命周期 `useDshstRailOverlays`；overlays 渲染 `IconPicker / ColorPicker / RailContextMenu` 移至 `rail-overlays-view.js`（193 行，纯渲染、零文案/DOM 改动）。**下一刀**可转 `rail.css` 拆 settings/dev，或继续拆 rail 本体渲染；行为不变，两套 smoke 常绿。
-7. CSS 拆 settings/dev；收口 !important；每次动样式跑截图对比，并逐步补像素基线。
+7. ✅ CSS 拆 settings/dev 已完成（本次）；后续收口 rail.css 剩余 !important/body 前缀并整理 token，每次动样式跑截图对比，逐步补像素基线。
 8. 0.5.9 性能基线：启动挂载、idle CPU/内存、流式响应时帧率、hover/drag/scroll latency、多个 running 会话动画、bundle size；先 profile 再改。
 
 ---
@@ -584,3 +591,25 @@ smoke 断言（真实浏览器执行，不用 jsdom/字符串模拟行为）：
 - 浏览器行为回归：未改 smoke 逻辑但全部重新执行；菜单焦点进入→ArrowDown→Home→Escape焦点还原→scrim关闭、图标选择/原生恢复、rail/workspace 取色、workspace 订阅、reload、qoder、master 全部通过。单测 44/44 与静态 14/14 不变（纯搬移无新纯函数）。
 
 仍在 `rail.js`：rail 按钮/图标渲染、ghost portal、retract handle、store 写入操作与事件接线。下一步可转 CSS（拆 settings.css/dev.css），或继续抽 rail 本体的纯视图；像素基线/真实 DSH 整页 smoke 仍是未完成项。
+
+> 状态：已提交并推送为 `9b52bcc refactor(0.5.7-alpha.1): 抽离 rail overlays 渲染视图`（upstream `origin/feat/0.5.7-alpha.1-timeline`）。
+
+### 2026-12-23 · CSS 领域拆分：`settings.css` 与 dev-only `dev.css`
+
+- `src/styles/rail.css`：**1484 → 1240 行 / 64,716 → 55,852 bytes**。仅移出设置页控件样式和 dev-only 按钮样式；侧栏/overlay/卡片/彩虹/扫光等规则原位不动。
+- 新增 `src/styles/settings.css`（223 行 / 7,785 bytes，生产包含）：
+  - 顶部共享 focus 组中的 `.dshst-segBtn:focus-visible` / `.dshst-setBtn:focus-visible` 拆出，声明不变（outline 2px、offset -2px）。
+  - 设置页主体：`.dshst-set*`、`.dshst-switch*`、`.dshst-seg*`、`.dshst-setBtn`、`.dshst-chip*`、`.dshst-slider*`、`.dshst-miniBtn*`、`.dshst-setFoot` 等。
+  - 原 switch reduced-motion 规则随设置域保留；railTip 的 reduced-motion 规则继续留在 rail.css。
+- 新增 `src/styles/dev.css`（42 行 / 1,937 bytes，**仅 DEV 构建包含**）：
+  - `.dshst-devOpenBtn` 完整规则（基础/hover/active/is-open/focus-visible）与 reduced-motion 禁用规则。
+  - 生产 `client.js` 不再携带该 CSS；dev 构建仍保留调试按钮样式。
+- `build.mjs`：`CSS_FILES = ['rail.css','settings.css','timeline.css', ...(DEV ? ['dev.css'] : [])]`；PARTS 不变。生产 CSS 总 payload 由 76,849 → **75,770 bytes**（-1,079）；生产 `client.js` 由 423,863 → **421,735 bytes**（-2,128）。
+- `scripts/check.mjs`：**14 → 15 条**；新增“设置样式进生产、dev.css 只进 DEV”不变量，性能护栏同时检查 settings.css；静态通过。
+- `tests/browser/sidebar-smoke.mjs`：新增 computed-style 断言验证真实设置页加载 settings.css 后几何不变：
+  - `.dshst-set` → `display:flex; flex-direction:column`
+  - `.dshst-seg` → 计算后 `display:flex`（Chrome 对 inline-flex 的 normalised 值）
+  - `.dshst-switch` → 宽 40px；`.dshst-chip` → 高 26px；`.dshst-miniBtn` → 高 24px。
+- 验证：prod build、`check.mjs` 15/15、`npm test` 44/44、时间线 + 通用侧栏两套 smoke 全通过；另执行过 `node build.mjs --dev` 确认 dev `client.js` 含 `.dshst-devOpenBtn` 与 `.dshst-setRow--rainbowFollow`，随后重建生产产物确认不含 dev 按钮规则。
+
+边界：仅拆文件与构建条件，不改任何选择器语义、文案、DOM、事件或版本号；像素级视觉基线尚未固化。剩余 CSS 债务是 rail.css 内的 !important/body 前缀/历史覆盖顺序。

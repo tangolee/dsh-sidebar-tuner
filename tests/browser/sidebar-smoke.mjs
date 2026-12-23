@@ -107,6 +107,21 @@ try {
   assert.equal(await page.locator('.dshst-footToggle').count(), 1);
   assert.equal(await page.locator('.dshst-footToggle').getAttribute('aria-expanded'), 'true');
   assert.equal(await page.locator('.dshst-railGrip').count(), 0, 'native style has no Qoder move grip');
+  const settingsCssProbe = await page.evaluate(() => {
+    const read = (selector) => getComputedStyle(document.querySelector(selector));
+    return {
+      setDisplay: read('#settingsRoot .dshst-set').display,
+      setDirection: read('#settingsRoot .dshst-set').flexDirection,
+      segDisplay: read('#settingsRoot .dshst-seg').display,
+      switchWidth: read('#settingsRoot .dshst-switch').width,
+      chipHeight: read('#settingsRoot .dshst-chip').height,
+      miniHeight: read('#settingsRoot .dshst-miniBtn').height,
+    };
+  });
+  assert.deepEqual(settingsCssProbe, {
+    setDisplay: 'flex', setDirection: 'column', segDisplay: 'flex',
+    switchWidth: '40px', chipHeight: '26px', miniHeight: '24px',
+  }, 'settings.css is loaded in production and keeps original control geometry');
   await capture(page, 'sidebar-01-native-expanded.png');
 
   // Navigation is delegated to the host layout service; no click handler is reimplemented in the test.

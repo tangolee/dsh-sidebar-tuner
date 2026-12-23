@@ -19,7 +19,7 @@ const OUT = path.join(root, 'client.js');
 const DEV = process.argv.includes('--dev') || process.argv.includes('--watch');
 const PARTS = ['bridge.js', 'i18n.js', 'icons.js', 'store.js', 'rail-geometry.js', 'rail-drag.js', 'rail-grip.js', 'rail-overlays.js', 'rail.js', 'rail-overlays-view.js', 'timeline.js', 'settings.js', 'plugin.js', ...(DEV ? ['dev.js'] : [])]
   .map((f) => path.join(root, 'src', f));
-const CSS_FILES = ['rail.css', 'timeline.css'].map((f) => path.join(root, 'src', 'styles', f));
+const CSS_FILES = ['rail.css', 'settings.css', 'timeline.css', ...(DEV ? ['dev.css'] : [])].map((f) => path.join(root, 'src', 'styles', f));
 const REV_FILE = path.join(root, '.dev-rev');
 const VERSION = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version;
 

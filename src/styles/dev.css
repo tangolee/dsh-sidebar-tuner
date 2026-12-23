@@ -1,0 +1,42 @@
+/* ---------------------------------------------------------------------------
+ * Dev-build-only styles (extracted from rail.css, 0.5.7 debt).
+ * Not included in production client.js; build.mjs adds this file only in dev.
+ * ------------------------------------------------------------------------- */
+
+body[data-dshst-ui] .dshst-devOpenBtn {
+  flex: none;
+  min-height: 30px;
+  padding-block: 4px;
+  padding-inline: 12px;
+  border: 1px solid color-mix(in srgb, var(--dshst-accent) 34%, transparent);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--dshst-accent) 9%, transparent);
+  color: var(--dshst-accent);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.35;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    background-color 0.15s var(--ds-ease-in-out, ease),
+    border-color 0.15s var(--ds-ease-in-out, ease),
+    color 0.15s var(--ds-ease-in-out, ease),
+    transform 160ms cubic-bezier(0.22, 0.8, 0.3, 1),
+    box-shadow 160ms var(--ds-ease-in-out, ease);
+}
+body[data-dshst-ui] .dshst-devOpenBtn:hover {
+  background: color-mix(in srgb, var(--dshst-accent) 16%, transparent);
+  border-color: color-mix(in srgb, var(--dshst-accent) 52%, transparent);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px -6px color-mix(in srgb, var(--dshst-accent) 45%, transparent);
+}
+body[data-dshst-ui] .dshst-devOpenBtn:active { transform: translateY(0) scale(0.98); transition-duration: 80ms; }
+body[data-dshst-ui] .dshst-devOpenBtn.is-open { background: var(--dshst-accent); border-color: var(--dshst-accent); color: #ffffff; }
+body[data-dshst-ui] .dshst-devOpenBtn:focus-visible { outline: 2px solid var(--dshst-accent); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  body[data-dshst-ui] .dshst-devOpenBtn { transition: none !important; }
+  body[data-dshst-ui] .dshst-devOpenBtn:hover,
+  body[data-dshst-ui] .dshst-devOpenBtn:active { transform: none !important; }
+}
