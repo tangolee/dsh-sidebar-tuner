@@ -1,0 +1,325 @@
+import { createServer } from 'node:http';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { dirname, extname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright-core';
+
+const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const HTML = join(ROOT, 'tests', 'browser', 'sidebar-fixture.html');
+const CHROME_CANDIDATES = [
+  process.env.CHROME_PATH,
+  'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
+  '/usr/bin/google-chrome',
+  '/usr/bin/chromium',
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+].filter(Boolean);
+const chromePath = CHROME_CANDIDATES.find((candidate) => existsSync(candidate));
+if (!chromePath) throw new Error('No local Chrome found. Set CHROME_PATH to run the browser smoke.');
+
+const server = createServer((request, response) => {
+  try {
+    const url = new URL(request.url || '/', 'http://127.0.0.1');
+    if (url.pathname === '/favicon.ico') {
+      response.writeHead(204).end();
+      return;
+    }
+    if (url.pathname === '/sidebar-tuner-legacy/config') {
+      response.writeHead(200, { 'content-type': 'application/json' }).end('null');
+      return;
+    }
+    let file = null;
+    if (url.pathname === '/') file = HTML;
+    else if (url.pathname === '/client.js') file = join(ROOT, 'client.js');
+    else if (url.pathname === '/react.js') file = join(ROOT, 'node_modules', 'react', 'umd', 'react.development.js');
+    else if (url.pathname === '/react-dom.js') file = join(ROOT, 'node_modules', 'react-dom', 'umd', 'react-dom.development.js');
+    if (!file || !existsSync(file)) {
+      response.writeHead(404).end('not found');
+      return;
+    }
+    response.writeHead(200, {
+      'content-type': extname(file) === '.js' ? 'text/javascript; charset=utf-8' : 'text/html; charset=utf-8',
+      'cache-control': 'no-store',
+    });
+    response.end(readFileSync(file));
+  } catch (error) {
+    response.writeHead(500).end(String(error));
+  }
+});
+await new Promise((resolveListen) => server.listen(0, '127.0.0.1', resolveListen));
+const { port } = server.address();
+const baseUrl = `http://127.0.0.1:${port}/`;
+const browser = await chromium.launch({ executablePath: chromePath, headless: true });
+const screenshotDir = process.env.SMOKE_SCREENSHOT_DIR ? resolve(process.env.SMOKE_SCREENSHOT_DIR) : null;
+async function capture(page, name) {
+  if (!screenshotDir) return;
+  mkdirSync(screenshotDir, { recursive: true });
+  await page.screenshot({ path: join(screenshotDir, name) });
+}
+
+let failed = false;
+try {
+  const context = await browser.newContext({ viewport: { width: 1500, height: 900 }, locale: 'zh-CN', colorScheme: 'light' });
+  const page = await context.newPage();
+  const pageErrors = [];
+  const consoleErrors = [];
+  const infoLogs = [];
+  page.on('pageerror', (error) => pageErrors.push(String(error)));
+  page.on('console', (message) => {
+    if (message.type() === 'error') consoleErrors.push(message.text() + (message.location().url ? ` @ ${message.location().url}` : ''));
+    else if (message.type() === 'info' && message.text().includes('[dsh-sidebar-tuner]')) infoLogs.push(message.text());
+  });
+  const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem('dsh-sidebar-tuner:state')));
+  const waitStored = (predicate, arg) => page.waitForFunction(({ source, arg }) => {
+    const raw = localStorage.getItem('dsh-sidebar-tuner:state');
+    if (!raw) return false;
+    // The predicate is a short pure expression over the persisted state.
+    return Function('s', 'arg', 'return (' + source + ')')(JSON.parse(raw), arg);
+  }, { source: predicate, arg });
+  const boot = async () => {
+    await page.waitForFunction(() => window.__sidebarFixtureReady === true || window.__sidebarFixtureError);
+    const error = await page.evaluate(() => window.__sidebarFixtureError || null);
+    assert.equal(error, null, `sidebar fixture boot failed: ${error}`);
+    await page.waitForSelector('.dshst-rail[data-dshst-ready="1"]');
+  };
+  await page.goto(baseUrl);
+  await boot();
+
+  const rail = page.locator('.dshst-rail');
+  const settings = page.locator('#settingsRoot');
+  const entryIds = () => rail.locator('.dshst-railBtn[data-dshst-id]:not([data-dshst-id="home"])').evaluateAll((nodes) => nodes.map((node) => node.getAttribute('data-dshst-id')));
+  const customIconKey = (title) => title.split(' · ').pop();
+
+  // Initial native expanded rail is driven by the real built client and real official slot entries.
+  assert.equal(await page.locator('body').getAttribute('data-dshst-ui'), '');
+  assert.equal(await page.locator('body').getAttribute('data-dshst-off'), null);
+  assert.equal(await page.evaluate(() => document.body.hasAttribute('data-dshst-native-collapsed')), false);
+  assert.deepEqual(await entryIds(), ['files', 'automation', 'notes']);
+  assert.equal(await rail.locator('.dshst-home.is-active').count(), 1);
+  for (const id of ['files', 'automation', 'notes']) {
+    assert.equal(await rail.locator(`[data-dshst-id="${id}"] [data-native-entry="${id}"]`).count(), 1, `${id} starts with its native entry icon`);
+  }
+  assert.equal(await rail.evaluate((node) => node.classList.contains('dshst-rail--qoder')), false);
+  assert.equal(await rail.evaluate((node) => node.classList.contains('dshst-rail--collapsed-native')), false);
+  assert.equal(await page.locator('#hostSidebarRoot').getAttribute('data-dshst-part'), 'sidebar-root');
+  assert.match(await page.locator('#hostScrollRegion').getAttribute('data-dshst-part'), /scroll-region/);
+  assert.equal(await page.locator('.dshst-footToggle').count(), 1);
+  assert.equal(await page.locator('.dshst-footToggle').getAttribute('aria-expanded'), 'true');
+  assert.equal(await page.locator('.dshst-railGrip').count(), 0, 'native style has no Qoder move grip');
+  await capture(page, 'sidebar-01-native-expanded.png');
+
+  // Navigation is delegated to the host layout service; no click handler is reimplemented in the test.
+  await rail.locator('[data-dshst-id="automation"]').click();
+  await rail.locator('.dshst-home').click();
+  assert.deepEqual(await page.evaluate(() => window.__sidebarFixture.layout.selectedPanels), ['automation', null]);
+  assert.equal(await page.evaluate(() => window.__sidebarFixture.layout.toggleSidebarCalls), 0);
+
+  // Right-click menu: real icon picker replaces only the picked entry and persists the library key.
+  await rail.locator('[data-dshst-id="files"]').click({ button: 'right' });
+  await page.waitForSelector('.dshst-menu[role="menu"]');
+  assert.equal(await page.locator('.dshst-menu [role="menuitemcheckbox"]').count(), 3);
+  await page.locator('.dshst-menu [role="menuitem"]').filter({ hasText: '更改图标…' }).click();
+  await page.waitForSelector('.dshst-picker[role="dialog"]');
+  const iconOptions = page.locator('.dshst-picker .dshst-pickerCell');
+  assert.ok((await iconOptions.count()) >= 300, 'the bundled Lucide library is available');
+  const pickedTitle = await iconOptions.nth(37).getAttribute('title');
+  const pickedKey = customIconKey(pickedTitle);
+  await iconOptions.nth(37).click();
+  await page.waitForSelector('.dshst-picker', { state: 'detached' });
+  assert.equal((await stored()).icons.files, pickedKey);
+  assert.equal(await rail.locator('[data-dshst-id="files"] [data-native-entry="files"]').count(), 0);
+  assert.equal(await rail.locator('[data-dshst-id="files"] svg').count(), 1);
+
+  // Custom rail color: hex is normalised and applied only to the chosen button.
+  await rail.locator('[data-dshst-id="files"]').click({ button: 'right' });
+  await page.locator('.dshst-menu [role="menuitem"]').filter({ hasText: '更改图标颜色…' }).click();
+  await page.waitForSelector('.dshst-colorPicker[role="dialog"]');
+  await page.locator('.dshst-colorPicker .dshst-colorHex').fill('#12AB34');
+  await page.locator('.dshst-colorPicker .dshst-colorApply').click();
+  await page.waitForSelector('.dshst-colorPicker', { state: 'detached' });
+  assert.deepEqual((await stored()).railColors, { files: '#12ab34' });
+  assert.equal(await rail.locator('[data-dshst-id="files"]').getAttribute('data-dshst-color'), '');
+  assert.equal(await rail.locator('[data-dshst-id="files"]').evaluate((node) => node.style.getPropertyValue('--dshst-rail-color')), '#12ab34');
+  await page.waitForTimeout(220);
+  assert.equal(await rail.locator('[data-dshst-id="files"]').evaluate((node) => getComputedStyle(node).color), 'rgb(18, 171, 52)');
+
+  // Native workspace menu contributions open the shared pickers and drive the host tree.
+  const menuIds = await page.evaluate(() => window.__sidebarFixture.menus.map((menu) => menu.id));
+  assert.deepEqual(menuIds, ['sidebar-tuner.workspaceIcon']);
+  const contributionIds = await page.evaluate(() => window.__sidebarFixture.menus[0]
+    .resolve({ workspaceId: 'w1', displayTitle: 'Alpha Workspace' }).map((item) => item.id));
+  assert.deepEqual(contributionIds, ['changeFolderIcon', 'changeFolderColor']);
+  await page.evaluate(() => window.__sidebarFixture.menus[0]
+    .resolve({ workspaceId: 'w1', displayTitle: 'Alpha Workspace' })[0].run());
+  await page.waitForSelector('.dshst-picker[role="dialog"]');
+  const workspaceIconTitle = await page.locator('.dshst-picker .dshst-pickerCell').nth(5).getAttribute('title');
+  const workspaceIconKey = customIconKey(workspaceIconTitle);
+  await page.locator('.dshst-picker .dshst-pickerCell').nth(5).click();
+  await page.waitForSelector('.dshst-picker', { state: 'detached' });
+  assert.equal((await stored()).workspaceIcons.w1, workspaceIconKey);
+  await page.waitForFunction((key) => document.querySelector('[data-row-key="workspace:w1"] .ws_folder')?.getAttribute('data-dshst-ws-icon') === key, workspaceIconKey);
+  assert.equal(await page.locator('[data-row-key="workspace:w1"] .ws_folder > .dshst-wsGlyphNode').getAttribute('data-key'), workspaceIconKey);
+
+  await page.evaluate(() => window.__sidebarFixture.menus[0]
+    .resolve({ workspaceId: 'w1', displayTitle: 'Alpha Workspace' })[1].run());
+  await page.waitForSelector('.dshst-colorPicker[role="dialog"]');
+  await page.locator('.dshst-colorPicker .dshst-colorHex').fill('#abc123');
+  await page.locator('.dshst-colorPicker .dshst-colorApply').click();
+  await page.waitForSelector('.dshst-colorPicker', { state: 'detached' });
+  const tinted = await stored();
+  assert.deepEqual(tinted.workspaceColors, { w1: '#abc123' });
+  assert.equal(tinted.rainbowFolders, 'icons', 'picking a workspace color enables icon-only tinting');
+  assert.equal(await page.locator('body').getAttribute('data-dshst-rainbow'), 'icons');
+  await page.waitForFunction(() => document.querySelector('[data-row-key="workspace:w1"]')?.getAttribute('data-dshst-rainbow-index') === '0');
+  assert.equal(await page.locator('[data-row-key="workspace:w1"]').evaluate((node) => node.style.getPropertyValue('--dshst-rainbow')), '#abc123');
+  assert.equal(await page.locator('[data-row-key="session:s1"]').getAttribute('data-dshst-rainbow-index'), '0');
+  assert.equal(await page.locator('[data-row-key="workspace:w2"]').getAttribute('data-dshst-rainbow-index'), '1');
+
+  // Real pointer drag reorders entries and persists the visible order.
+  const srcBox = await rail.locator('[data-dshst-id="notes"]').boundingBox();
+  const dstBox = await rail.locator('[data-dshst-id="files"]').boundingBox();
+  await page.mouse.move(srcBox.x + srcBox.width / 2, srcBox.y + srcBox.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(srcBox.x + srcBox.width / 2, srcBox.y + srcBox.height / 2 - 10, { steps: 3 });
+  await page.mouse.move(dstBox.x + dstBox.width / 2, dstBox.y + 2, { steps: 10 });
+  await page.mouse.up();
+  await waitStored("JSON.stringify(s.order) === JSON.stringify(arg)", ['notes', 'files', 'automation']);
+  await page.waitForTimeout(220);
+  assert.deepEqual(await entryIds(), ['notes', 'files', 'automation']);
+
+  // Footer fold is an imperative insertion on the real footer area; only footer actions hide.
+  const footToggle = page.locator('.dshst-footToggle');
+  await footToggle.click();
+  await page.waitForFunction(() => document.body.hasAttribute('data-dshst-foot-folded'));
+  assert.equal((await stored()).footFolded, true);
+  assert.equal(await footToggle.getAttribute('aria-expanded'), 'false');
+  assert.equal(await page.locator('#nativeFooterActions').evaluate((node) => getComputedStyle(node).display), 'none');
+  assert.notEqual(await page.locator('#nativeSettingsArea').evaluate((node) => getComputedStyle(node).display), 'none');
+
+  // Reload rehydrates store prefs, icon/colour rendering, rainbow tags and folded footer.
+  await page.reload();
+  await boot();
+  await page.waitForFunction(() => document.body.hasAttribute('data-dshst-foot-folded'));
+  const restored = await stored();
+  assert.equal(restored.icons.files, pickedKey);
+  assert.equal(restored.railColors.files, '#12ab34');
+  assert.equal(restored.workspaceIcons.w1, workspaceIconKey);
+  assert.equal(restored.workspaceColors.w1, '#abc123');
+  assert.equal(restored.rainbowFolders, 'icons');
+  assert.deepEqual(restored.order, ['notes', 'files', 'automation']);
+  assert.equal(restored.footFolded, true);
+  assert.deepEqual(await entryIds(), ['notes', 'files', 'automation']);
+  assert.equal(await rail.locator('[data-dshst-id="files"]').getAttribute('data-dshst-color'), '');
+  assert.equal(await rail.locator('[data-dshst-id="files"] svg').count(), 1, 'custom icon stays after reload');
+  assert.equal(await rail.locator('[data-dshst-id="files"] [data-native-entry="files"]').count(), 0);
+  assert.equal(await page.locator('[data-row-key="workspace:w1"] .ws_folder > .dshst-wsGlyphNode').count(), 1);
+  assert.equal(await page.locator('#nativeFooterActions').evaluate((node) => getComputedStyle(node).display), 'none');
+  await page.locator('.dshst-footToggle').click();
+  await page.waitForFunction(() => !document.body.hasAttribute('data-dshst-foot-folded'));
+  assert.equal((await stored()).footFolded, false);
+  assert.notEqual(await page.locator('#nativeFooterActions').evaluate((node) => getComputedStyle(node).display), 'none');
+
+  // Native restore clears only this entry's override; picking again makes it custom for the master-switch check.
+  await rail.locator('[data-dshst-id="files"]').click({ button: 'right' });
+  await page.locator('.dshst-menu [role="menuitem"]').filter({ hasText: '更改图标…' }).click();
+  await page.waitForSelector('.dshst-picker[role="dialog"]');
+  await page.locator('.dshst-picker .dshst-pickerNative').click();
+  await page.waitForSelector('.dshst-picker', { state: 'detached' });
+  await waitStored("s.icons.files === undefined");
+  assert.equal(await rail.locator('[data-dshst-id="files"] [data-native-entry="files"]').count(), 1, 'native pick restores the entry component');
+  assert.equal(await rail.locator('[data-dshst-id="files"] svg').count(), 0);
+  await rail.locator('[data-dshst-id="files"]').click({ button: 'right' });
+  await page.locator('.dshst-menu [role="menuitem"]').filter({ hasText: '更改图标…' }).click();
+  await page.waitForSelector('.dshst-picker[role="dialog"]');
+  const repickedTitle = await page.locator('.dshst-picker .dshst-pickerCell').nth(44).getAttribute('title');
+  const repickedKey = customIconKey(repickedTitle);
+  await page.locator('.dshst-picker .dshst-pickerCell').nth(44).click();
+  await page.waitForSelector('.dshst-picker', { state: 'detached' });
+  await waitStored('s.icons.files === arg', repickedKey);
+
+  // Qoder floating style: real settings radio, grip keyboard nudge, collapse/fold/unfold lifecycle.
+  await settings.getByRole('radio', { name: '悬浮风格' }).click();
+  await page.waitForFunction(() => document.querySelector('.dshst-rail')?.classList.contains('dshst-rail--qoder'));
+  await waitStored("s.railStyle === 'qoder'");
+  assert.equal(await rail.locator('.dshst-railGrip').count(), 1);
+  assert.equal(await rail.evaluate((node) => getComputedStyle(node).backdropFilter), 'none');
+  assert.equal(await rail.evaluate((node) => node.classList.contains('dshst-rail--collapsed-native')), false);
+  await capture(page, 'sidebar-02-qoder-expanded.png');
+  const qoderTop = (await rail.boundingBox()).y;
+  const grip = rail.locator('.dshst-railGrip');
+  await grip.focus();
+  await page.keyboard.press('ArrowDown');
+  await waitStored('s.qoderOffset > 0');
+  const movedOffset = (await stored()).qoderOffset;
+  await page.waitForTimeout(100);
+  assert.ok((await rail.boundingBox()).y > qoderTop, 'ArrowDown moves the floating rail down');
+  await page.keyboard.press('ArrowUp');
+  await waitStored('s.qoderOffset === 0');
+  assert.ok(movedOffset >= 8);
+
+  await page.locator('#hostSidebarRoot').evaluate((node) => node.classList.add('abc123_collapsed'));
+  await page.waitForFunction(() => Boolean(document.querySelector('.dshst-rail.dshst-rail--qoder .dshst-railFold')));
+  assert.equal(await page.locator('body').getAttribute('data-dshst-native-collapsed'), null);
+  assert.equal(await rail.evaluate((node) => node.classList.contains('dshst-rail--collapsed-native')), false);
+  await capture(page, 'sidebar-03-qoder-collapsed.png');
+  await rail.locator('.dshst-railFold').click();
+  await page.waitForSelector('.dshst-railUnfold');
+  await waitStored('s.railFolded === true');
+  assert.equal(await page.locator('.dshst-rail').count(), 0);
+  await capture(page, 'sidebar-04-qoder-retracted.png');
+  await page.locator('.dshst-railUnfold').click();
+  await page.waitForFunction(() => Boolean(document.querySelector('.dshst-rail.dshst-rail--qoder')));
+  await waitStored('s.railFolded === false');
+  assert.equal(await page.locator('.dshst-railUnfold').count(), 0);
+
+  // Native compact collapse uses the host-docked geometry and publishes the centre-column reservation.
+  await settings.getByRole('radio', { name: '紧凑原生' }).click();
+  await page.waitForFunction(() => document.querySelector('.dshst-rail')?.classList.contains('dshst-rail--collapsed-native'));
+  await waitStored("s.railStyle === 'default'");
+  await page.waitForFunction(() => document.body.hasAttribute('data-dshst-native-collapsed'));
+  assert.equal(await page.locator('.dshst-railGrip').count(), 0);
+  assert.equal(await rail.evaluate((node) => getComputedStyle(node).left), '8px');
+  await capture(page, 'sidebar-05-native-collapsed.png');
+  await page.locator('#hostSidebarRoot').evaluate((node) => node.classList.remove('abc123_collapsed'));
+  await page.waitForFunction(() => !document.body.hasAttribute('data-dshst-native-collapsed') && !document.querySelector('.dshst-rail')?.classList.contains('dshst-rail--collapsed-native'));
+
+  // Master switch keeps settings + preferences, unmounts overlays and restores native body gates.
+  const master = settings.getByRole('switch', { name: '启用侧栏管理' });
+  await master.click();
+  await waitStored('s.enabled === false');
+  await page.waitForFunction(() => document.body.hasAttribute('data-dshst-off') && !document.querySelector('.dshst-rail'));
+  assert.equal(await page.locator('body').getAttribute('data-dshst-timeline-pos'), null);
+  assert.equal(await page.locator('.dshst-railUnfold').count(), 0);
+  assert.equal(await footToggle.evaluate((node) => getComputedStyle(node).display), 'none');
+  assert.equal(await settings.locator('.dshst-set').count(), 1, 'settings stays visible while management is off');
+  const whileOff = await stored();
+  assert.equal(whileOff.icons.files, repickedKey);
+  assert.equal(whileOff.railColors.files, '#12ab34');
+  assert.deepEqual(whileOff.order, ['notes', 'files', 'automation']);
+  await capture(page, 'sidebar-06-master-off.png');
+  await master.click();
+  await waitStored('s.enabled === true');
+  await page.waitForSelector('.dshst-rail[data-dshst-ready="1"]');
+  assert.equal(await page.locator('body').getAttribute('data-dshst-off'), null);
+  assert.equal(await page.locator('body').getAttribute('data-dshst-timeline-pos'), 'right');
+  assert.equal(await rail.locator('[data-dshst-id="files"]').getAttribute('data-dshst-color'), '');
+  assert.deepEqual(await entryIds(), ['notes', 'files', 'automation']);
+
+  assert.deepEqual(pageErrors, [], 'browser page errors');
+  assert.deepEqual(consoleErrors, [], 'browser console errors');
+  assert.equal(infoLogs.filter((line) => line.includes('mounted 0.5.7-alpha.1')).length, 2, 'plugin booted on first load and reload');
+  console.log('sidebar browser smoke: passed');
+  console.log('  native expanded: ready geometry, real slot entries/native icons, layout.selectPanel delegation, footer toggle');
+  console.log('  menus: icon picker replacement, normalised custom rail color, workspace menu pickers + rainbow tagging');
+  console.log('  drag: real mouse reorder persisted; reload restores order/icons/colors/rainbow/folded footer');
+  console.log('  qoder: floating style, backdrop-filter none, grip keyboard offset, collapsed retract/unfold; native collapse geometry');
+  console.log('  master switch: overlays unmount, footer hides, timeline attrs removed, preferences retained and restored');
+} catch (error) {
+  failed = true;
+  console.error(error);
+} finally {
+  await browser.close();
+  await new Promise((resolveClose) => server.close(resolveClose));
+}
+if (failed) process.exitCode = 1;

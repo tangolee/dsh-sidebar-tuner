@@ -111,10 +111,12 @@ node build.mjs               # 更新 client.js（生产）
 node --check client.js
 node scripts/check.mjs       # 静态门禁
 npm test                     # 34 项单测（alpha.1 + schema 还债基线）
-npm run test:e2e             # Playwright 浏览器 smoke：真实 client.js + 设置控件 + 时间线 CSS（本地 Chrome）
+npm run test:e2e             # 两套 Playwright smoke：时间线 + 通用侧栏（真实 client.js/设置/交互，本地 Chrome）
+npm run test:e2e:timeline    # 仅时间线 smoke
+npm run test:e2e:sidebar     # 仅通用侧栏 smoke
 ```
 
-当前结果：构建成功；`check.mjs` 全部通过；`npm test` 34/34 通过；`npm run test:e2e` 通过。
+当前结果：构建成功；`check.mjs` 14/14 通过；`npm test` 34/34 通过；`npm run test:e2e` 两套 smoke 均通过。
 
 ### 3.3 实机验收（桌面窗口）
 
@@ -292,7 +294,7 @@ someField: {
 - 规则：
   - 新功能必须至少加行为级单测（Node test / VM fake DOM）或 Playwright smoke；静态检查只保留关键不变量（版本、产物、无 dev 泄漏、关键选择器/属性门控）。
   - 不删除既有检查来“让测试变绿”；若为去脆性移除历史实现断言，必须在记录中说明未自动化的风险与替代验证计划。
-  - 行为覆盖优先顺序：时间线浏览器 smoke 已落地；拆 `rail.js`/`rail.css` 前先补通用侧栏浏览器 smoke 与截图基线，避免老功能静默回归。
+  - 行为覆盖优先顺序：时间线浏览器 smoke 已落地；通用侧栏浏览器 smoke 也已落地（原生/Qoder/折叠/菜单/图标/颜色/拖拽/彩虹/底栏/总开关）。拆 `rail.js`/`rail.css` 前必须保持两套 smoke 常绿；像素级视觉基线尚未固化。
 - 运行中会话扫光（alpha.0）已有无头 fixture 验证；alpha.1 时间线有浏览器 smoke + 实机核验。
 
 ---
@@ -303,7 +305,8 @@ someField: {
 |---|---|---|---|
 | ✅ 已完成 | `store.js`（还债 `bee7ee0`） | 字段默认/清洗/克隆/重置/自定义检测手工重复 | 已改为 `DSHST_STATE_FIELDS` 声明式字段表 + 生成 helpers；`settings.js` 只保留一行接入；34 项单测覆盖 |
 | ✅ 已完成 | `scripts/check.mjs`（还债本次） | 75 条超长源码子串断言脆弱、重构易误报 | 已收敛至14条发布/架构不变量（5.8KB）；行为由 34 项单测 + 时间线浏览器 smoke承担。历史 rail 视觉细节暂无逐项自动化，拆 rail 前先补通用侧栏 smoke/截图基线 |
-| P1 | `rail.js` | 1343 行，`SidebarRail` 约 786 行；17 useState/17 useRef/22 useEffect；几何/菜单/拖拽/portal 全耦合 | 拆 `useRailGeometry`、`useRailDrag`、`useRailOverlays`、`RailMenu/RailPortals`；新功能绝不加入 |
+| ✅ 已完成 | 通用侧栏浏览器行为网（本次还债） | 静态门禁收敛后，老侧栏交互缺少行为覆盖 | 新增 `sidebar-smoke`：真实构建 client.js 在 fixture 中跑原生/Qoder/折叠/菜单/图标取色/自定义色/鼠标拖拽/彩虹/底栏折叠/reload 持久化/总开关。见第 12 节 |
+| P1 | `rail.js` | 1343 行，`SidebarRail` 约 786 行；17 useState/17 useRef/22 useEffect；几何/菜单/拖拽/portal 全耦合 | **行为安全网已建立，下一步可动刀**：先抽 `useRailGeometry` 与拖拽 offset helpers，再抽 overlays；每步跑 npm test + npm run test:e2e；像素视觉基线仍待补 |
 | P1 | `rail.css` + `timeline.css` | 全局样式层叠重，rail.css 36 处 !important、274 处 body 前缀；新增样式需懂历史覆盖顺序 | 样式按领域拆源文件；整理变量 token；减少重复前缀；每次拆后跑截图基线；timeline.css 已独立 |
 | P1 | 新功能/appearance | 时间线目前为纯 CSS 选择器方案；若 DSH 升级改 DOM/aria 结构需升级适配 | 在 `check.mjs` 增稳定钩子契约；真机升级后先验证；必要时加 `bridge` 标记（但保持行为不改） |
 | P2 | CSS 混合 | settings 页面样式仍在 rail.css 里；dev 样式也在 | 拆 `settings.css` / `dev.css`，只把需要的样式打进生产 |
@@ -317,9 +320,9 @@ someField: {
 2. ✅ State schema 重构第一步已完成（字段表生成 default/sanitize/clone/reset/hasCustom）。
 3. ✅ 时间线浏览器 smoke 已落地（真实构建 client.js/设置/Store/CSS；宿主 DOM/服务为 fixture，不等同真实 DSH 页面；真实宿主仍靠 CUA 实机）。
 4. ✅ `scripts/check.mjs` 已收敛至 14 条；后续新约束一律优先进行为测试或浏览器 smoke。
-5. **下一步最高优先级：通用侧栏浏览器 smoke/截图基线**，先覆盖启用总开关、原生/Qoder/折叠态、图标菜单与自定义色、底部折叠；这是拆 rail 的行为安全网。
-6. 然后 `SidebarRail` 先抽几何与拖拽 hook，保持 behavior parity；每步跑单测+浏览器 smoke。
-7. CSS 拆 settings/dev；收口 !important；每次动样式跑截图对比。
+5. ✅ **通用侧栏浏览器 smoke 已落地**（本次）：原生/Qoder/原生折叠/Qoder 折叠收起/展开、grip 键盘偏移、图标选择/恢复 native、rail/workspace 自定义色、原生 workspace 菜单贡献、真实鼠标拖拽排序、底部折叠、reload 持久化、总开关与偏好保留。仍是 fixture 非真实 DSH 整页；像素基线未固化。
+6. **下一步最高优先级：`SidebarRail` 几何/拖拽抽离**，保持 behavior parity，用两套浏览器 smoke 当回归网；先做静态纯函数/小范围 hook 提取，不同时改行为或改样式。
+7. CSS 拆 settings/dev；收口 !important；每次动样式跑截图对比，并逐步补像素基线。
 8. 0.5.9 性能基线：启动挂载、idle CPU/内存、流式响应时帧率、hover/drag/scroll latency、多个 running 会话动画、bundle size；先 profile 再改。
 
 ---
@@ -447,10 +450,37 @@ smoke 断言（真实浏览器执行，不用 jsdom/字符串模拟行为）：
 
 > 状态：已提交为 `609cf15 test(0.5.7-alpha.1): 增加时间线浏览器 smoke 回归网（还债）`（未推送）。
 
-### 2026-12-23 · 静态门禁收敛（工作区未提交）
+### 2026-12-23 · 静态门禁收敛
 
 - `scripts/check.mjs`：**75 条 → 14 条**，50,526 → 5,841 bytes；由不可读的单行超长断言改为按「发布边界 / 产物与宿主契约 / 样式与时间线边界」分组的短不变量。
 - 保留 14 条：版本一致、包入口、npm files 精确白名单且零运行时依赖、宿主只读路由与默认鉴权、单 insert patch、构建产物可解析/ModuleLoader/内联CSS、仅必需注入与可选服务按需解析、官方槽+宿主导航、无 dev/旧注入/合成指针、桥接 local class、默认关闭+ui门控+不碰原生折叠按钮、无 backdrop-filter 且 transition 不动尺寸、timeline 模块纯声明无 CJK、timeline 属性成对清理 + reduced-motion。
 - 移除 61 条历史功能实现快照（alpha.3–0.5.6 的具体源码片段/CSS 变量/文案长串）：这些不是行为测试，保留 git 历史可追溯。已有行为覆盖：bridge 3、i18n 12、rainbow 5、store 14、时间线浏览器 smoke。
 - **明确未自动化风险**：老侧栏视觉/交互（Qoder 拖拽、底部折叠、右键色卡、彩虹渲染、悬停微动效、扫光等）移除静态断言后没有逐项浏览器测试。因此下一步不是直接大拆 rail，而是先补通用侧栏浏览器 smoke/截图基线；在安全网建立前避免大面积改 rail/CSS。
 - 生产代码与构建产物本次不改；不改版本；单测仍 34/34，时间线 smoke 仍通过，npm 发布清单仍 11 文件。
+
+> 状态：已提交为 `27b42fe refactor(0.5.7-alpha.1): 静态门禁收敛为发布与架构不变量`（未推送）。
+
+### 2026-12-23 · 通用侧栏 Playwright smoke（工作区未提交）
+
+新增：
+
+- `tests/browser/sidebar-fixture.html`：真实 `client.js` + React18 测试渲染器；提供三个官方 `sidebar.panellist` 假条目（各有独立 native component 便于识别替换）、真实 tag 的侧栏 DOM（root/panelList/scrollRegion/regionArea/list/footArea/footerActions/settingsArea、workspace/session 行）、模拟 layout.selectPanel/toggleSidebar 与 contextMenus.register 服务，以及真实 `settings.section` 设置页。
+- `tests/browser/sidebar-smoke.mjs`：headless Chrome 实际鼠标键盘交互；可选 `SMOKE_SCREENSHOT_DIR` 输出六张状态截图，默认不写仓库。
+- `package.json`：`test:e2e` 串联 timeline + sidebar 两套；另设 `test:e2e:timeline` / `test:e2e:sidebar` 单跑。
+
+行为断言：
+
+1. 初始原生展开：rail `data-dshst-ready=1`，三个官方条目按注册顺序渲染，初始图标是各自 native component，home 为活动态，无 Qoder/折叠类；foot toggle 已注入且 aria-expanded=true。
+2. 宿主委托：点自动化条目与 home 只写入模拟 layout.selectPanel（`automation`, `null`），不调用 toggleSidebar；无自定义导航逻辑被触发。
+3. 右键菜单与图标：role=menu 打开，3 个 menuitemcheckbox；选「更改图标…」→ 326+ Lucide 选项；选第 38 个后 localStorage icons.files=解析出的 key，条目 native component 被替换为 SVG；菜单/取色器关闭。
+4. 图标列自定义色：右键颜色 → Hex `#12AB34` 应用 → store 规范化 `#12ab34`，只给 files 按钮加 data-dshst-color/--dshst-rail-color，过渡后 computed color=rgb(18,171,52)。
+5. 工作区原生命令：contextMenus 注册的 `sidebar-tuner.workspaceIcon` resolve 返回 `changeFolderIcon/changeFolderColor`；run 打开共享 picker 并写 workspaceIcons.w1，宿主 workspace:w1 行文件夹 span 获得 data-dshst-ws-icon 与库 SVG；颜色 run 写 workspaceColors.w1=#abc123、自动把 rainbowFolders 从 off 切到 icons，body/工作区/直属会话行获得 tone0，第二工作区 tone1。
+6. 拖拽排序：真实 Playwright mouse down/move/up 把 notes 拖到 files 上方 → order=['notes','files','automation'] 持久化，按钮 DOM 顺序一致。
+7. 底栏折叠：注入的 `.dshst-footToggle` 点击 → body data-dshst-foot-folded、store.footFolded=true、aria-expanded=false、原生 footer-actions computed display:none、settingsArea 仍显示；再点展开恢复。
+8. reload：重新 boot 真实 client 后恢复顺序/图标/两处自定义色/workspace glyph/rainbow icons/tone/pinned footer 折叠状态；展开 footer 恢复且 store.footFolded=false；右键改图标→「原生图标」恢复该条目的 native component 并清 icons.files，再重新选一枚库图标用于后面的总开关保留检查。
+9. Qoder：真实设置页 radio 切「悬浮风格」→ rail--qoder + grip 出现、backdropFilter=none、store.railStyle=qoder。grip ArrowDown → store qoderOffset>0 且 rail boundingBox.y 真下移；ArrowUp 归 0。
+10. 折叠分支：宿主 root 加 `abc123_collapsed` → bridge 重新标记；Qoder 折叠保留浮动 rail 且不设 native-collapsed 标志，显示 fold 按钮；点 fold → rail DOM 消失、只剩 `.dshst-railUnfold`、store.railFolded=true；点展开恢复 rail、railFolded=false。切回紧凑原生仍折叠 → rail--collapsed-native、body native-collapsed、computed left=8px；展开撤销。
+11. 总开关：真实设置 switch 关 → store.enabled=false、body data-dshst-off、rail/retract handle 消失、时间线属性移除、foot toggle computed display:none、设置页仍可见；原图标/颜色/顺序保留。重开 → rail 回来、off 属性移除、timeline pos=right 恢复、自定义色与顺序保留。
+12. pageerror/console.error 为 0，插件首载+刷新 mounted 各一次。
+
+**边界**：仍是 fixture 不是真实 DSH Electron 整页；没有验证真实宿主会话数据、右栏展开几何、屏幕阅读器、像素级截图差异、Qoder grip 的指针拖拽（只测键盘 nudge）、底栏在真实计费插件卡片高度下的表现。下一步可先做 `SidebarRail` 小范围纯函数/hook 提取并保持这两套 smoke 常绿；真实宿主或视觉基线需要 CI/授权环境另补。
