@@ -1000,9 +1000,12 @@ body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="region-area"] [data
  * 1) ::before is a breathing tinted halo/rim (opacity + tiny scale, composited)
  *    behind the row content but above its background (isolation:isolate lets
  *    the negative z-index pseudo paint above the row wash only).
- * 2) ::after is a diagonal highlight band sliding left → right once per
- *    breathing cycle, animated with background-position on a small gradient
- *    confined to the row's rounded box (no pseudo overflow, no neon filter).
+ * 2) ::after is a feathered glass sweep: a broad, low-alpha tinted wash with a
+ *    much narrower white glint layered over it, sliding left → right once per
+ *    5.6s cycle (1.4s travel + recovery, then a long rest). A horizontal mask
+ *    feathers both ends inside the row's rounded box. Decoupled from the 3.2s
+ *    breathing cycle so the highlight reads as an occasional glint, not a
+ *    repeating stripe. No pseudo overflow, filter, or extra DOM.
  * Drop-indicator pseudo-elements used by the host while dragging are excluded. */
 body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="region-area"] [data-row-key^="session:"]:has([data-state="ongoing"]):not([data-dshst-part~="drop-before"]):not([data-dshst-part~="drop-after"]) {
   --dshst-running-tint: var(--dshst-rainbow, var(--dshst-accent));
@@ -1030,12 +1033,16 @@ body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="region-area"] [data
   z-index: 1;
   border-radius: inherit;
   pointer-events: none;
-  background-image: linear-gradient(115deg, transparent 34%, color-mix(in srgb, var(--dshst-running-tint) 30%, white) 44%, rgba(255, 255, 255, 0.88) 50%, color-mix(in srgb, var(--dshst-running-tint) 30%, white) 56%, transparent 66%);
-  background-size: 260% 100%;
-  background-position: 100% 0;
+  background-image:
+    linear-gradient(112deg, transparent 46%, rgba(255, 255, 255, 0.16) 48.2%, rgba(255, 255, 255, 0.92) 50%, rgba(255, 255, 255, 0.2) 52.2%, transparent 54.5%),
+    linear-gradient(112deg, transparent 35%, color-mix(in srgb, var(--dshst-running-tint) 14%, transparent) 42%, color-mix(in srgb, var(--dshst-running-tint) 34%, white) 49%, color-mix(in srgb, var(--dshst-running-tint) 15%, transparent) 57%, transparent 68%);
+  background-size: 240% 100%;
+  background-position: 100% 0, 100% 0;
   background-repeat: no-repeat;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 11%, #000 89%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 11%, #000 89%, transparent 100%);
   opacity: 0;
-  animation: dshst-running-sheen 3.2s cubic-bezier(0.45, 0, 0.25, 1) infinite;
+  animation: dshst-running-sheen 5.6s cubic-bezier(0.3, 0.05, 0.22, 1) infinite;
   will-change: background-position, opacity;
 }
 @keyframes dshst-running-breathe {
@@ -1043,10 +1050,10 @@ body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="region-area"] [data
   50% { opacity: 0.92; transform: scale(1.012); }
 }
 @keyframes dshst-running-sheen {
-  0% { background-position: 100% 0; opacity: 0; }
-  10% { opacity: 0.82; }
-  58% { background-position: 0% 0; opacity: 0.82; }
-  70%, 100% { background-position: 0% 0; opacity: 0; }
+  0%, 54% { background-position: 100% 0, 100% 0; opacity: 0; }
+  58% { opacity: 0.64; }
+  80% { background-position: 10% 0, 10% 0; opacity: 0.64; }
+  87%, 100% { background-position: 10% 0, 10% 0; opacity: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
