@@ -565,20 +565,13 @@ function SidebarRail(props) {
   const [picker, setPicker] = React.useState(null);
   const [wsPicker, setWsPicker] = React.useState(null);
   const [colorPicker, setColorPicker] = React.useState(null);
-  const [dragId, setDragId] = React.useState(null);
-  const [previewOrder, setPreviewOrder] = React.useState(null);
   const [moveOffset, setMoveOffset] = React.useState(null);
   const navRef = React.useRef(null);
   const { geom, collapsed: collapsedState, collapsedBox, footerTop, railHeight } = useDshstRailGeometry(navRef, store.footFolded);
   useDshstTimelineAppearance(store);
   const tip = useRailTip();
-  const dragRef = React.useRef(null);
-  const ghostRef = React.useRef(null);
   const menuRef = React.useRef(null);
   const menuReturnFocusRef = React.useRef(null);
-  const suppressClickRef = React.useRef(false);
-  const autoScrollRef = React.useRef(0);
-  const itemRefs = React.useRef(new Map());
   const moveRef = React.useRef(null);
   const moveOffsetRef = React.useRef(0);
   const displayOffsetRef = React.useRef(0);
@@ -770,59 +763,15 @@ function SidebarRail(props) {
   const ordered = dshstOrderEntries(entries, store.order);
   const hiddenSet = new Set(store.hidden);
   const visibleAll = ordered.filter((entry) => !hiddenSet.has(entry.id));
-  const visible = previewOrder === null
-    ? visibleAll
-    : previewOrder.map((id) => ordered.find((entry) => entry.id === id)).filter(Boolean);
-
-  const orderedRef = React.useRef(ordered); orderedRef.current = ordered;
-  const visibleRef = React.useRef(visible); visibleRef.current = visible;
-  const previewRef = React.useRef(previewOrder); previewRef.current = previewOrder;
-
-  /* --------------- rail item drag: preview + edge auto-scroll ------------ */
-  const stopAutoScroll = () => {
-    if (autoScrollRef.current !== 0) {
-      try { window.cancelAnimationFrame(autoScrollRef.current); } catch (e) {}
-      autoScrollRef.current = 0;
-    }
-  };
-  const reorderAtY = (clientY) => {
-    const d = dragRef.current;
-    if (!d || !d.dragging) return;
-    const ids = previewRef.current || visibleRef.current.map((entry) => entry.id);
-    const target = dshstRailDropIndex(ids.map((id) => {
-      const el = itemRefs.current.get(id);
-      return el ? el.getBoundingClientRect() : null;
-    }), clientY);
-    const from = ids.indexOf(d.id);
-    if (from !== -1 && target !== from) setPreviewOrder(dshstRailMoveId(ids, d.id, target));
-  };
-  const autoScrollTick = () => {
-    autoScrollRef.current = 0;
-    const d = dragRef.current;
-    const nav = navRef.current;
-    if (!d || !d.dragging || !nav) return;
-    const r = nav.getBoundingClientRect();
-    const EDGE = 28;
-    let delta = 0;
-    if (d.xy.y < r.top + EDGE) delta = -Math.ceil(((r.top + EDGE - d.xy.y) / EDGE) * 8);
-    else if (d.xy.y > r.bottom - EDGE) delta = Math.ceil(((d.xy.y - (r.bottom - EDGE)) / EDGE) * 8);
-    if (delta === 0) return;
-    const before = nav.scrollTop;
-    const max = Math.max(0, nav.scrollHeight - nav.clientHeight);
-    nav.scrollTop = Math.max(0, Math.min(max, before + delta));
-    if (nav.scrollTop === before) return;
-    reorderAtY(d.xy.y);
-    autoScrollRef.current = window.requestAnimationFrame(autoScrollTick);
-  };
-  const ensureAutoScroll = (clientY) => {
-    const nav = navRef.current;
-    if (!nav) return;
-    const r = nav.getBoundingClientRect();
-    const near = clientY < r.top + 28 || clientY > r.bottom - 28;
-    if (!near) { stopAutoScroll(); return; }
-    if (autoScrollRef.current === 0) autoScrollRef.current = window.requestAnimationFrame(autoScrollTick);
-  };
-  React.useEffect(() => () => stopAutoScroll(), []);
+  const drag = useDshstRailDrag({
+    navRef,
+    ordered,
+    visibleAll,
+    hideTip: tip.hide,
+    blocked: menu !== null || picker !== null || wsPicker !== null || colorPicker !== null,
+    commitOrder: (order) => dshstSetState((s) => { s.order = order; return s; }),
+  });
+  const { visible, dragId, dragRef, ghostRef, itemRefs } = drag;
 
   const select = React.useCallback((id) => {
     tip.hide();
@@ -893,52 +842,6 @@ function SidebarRail(props) {
     setWsPicker(null);
     setColorPicker(null);
   };
-
-  /* ------------------------------- drag -------------------------------- */
-  const beginDrag = (event, id) => {
-    if (event.button !== 0) return;
-    if (menu !== null || picker !== null || wsPicker !== null || colorPicker !== null) return;
-    dragRef.current = { id, pointerId: event.pointerId, startY: event.clientY, dragging: false, node: event.currentTarget, xy: { x: event.clientX, y: event.clientY } };
-    try { event.currentTarget.setPointerCapture(event.pointerId); } catch (e) { /* ok */ }
-  };
-  const onDragMove = (event) => {
-    const d = dragRef.current;
-    if (!d || d.pointerId !== event.pointerId) return;
-    d.xy = { x: event.clientX, y: event.clientY };
-    if (!d.dragging) {
-      if (Math.abs(event.clientY - d.startY) < 4) return;
-      d.dragging = true;
-      suppressClickRef.current = true;
-      tip.hide();
-      setPreviewOrder(visibleRef.current.map((entry) => entry.id));
-      setDragId(d.id);
-    }
-    if (ghostRef.current) ghostRef.current.style.transform = 'translate3d(' + Math.round(event.clientX - 18) + 'px,' + Math.round(event.clientY - 18) + 'px,0)';
-    reorderAtY(event.clientY);
-    ensureAutoScroll(event.clientY);
-  };
-  const endDrag = (event, commit) => {
-    const d = dragRef.current;
-    if (!d || (event && event.pointerId !== undefined && event.pointerId !== d.pointerId)) return;
-    dragRef.current = null;
-    stopAutoScroll();
-    try { d.node.releasePointerCapture && d.node.releasePointerCapture(d.pointerId); } catch (e) { /* ok */ }
-    if (!d.dragging) { setDragId(null); return; }
-    const finalVisible = previewRef.current || visibleRef.current.map((entry) => entry.id);
-    if (commit) {
-      const order = dshstRailCommitOrder(finalVisible, orderedRef.current.map((entry) => entry.id));
-      dshstSetState((s) => { s.order = order; return s; });
-    }
-    setPreviewOrder(null);
-    setDragId(null);
-    window.setTimeout(() => { suppressClickRef.current = false; }, 160);
-  };
-  React.useEffect(() => {
-    if (dragId !== null && ghostRef.current && dragRef.current) {
-      const xy = dragRef.current.xy;
-      ghostRef.current.style.transform = 'translate3d(' + Math.round(xy.x - 18) + 'px,' + Math.round(xy.y - 18) + 'px,0)';
-    }
-  }, [dragId]);
 
   /* ------------------- Qoder rail vertical drag (alpha.6) ---------------- */
   // The grip is only rendered in Qoder style. Vertical range is bounded:
@@ -1103,11 +1006,11 @@ function SidebarRail(props) {
       'aria-label': label,
       'aria-current': selected ? 'page' : undefined,
       'data-dshst-id': entry.id,
-      onClick: () => { if (suppressClickRef.current) { suppressClickRef.current = false; return; } select(entry.id); },
-      onPointerDown: (event) => beginDrag(event, entry.id),
-      onPointerMove: onDragMove,
-      onPointerUp: (event) => endDrag(event, true),
-      onPointerCancel: (event) => endDrag(event, false),
+      onClick: () => { if (drag.consumeDragClick()) return; select(entry.id); },
+      onPointerDown: (event) => drag.beginDrag(event, entry.id),
+      onPointerMove: drag.onDragMove,
+      onPointerUp: (event) => drag.endDrag(event, true),
+      onPointerCancel: (event) => drag.endDrag(event, false),
       onContextMenu: (event) => { event.preventDefault(); event.stopPropagation(); openMenuAt(event.clientX, event.clientY, entry.id); },
     }, dshstRailColorProps(railColors, entry.id), tipBind(label)), dshstEntryGlyph(entry, selected, store, iconPx)));
   }

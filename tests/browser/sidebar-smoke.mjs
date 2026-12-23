@@ -187,6 +187,7 @@ try {
   await waitStored("JSON.stringify(s.order) === JSON.stringify(arg)", ['notes', 'files', 'automation']);
   await page.waitForTimeout(220);
   assert.deepEqual(await entryIds(), ['notes', 'files', 'automation']);
+  assert.deepEqual(await page.evaluate(() => window.__sidebarFixture.layout.selectedPanels), ['automation', null], 'the click synthesized after drag must be swallowed');
 
   // Footer fold is an imperative insertion on the real footer area; only footer actions hide.
   const footToggle = page.locator('.dshst-footToggle');
