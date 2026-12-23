@@ -54,7 +54,8 @@ src/
   rail-overlays-view.js IconPicker / ColorPicker / RailContextMenu 纯渲染
   rail-surface-view.js rail nav/grip/按钮/ghost/retract 等纯渲染组合
   rail-host.js    store/entries 订阅 + 全部 body 属性/CSS 变量发布 effects + native-collapsed 标志
-  rail.js         左侧图标列主组件：render / tooltip / handlers / store 写入接线
+  rail-actions.js  [0.5.7-alpha.2 新增] useDshstRailActions：导航/显隐/图标/颜色/折叠/提示接线（纯搬移）
+  rail.js         左侧图标列主组件：只组合 hooks、派生展示值和视图 props
   timeline.js     [0.5.7-alpha.1 新增] 对话时间线外观设置 section + body 属性发布（纯外观）
   settings.js     DSH 原生设置页（主体）；时间线分组由 timeline.js 提供
   plugin.js       apply：样式标签、body 皮肤、slot 注册、可选服务、旧版冲突检测
@@ -317,7 +318,7 @@ someField: {
 | ✅ 已完成 | `store.js`（还债 `bee7ee0`） | 字段默认/清洗/克隆/重置/自定义检测手工重复 | 已改为 `DSHST_STATE_FIELDS` 声明式字段表 + 生成 helpers；`settings.js` 只保留一行接入；store 单测 14 项，全套 44 项覆盖 |
 | ✅ 已完成 | `scripts/check.mjs`（还债 `27b42fe`） | 75 条超长源码子串断言脆弱、重构易误报 | 已收敛至14条发布/架构不变量（5.8KB）；行为由 44 项单测 + 两套浏览器 smoke 承担。历史 rail 视觉细节暂无逐项像素自动化 |
 | ✅ 已完成 | 通用侧栏浏览器行为网（本次还债） | 静态门禁收敛后，老侧栏交互缺少行为覆盖 | 新增 `sidebar-smoke`：真实构建 client.js 在 fixture 中跑原生/Qoder/折叠/菜单/图标取色/自定义色/鼠标拖拽/彩虹/底栏折叠/reload 持久化/总开关。见第 12 节 |
-| 🟡 进行中 | `rail.js` + 7 个 rail-* 模块 | `rail.js` 566 行，`SidebarRail` 约 149 行；组件自身 0 useState / 1 useRef（navRef）/0 useEffect，状态/effect 均在各职责 hook；剩 actions + props 组装 + tipBind，业务写入独立成短函数 | 前七刀已完成（geometry/drag/grip/overlays state/overlays view/surface view/rail-host）+ CSS 领域拆分；两套 smoke 通过。下一优先：补像素/真实宿主基线后再动 CSS 层叠，或继续收口剩余 actions；每步跑全部 smoke |
+| ✅ 动作接线已完成（§14） | `rail.js` + 8 个 rail-* 模块 | `rail.js` 495 行，`SidebarRail` 77 行；组件仅保留展示值派生与 `RailSurfaceView` props 组装，动作/提示事件已进 `rail-actions.js`；状态/effect 仍在各职责 hook | 八刀完成（geometry/drag/grip/overlays state/overlays view/surface view/rail-host/actions）+ CSS 领域拆分；两套 smoke 通过，新补显隐切换与 rail-only 重置断言。下一优先：真实宿主/像素基线或性能量化（0.5.9），不再为拆而拆 |
 | P1 | `rail.css` + `settings.css` + `timeline.css` | 全局样式层叠重，rail.css 仍有大量 !important/body 前缀；新增样式需懂历史覆盖顺序 | 已拆出 settings.css（生产包含）与 dev.css（仅 DEV），timeline 独立；剩余 rail.css 1240 行，继续整理 token/重复前缀/!important；每次动样式跑截图对比，像素基线待补 |
 | P1 | 新功能/appearance | 时间线目前为纯 CSS 选择器方案；若 DSH 升级改 DOM/aria 结构需升级适配 | 在 `check.mjs` 增稳定钩子契约；真机升级后先验证；必要时加 `bridge` 标记（但保持行为不改） |
 | ✅ 已完成 | CSS 混合（本次还债） | settings 页面样式仍在 rail.css 里；dev 按钮样式也混在生产 CSS | 已拆 `settings.css`（223 行/7,785 bytes，生产加载）与 `dev.css`（42 行/1,937 bytes，仅 DEV 加载）；rail.css 1484→1240 行，原规则/选择器/文案/样式未改；静态门禁改 15 条 |
@@ -696,3 +697,19 @@ smoke 断言（真实浏览器执行，不用 jsdom/字符串模拟行为）：
 - `npm run test:e2e:timeline`：通过；真实构建 `client.js` + React 设置页 + 原生导航 fixture，另验证轻纸浮光 computed style：伪层内光、气泡渐变/内光、冷调代码变量/圆角/边线、顶栏渐变、激活/hover 标签、输入焦点环、主按钮 hover/press 矩阵与布局宽高不变、深色调、总开关撤销、reduced-motion；并断言取消的串线设置不存在。
 - `npm run test:e2e:sidebar`：通过；远端通用侧栏行为网（菜单/图标/拖拽/Qoder/折叠/总开关等）无回退。
 - 本段为自动化与 fixture 验证；真实 DSH 窗口的 alpha.2 版本号、深色/长会话视觉与人工手感尚未由本机确认。未创建 tag/Release/npm publish，未改 `main`。
+
+## 14. 2026-12-23 晚 · SidebarRail 第八刀：动作接线 `rail-actions.js`
+
+- 版本仍为 **`0.5.7-alpha.2`**，这是合并后的第一笔纯结构还债，无新功能/新 store 字段/文案/CSS/版本变化。
+- 新增 `src/rail-actions.js`（105 行）：`useDshstRailActions({ tip, overlays, dragRef })` 原样承接 `SidebarRail` 剩余动作回调：
+  - `select`：保留 `React.useCallback([])`、`tip.hide()`、drawer 的 `toggleSidebar` 分支、`layout.selectPanel`、home 的 `dsh-panel-activate` 事件与 try/catch。
+  - `toggleHidden`、`resetState`：保留 `dshstSetState` 的隐藏数组切换与 rail-local 重置字段（order/hidden/icons/railColors/qoderOffset/railFolded），不扩大到 workspace 自定义或其它设置。
+  - `pickIcon`、`pickWorkspaceIcon`、`pickColor`：保留 native 时删除键、颜色 lower-case 规范化/非法早退、工作区选色时 `rainbowFolders==='off'` 自动切 `icons`、结束关闭对应 picker。颜色读取改由 `overlays.colorPicker` 取同一状态。
+  - `foldRail`、`unfoldRail`：保留提示隐藏、overlays 关闭与 railFolded 写入。
+  - `tipBind(label)`：保留 touch/drag 排除、Enter/Leave/Cancel、focus-visible 的立即显示、Blur 隐藏；`dragRef.current` 仍是原 drag hook 的同一对象。
+- `src/rail.js`：删除上述内联实现，接 `useDshstRailActions`；**566 → 495 行**，`SidebarRail` **约 149 → 77 行**，组件自身仍 0 useState / 1 useRef / 0 useEffect，只做展示值派生与 `RailSurfaceView` props 组装。所有 state/测量/effect 仍留在原来的各职责 hook。
+- `build.mjs`：PARTS 在 `rail-overlays.js` 后、`rail.js` 前加 `rail-actions.js`；生产 `client.js`/map 重建为 **436369 bytes**（纯搬移增加模块说明与文件边界开销 +1131 bytes，无 runtime 依赖增加）。
+- `tests/browser/sidebar-smoke.mjs`：在现有真实右键菜单流程后补行为断言：
+  - 右键「笔记」→ menu 中该 `menuitemcheckbox` 的 `aria-checked` 从 true 点击为 false，store.hidden 含 notes 且 rail 中该按钮消失；再次点击恢复 true、按钮重新出现，Escape 关闭菜单。
+  - 右键 →「恢复默认」→ store.order/hidden/icons/railColors 全空、qoderOffset=0、railFolded=false，files 恢复原生图标并移除 rail 自定义色属性；workspace 自定义与其它字段未被清掉。
+- 验证：`node build.mjs`、`node --check client.js`、`node scripts/check.mjs` **17/17**、`npm test` **44/44**、`npm run test:e2e` **两套全通过**。本轮仍为 fixture/无头浏览器验证，真实 DSH 人工观感/手感与像素基线保持为后续任务。

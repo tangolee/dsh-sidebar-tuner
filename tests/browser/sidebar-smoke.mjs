@@ -379,6 +379,34 @@ try {
   await page.waitForSelector('.dshst-rail [data-dshst-id="inbox"]');
   assert.equal(await rail.locator('[data-dshst-id="inbox"] [data-native-entry="inbox"]').count(), 1);
 
+  // Rail action wiring: the native context menu toggles visibility through
+  // store writes, and its reset restores only the rail-local custom fields.
+  const notesButton = rail.locator('[data-dshst-id="notes"]');
+  await notesButton.click({ button: 'right' });
+  await page.waitForSelector('.dshst-menu[role="menu"]');
+  const notesVisibility = page.locator('.dshst-menu [role="menuitemcheckbox"]').filter({ hasText: '笔记' });
+  assert.equal(await notesVisibility.getAttribute('aria-checked'), 'true');
+  await notesVisibility.click();
+  await waitStored("Array.isArray(s.hidden) && s.hidden.includes('notes')");
+  assert.equal(await notesVisibility.getAttribute('aria-checked'), 'false');
+  assert.equal(await rail.locator('[data-dshst-id="notes"]').count(), 0);
+  await notesVisibility.click();
+  await waitStored("Array.isArray(s.hidden) && s.hidden.length === 0");
+  await page.waitForSelector('.dshst-rail [data-dshst-id="notes"]');
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('.dshst-menu', { state: 'detached' });
+  await rail.locator('[data-dshst-id="files"]').click({ button: 'right' });
+  await page.waitForSelector('.dshst-menu[role="menu"]');
+  await page.locator('.dshst-menu [role="menuitem"]').filter({ hasText: '恢复默认' }).click();
+  await page.waitForSelector('.dshst-menu', { state: 'detached' });
+  await waitStored("s.order.length === 0 && s.hidden.length === 0 && Object.keys(s.icons).length === 0 && Object.keys(s.railColors).length === 0 && s.qoderOffset === 0 && s.railFolded === false");
+  assert.equal(await rail.locator('[data-dshst-id="files"] [data-native-entry="files"]').count(), 1);
+  assert.equal(await rail.locator('[data-dshst-id="files"]').getAttribute('data-dshst-color'), null);
+  const afterRailReset = await stored();
+  assert.deepEqual(afterRailReset.workspaceColors, { w1: '#abc123' }, 'rail-only reset keeps workspace custom colours');
+  assert.equal(afterRailReset.workspaceIcons.w1, workspaceIconKey, 'rail-only reset keeps workspace custom icons');
+  assert.equal(afterRailReset.rainbowFolders, 'icons', 'rail-only reset keeps workspace rainbow level');
+
   assert.deepEqual(pageErrors, [], 'browser page errors');
   assert.deepEqual(consoleErrors, [], 'browser console errors');
   assert.equal(infoLogs.filter((line) => line.includes('mounted 0.5.7-alpha.2')).length, 2, 'plugin booted on first load and reload');
@@ -388,6 +416,7 @@ try {
   console.log('  drag: real mouse reorder persisted; reload restores order/icons/colors/rainbow/folded footer');
   console.log('  qoder: floating style, backdrop-filter none, grip keyboard offset, collapsed retract/unfold; native collapse geometry');
   console.log('  master switch: overlays unmount, footer hides, timeline attrs removed, preferences retained and restored');
+  console.log('  actions: context-menu visibility toggle and rail-only reset update store and rendered entries');
 } catch (error) {
   failed = true;
   console.error(error);

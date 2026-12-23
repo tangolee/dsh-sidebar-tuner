@@ -13,6 +13,7 @@
 - **输入卡片与主按钮**：`[data-composer-card]` 增加顶部内光、柔和接触影和静态 `:focus-within` 主题色环；主发送/停止按钮仅在可用时 hover `scale(1.035)`、press `scale(0.97)`，120ms；命令添加按钮只做背景淡变。其余槽位控件保留各自动效。卡片阴影无过渡，`prefers-reduced-motion` 关闭缩放与过渡。
 - **会话串线取消**：昨天试验的 `threadRail` 状态、`data-dshst-thread` 属性、关闭/左侧/右侧设置项、八语言 `thread.*` 文案、串线 CSS、相关测试与计划文档均不进入合并结果；最终代码不包含这条功能。远端清透星轨时间线保留并按原设计默认关闭、右侧。
 - **验证网**：主仓库既有两套 Playwright smoke 保留；新增合并后的浏览器行为断言，读取真实生产 `client.js` 内联样式核对主会话伪层内光、气泡、代码块、顶栏标签、输入焦点/按钮态、深色令牌、总开关还原与 reduced-motion，并核对取消的串线不存在。测试仅在 devDependencies，不进生产包。
+- **结构还债 · rail 动作接线**：新增 `src/rail-actions.js`（`useDshstRailActions`），把 `SidebarRail` 剩余的导航委托、显隐切换、图标/颜色写入、折叠/展开与提示事件绑定原样迁出；`rail.js` 566 → 495 行，`SidebarRail` 约 149 → 77 行，仅保留展示值派生和视图 props 组装。无版本、DOM、ARIA、事件顺序或文案变化；通用侧栏 smoke 补真实右键显隐来回切换与「恢复默认」rail-only 清理断言，两套 smoke 继续通过。
 
 ## 0.5.7-alpha.1 — 2026-12-23
 
