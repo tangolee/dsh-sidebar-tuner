@@ -31,11 +31,13 @@ const check = (name, ok) => {
 };
 
 console.log('== 发布边界 ==');
-check(`版本一致：package.json 与构建产物均为 ${pkg.version}`, /^0\.5\.8$/.test(pkg.version)
+check(`版本一致：package.json 与构建产物均为 ${pkg.version}`, /^0\.5\.9$/.test(pkg.version)
   && client.includes(`const DSHST_VERSION = '${pkg.version}'`));
 check('包入口声明完整：web client、main、exports、DSH engines', pkg.dsh && pkg.dsh.client && pkg.dsh.client.platform === 'web'
   && pkg.main === 'index.js' && pkg.exports['./client'] === './client.js' && pkg.exports['.'] === './index.js'
-  && Boolean(pkg.engines && pkg.engines.dsh && pkg.engines.node));
+  && Boolean(pkg.engines && pkg.engines.dsh && pkg.engines.node)
+  && pkg.engines.dsh === pkg.dsh.engines.dsh && pkg.engines.dsh === pkg.dsh.compatibility.dsh
+  && pkg.engines.dsh === '>=0.3.0-rc.1 <0.4.0 || >=0.4.0-alpha.1 <0.5.0-0');
 const publicFiles = ['CHANGELOG.md', 'LICENSE', 'README.en.md', 'README.md', 'THIRD_PARTY_NOTICES.md',
   'client.js', 'client.js.map', 'cordis.patch.yml', 'docs/REQUIREMENTS.md', 'index.js'];
 check('npm files 为精确白名单：不发布 tests / scripts / HANDOFF / 锁文件；生产无运行时依赖', JSON.stringify([...pkg.files].sort()) === JSON.stringify([...publicFiles].sort())

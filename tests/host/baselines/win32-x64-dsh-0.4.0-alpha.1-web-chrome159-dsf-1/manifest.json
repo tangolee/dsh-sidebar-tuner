@@ -1,0 +1,76 @@
+{
+  "schema": 1,
+  "key": "win32-x64-dsh-0.4.0-alpha.1-web-chrome159-dsf-1",
+  "hostVersion": "0.4.0-alpha.1",
+  "hostSurface": "official @deepseek-ai/dsh web profile in real Chrome",
+  "chromeVersion": "159.0.8154.59",
+  "pluginVersion": "0.5.9",
+  "platform": "win32",
+  "arch": "x64",
+  "deviceScaleFactor": 1,
+  "viewportCSS": [
+    1280,
+    822
+  ],
+  "language": "zh-CN",
+  "privacy": "goldens are plugin-owned rail/settings regions only; native account/footer identity is excluded",
+  "images": [
+    {
+      "name": "01-native-light.png",
+      "sha256RGBA": "554f788ea2fdd6338dfb42fa032c5bea377cb380723c945acbbcd7341e7275a7",
+      "width": 320,
+      "height": 680,
+      "region": {
+        "x": 0,
+        "y": 8,
+        "width": 320,
+        "height": 680
+      }
+    },
+    {
+      "name": "02-settings-light.png",
+      "sha256RGBA": "96f59434ecb25c9169a63c7129ffddebe0ccc0b090aac3bc19ed8b5b6c79cdc5",
+      "width": 580,
+      "height": 744,
+      "region": {
+        "x": 456,
+        "y": 70,
+        "width": 580,
+        "height": 744
+      }
+    },
+    {
+      "name": "03-qoder-light.png",
+      "sha256RGBA": "208d591dc4d631c8f5f08d1bc5a682110fe2b1d9ab0698897f03ac0a998e662b",
+      "width": 320,
+      "height": 680,
+      "region": {
+        "x": 0,
+        "y": 8,
+        "width": 320,
+        "height": 680
+      }
+    },
+    {
+      "name": "04-qoder-dark.png",
+      "sha256RGBA": "fc1ec8153827edc33e604257292783232b0b3b8dae06f92f008547941d054838",
+      "width": 320,
+      "height": 680,
+      "region": {
+        "x": 0,
+        "y": 8,
+        "width": 320,
+        "height": 680
+      }
+    }
+  ],
+  "env": {
+    "colorSchemes": [
+      "light",
+      "dark"
+    ],
+    "reducedMotionChecked": true,
+    "layoutServiceUsed": true,
+    "workspaceMenuContributionsChecked": true
+  }
+}

@@ -1,9 +1,9 @@
 # sidebar-tuner 开发规范与交接文档
 
-> 适用版本：`0.5.8` 正式版（CSS 层叠还债 + 真实宿主自动验收/像素回归 + 侧栏 P2 交互收口；用户手测通过并发布）
+> 适用版本：`0.5.9` 正式版（适配 DSH 0.4.0-alpha.1 + 真实 0.4 web 宿主验收/像素基线；延续 0.5.8 的 CSS/真实 0.3 宿主/P2 交互收口）
 > 基线仓库：`D:\Develop\gitrepository\dsh-sidebar-tuner`
 > 远端：`https://github.com/tangolee/dsh-sidebar-tuner.git`
-> 最后核验：2026-12-23，本机实机通过
+> 最后核验：2026-12-24，真实 DSH 0.4.0-alpha.1 与 Electron 0.3.0-rc.5 双宿主通过
 
 ---
 
@@ -18,8 +18,9 @@
 | `0.5.7` | 汇总扫光/清透星轨/轻纸浮光与结构还债，正式发布 | **已发布 npm latest / GitHub Release v0.5.7，见 §15** |
 | `0.5.8` | CSS 层叠整理 + 真实 Electron 宿主 smoke + 侧栏 P2 交互收口（统一请求总线、单一恢复动作、ColorPicker roving keyboard、握把 pointercancel 回滚） | **稳定版：用户手测完成，正式发布 npm / GitHub Release v0.5.8，见 §20** |
 | `0.5.8` 原计划的主会话整体美化 | 不包含在本次维护版 | 后续视觉迭代另行安排；本次先清债并保住既有外观 |
-| `0.5.9` | 性能优化（先量化再改） | 规划 |
-| `0.6.0` | 结构整理正式版：拆组件、schema、CSS、测试升级 | 规划；行为与 0.5.9 一致 |
+| `0.5.9` | 适配 DSH 0.4.0-alpha.1：双分支 engines 范围、官方 runtime 真实 web 宿主网与四张像素基线 | **稳定版已发布 npm / GitHub Release，见 §21** |
+| `0.5.10` | 性能优化（先量化再改；原定 0.5.9 的性能工作顺延） | 规划 |
+| `0.6.0` | 结构整理正式版：拆组件、schema、CSS、测试升级 | 规划；行为与性能基线后的版本一致 |
 
 **原则：** 0.5.7 起每个 alpha 顺手还一小块结构债，不要把所有维护工作留到 0.6.0。
 
@@ -776,3 +777,18 @@ smoke 断言（真实浏览器执行，不用 jsdom/字符串模拟行为）：
 - **终检**：生产 `client.js` **438680 bytes**；`node --check client.js`、静态不变量 **18/18**、`npm test` **51/51**、timeline/sidebar 两套 fixture smoke、真实宿主 smoke四图 identical 全部通过；`git diff --check` 干净、新增文档无禁用硬词；`npm pack --dry-run` 11个公开文件（不含 tests/scripts/HANDOFF/凭据）。
 - **正式发布产物**：`dsh-sidebar-tuner-0.5.8.tgz`，11个公开文件，packed **201941 bytes** / unpacked **666339 bytes**；SHA-256 `364c5c5ed5cbcd3adb486e92d348a4ca51dfecee39b1968d320b992d08fb4add`；npm shasum `6faf90a4323bbd530c28b2a2aae7a07726be5dce`；integrity `sha512-vO7H5iR2F9QtV4x6wyY5Q5pl25fYVJkZ1AZuCUXooMVYTX5v2nJ7ikApOfiDb277O8V1n3UkRELkbLehDmUyWA==`。
 - **发布动作**：release提交从 `refactor/0.5.8-css-cascade` fast-forward 到 `main`，推送 `main` 与附注 tag `v0.5.8`，不改写既有v0.5.7历史；GitHub Release `v0.5.8` 附上述tgz、正式非预发布；npm公共源发布 `dsh-sidebar-tuner@0.5.8` 并核验 latest、integrity、Release资产摘要/URL；发布后本机 desktop profile 由alpha link切回npm在线精确0.5.8并核对安装产物。临时npmrc/tgz/notes目录清理，不提交凭据。
+
+## 21. 2026-12-24 · 0.5.9 正式版：适配 DSH 0.4.0-alpha.1
+
+- **用户要求**：让 sidebar-tuner 适配 DSH 0.4.0-alpha.1，并发布正式版，CHANGELOG 明确写适配 0.4.0 alpha.1。用户最初写“0.5.8.1”，但四段号不是合法 SemVer、不能发布 npm；用户确认改用下一个有效稳定版本 **0.5.9**。原计划 0.5.9 的性能基线顺延到后续版本，本轮不做性能宣称。
+- **真实适配结论**：新版 0.4.0-alpha.1 的客户端侧栏/工作区/对话仍保留现有稳定钩子：`sidebar-root`、`panel-list`、`region-area`、`workspace-list`、`scroll-fade`、`foot-area`、`footer-actions`、`settings-area`，`data-row-key=workspace:/session:`、`data-message-bubble`、`data-composer-card`、`md-code-block`、`data-dshst-*` 挂载结果等；模块入口 `exports["./client"]`、`dsh.client.platform=web`、bundle patch 仍有效。真正阻止加载的是旧清单只允许 `<0.4.0-0`。0.4 的侧栏根/工作区行/输入卡片等源码按真实 npm 包逐项对照，未用猜测式重写。
+- **清单修复**：`engines.dsh`、`dsh.engines.dsh`、`dsh.compatibility.dsh` 三处一致改为 `>=0.3.0-rc.1 <0.4.0 || >=0.4.0-alpha.1 <0.5.0-0`。SemVer 预发布规则下普通 `<0.5.0-0` 不会接受 `0.4.0-alpha.1`，因此显式双分支；`>=0.4.0-alpha.1` 能覆盖 0.4 alpha/beta/稳定线，但 0.5 预发布仍被拒绝。`engines.node >=20` 不变。`scripts/check.mjs` 原有“包入口声明完整”同时断言三处相等和该精确范围（仍18条）。
+- **正式化**：package/lock/plugin/check/两套 browser smoke mounted 断言升 `0.5.9`；生产 `client.js` **438680 bytes**；README 双语当前版本/v0.5.9附件直链/Release/npm示例/离线包名/升级示例同步，更高示例改0.5.10；README 环境要求从“只0.3.x，0.4未验证”改为真实兼容 `0.3.x 与 0.4.0-alpha.1` 并贴出新范围；`docs/REQUIREMENTS.md` NFR-7 记载从0.5.9适配0.4.0-alpha.1。行为/样式/设置无改动，沿用0.5.8交互闭环。
+- **官方新宿主验证环境**：从 npm 官方 registry 获取 `@deepseek-ai/dsh@0.4.0-alpha.1`（Node CLI，包目录隔离安装到 E 盘，后移到 `E:\AI\cache\dsh-runtimes\dsh-0.4.0-alpha.1`，`lib/bin.js --version` 返回0.4.0-alpha.1）。本机实际桌面 Electron 仍是0.3.0-rc.5，未替换用户桌面安装；新宿主用官方 web profile 实际运行验证。专用 web home `E:\AI\cache\dsh-sidebar-tuner-web-host-profile-0.4.0-alpha.1` 只归测试，CLI 安装当前 tgz 接受范围；初次搬移 home 导致 pnpm virtual-store 绝对路径不匹配，清掉该专用 home 重新初始化解决，不涉及用户profile/凭据。
+- **新增真实宿主网**：`tests/host/dsh040-web-smoke.mjs`，npm scripts `test:host:web`（build+verify）与 `test:host:web:update`（显式重录）。默认读上述官方 bin；`DSH_040_CLI`、`DSH_040_HOME`、`DSH_040_CHROME`、`DSH_040_TMP` 可覆盖。每轮 pack 当前包，先官方 CLI `plugin --profile web remove` 再 `add staged --save-exact`（防旧包），断言 manifest bundle、版本、exports["./client"]、安装 client SHA256 == repo。启动 `node bin web --no-open --host 127.0.0.1 --port free` 真实服务器和desktop-host web profile，用真实 Chrome159/Playwright打开 stdout 打印的带token本地回环URL（不输出token）；不借用或写入用户浏览器profile。访客首次“预览版说明/开始使用”原生提示自动关闭，不提供登录/API key；必须等待提示挂载后再关，避免过早 count=0 竞态让 app inert。
+- **新宿主自动断言**：rail ready、宽40、视口内；bridge parts/info log mounted `0.5.9 slots=true`；真实点击自绘 rail 的“插件”后原生侧栏切到插件页，再点“对话”回首页（延迟layout服务可用）；0.4 原生工作区右键真实出现插件贡献“更改文件夹图标/更改文件夹颜色”，点击图标项打开≥300项共享选择器；rail右键菜单与方向键可用；齿轮打开原生设置页内标题/版本副标题；点击Qoder radio后localStorage持久并无backdrop-filter且有真实elevation；真实host dark token切换；真实hover glyph transform非none、reduced后transform none/duration0s/animation none。插件相关 pageerror/console.error为空，宿主自身初始404/信息日志单独计数。
+- **0.4像素基线**：`tests/host/baselines/win32-x64-dsh-0.4.0-alpha.1-web-chrome159-dsf-1/`，4张 + manifest(key/hostVersion/Chrome版本/pluginVersion0.5.9/viewport1280x822@1x/zh-CN/RGBA哈希)：`01-native-light.png`320×680、`02-settings-light.png`580×744、`03-qoder-light.png`320×680、`04-qoder-dark.png`320×680。沿用插件区域裁剪，排除原生账号/底部身份区；`DSH_040_UPDATE`/`--update` 仅在确认后重录。Chrome major纳入baseline key/manifest。
+- **旧宿主保护**：本机 Electron0.3.0-rc.5仍用 `npm run test:host` 专用profile回归；四张基线仅设置页显示版本0.5.8→0.5.9导致settings图更新，其余native/Qoder light/dark的RGBA哈希保持，四图逐像素通过。真机旧桌面很快需关闭重开才能看到npm新版。
+- **终检**：`node --check client.js`、check **18/18**、单测 **51/51**、timeline/sidebar两套fixture smoke、Electron0.3四图、DSH0.4.0-alpha.1 web四图全部通过；生产client438680bytes；还须发布前 `git diff --check`/文档禁词检查。官方新宿主网与旧宿主网均无新增npm运行依赖（测试用 playwright-core 原 devDependency）。
+- **正式发布产物**：`dsh-sidebar-tuner-0.5.9.tgz`，11公开文件，packed **202967 bytes** / unpacked **669141 bytes**；SHA-256 `c2daaa992e20bce0e54b04d3ad639c554f2fa538471ff79ac082617a08b732c8`；npm shasum `6904f39c39d50ec2385dfbeea8dd24603ae25ca9`；integrity `sha512-3Rd7XcZhPum391tMsro+kv93lo4aYreh9WIHGcJ8AXqsX4hknzWREaZxPngfxfMzy9uJQk4smm/MP88F3D3pzA==`。临时发布目录 `E:\AI\cache\temp\npm-publish-0.5.9-20261224-222206` 含凭据，发布后整目录删除。
+- **发布动作**：release提交从 `fix/0.5.8.1-dsh-0.4.0-alpha.1` 快进并入 main，推送分支/main、创建并推送附注标签 `v0.5.9`；GitHub Release v0.5.9 附tgz、正文来自CHANGELOG顶部并明确适配 DSH 0.4.0-alpha.1；npm公共源发布 `dsh-sidebar-tuner@0.5.9`、核验 latest/integrity/资产摘要；发布后把本机 desktop profile 从link切回 npm 在线精确0.5.9并核对 installed client 哈希。main/tag之前0.5.8保持历史。

@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.9 — 2026-12-24
+
+### 适配 DSH 0.4.0-alpha.1
+
+- **真实新宿主适配**：插件清单的 `engines.dsh`、`dsh.engines.dsh` 与 `dsh.compatibility.dsh` 统一为 `>=0.3.0-rc.1 <0.4.0 || >=0.4.0-alpha.1 <0.5.0-0`。显式双分支是因为 SemVer 的预发布规则不会让普通的 `<0.5.0` 范围自动接受 `0.4.0-alpha.1`；0.3 稳定/候选线继续保留，0.4 从 alpha.1 起按实际验证放行，`engines.node` 保持 `>=20`。
+- **实测兼容面**：在隔离目录安装 npm 官方 `@deepseek-ai/dsh@0.4.0-alpha.1`，通过 `dsh plugin --profile web add` 安装本包并启动真实 `dsh web`。新宿主下桥接仍能识别侧栏本地类（`sidebar-root`、`panel-list`、`region-area`、`workspace-list`、`scroll-fade`、`foot-area` 等），延迟 `layout` 服务可驱动原生面板，`contextMenus` 原生工作区右键仍显示「更改文件夹图标」「更改文件夹颜色」并打开共享图标选择器，自绘 rail 菜单/原生设置页/Qoder 持久化/明暗 token/减弱动态均实际通过。既有 0.3.x Electron 路径未回退。
+- **新增真实宿主网**：`tests/host/dsh040-web-smoke.mjs`（`npm run test:host:web` / `:update`）把当前打包产物装进专用 0.4 web profile，由官方 runtime 启动真实 web 宿主，以真实 Chrome 走带 token 的本地回环入口；自动关闭访客首次预览/登录提示但不提供凭据。除上述交互断言外，保存 4 张只含插件 rail/设置页区域的像素基线到 `tests/host/baselines/win32-x64-dsh-0.4.0-alpha.1-web-chrome159-dsf-1/`，原生 light 320×680、settings light 580×744、Qoder light 320×680、Qoder dark 320×680。旧 Electron 0.3 的四张基线仅同步设置页可见版本字串。
+- **版本号**：请求中的四段式 `0.5.8.1` 不是合法 SemVer，不能作为 npm 版本或正式标签；按确认改用下一个有效的稳定版本 **0.5.9**。原定 0.5.9 的性能基线顺延到后续版本，本次不宣称性能优化。
+- **验证**：生产 `client.js` **438680 bytes**；包入口/兼容范围一致性纳入既有静态门禁（18/18）；`npm test` **51/51**；两套 fixture smoke、真实 Electron 0.3.0-rc.5 四图与真实 DSH 0.4.0-alpha.1 四图均逐像素通过。无新增运行时依赖，无既有交互/外观行为改动。
+
 ## 0.5.8 — 2026-12-23
 
 **修屎山代码**
