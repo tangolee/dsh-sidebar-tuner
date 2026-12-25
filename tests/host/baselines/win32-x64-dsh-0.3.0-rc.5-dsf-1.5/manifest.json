@@ -3,7 +3,7 @@
   "key": "win32-x64-dsh-0.3.0-rc.5-dsf-1.5",
   "hostVersion": "0.3.0-rc.5",
   "hostBuild": "2166715e06e8545311716ac63f070f8ee8edcb19",
-  "pluginVersion": "0.5.9",
+  "pluginVersion": "0.5.10",
   "platform": "win32",
   "arch": "x64",
   "deviceScaleFactor": 1.5,
@@ -28,7 +28,7 @@
     },
     {
       "name": "02-settings-light.png",
-      "sha256RGBA": "c5104a43decc952bb1fe4b2dd9822d1c99feb4517171821dc67d25df9028e37b",
+      "sha256RGBA": "5a6f6459215b00bfbf34e79ff076040ef8e9727ca91194ffc0641fd84ccfa399",
       "width": 864,
       "height": 1062,
       "region": {
@@ -40,7 +40,7 @@
     },
     {
       "name": "03-qoder-light.png",
-      "sha256RGBA": "ec5f3a8a5824efb80c790bde906c43ffa996898c874e0bd53069af488c83922a",
+      "sha256RGBA": "bf4c23c650c946b3402ef4f4f423ae110980dc4674b032dc46b96e7d6305ef77",
       "width": 480,
       "height": 993,
       "region": {
@@ -52,7 +52,7 @@
     },
     {
       "name": "04-qoder-dark.png",
-      "sha256RGBA": "98e4736b2789ea40afcd49f91f1e9920b4b9c3bf0facfba2516df01a16d3b73f",
+      "sha256RGBA": "1a7e046992ccbd457044060f0187038c5d845bb14ae3c519593deb65b50f1678",
       "width": 480,
       "height": 993,
       "region": {

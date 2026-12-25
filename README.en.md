@@ -2,11 +2,11 @@
 
 **[简体中文](README.md) · English**
 
-A client-side tuning plugin for the DSH desktop sidebar and body typography: a model-driven persistent icon rail, Compact native and Floating-bar styles, a bundled icon library, rainbow workspace folders and custom colors, workspace-folder icons, session-tree scale and density, body typography, terminal ligatures, independent scaling for the footer actions area and account entry, a footer fold bar and a master switch for sidebar management, plus a floating main-session card and a matching floating card for the expanded right sidebar, Quiet Paper main-conversation refinements, an optional Clear Star Trail turn navigator, sidebar hover micro-interactions and a breathing glow with a double-layer feather sheen on the running session — everything live and saved automatically.
+A client-side tuning plugin for the DSH desktop sidebar and body typography: a model-driven persistent icon rail, Compact native and Floating-bar styles, a bundled icon library, rainbow workspace folders and custom colors, workspace-folder icons, session-tree scale and density, body typography, terminal ligatures, independent scaling for the footer actions area and account entry, a footer fold bar and a master switch for sidebar management, plus a floating main-session card and a matching floating card for the expanded right sidebar, Quiet Paper main-conversation refinements, an optional Clear Star Trail turn navigator, sidebar hover micro-interactions a breathing glow with a double-layer feather sheen on the running session, and Quiet Instrument composer controls — everything live and saved automatically.
 
 ![dsh-sidebar-tuner: icon rail, session tree, footer actions area and typography](https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/hero-1280x640.png)
 
-**Current version: `0.5.9` (stable)**
+**Current version: `0.5.10` (stable)**
 
 ## Screenshots
 
@@ -62,7 +62,7 @@ The settings page is registered inside DSH's **native Settings** modal. Full lon
 
 - At the top of the settings page, **Sidebar management → Enable sidebar management** is a sliding `role="switch"` toggle, enabled by default and stored in the local state record.
 - Turning it off restores the **native DSH sidebar** immediately: the custom rail, tooltips, management menu, icon picker, drag ghost and retract handle are removed; the footer fold bar, workspace rainbow coloring and custom workspace-folder glyphs are hidden; the workspace context-menu entries “Change folder icon…” and “Change folder color…” are no longer offered.
-- Every sidebar change is suspended and cleaned up too: session-tree scale and row height, body and terminal typography, footer actions/account scaling, footer fold state and native-collapse reservation are cleared; the native panel list, left indentation, bottom fade and list padding return.
+- Every sidebar and composer change is suspended and cleaned up too: session-tree scale and row height, body and terminal typography, footer actions/account scaling, footer fold state, native-collapse reservation and Quiet Instrument composer-control styling are cleared; the native panel list, left indentation, bottom fade and list padding return.
 - All preferences, custom icons and scale values are kept; switching back on reapplies them. This settings page stays available while management is off, so it can always be turned back on.
 
 ### Icon rail
@@ -170,6 +170,16 @@ Settings → `sidebar-tuner` → **Body typography**:
 
 Body typography affects conversation text blocks only. **Code blocks, terminal font/size, body font family/size remain under native DSH settings.**
 
+### Composer controls (Quiet Instrument)
+
+The permission, model and reasoning controls along the bottom of the main composer use the **Quiet Instrument** paper-instrument look. They follow the sidebar-management master switch, require no extra configuration, and preserve native behaviour, menu entries and shortcuts.
+
+- **Permission and command controls**: the permission trigger keeps the host's semantic icon and text and joins the plus command button in one 30px neutral paper-tool family: translucent paper fill, soft top highlight, fine outline and a light 1px shadow. Hover adds a faint theme tint and lifts slightly; press settles back; keyboard focus uses a theme ring.
+- **Model and reasoning**: the model trigger is the single theme-tinted capsule, with an 18% fine blue outline, inner top highlight and one very light shadow instead of an outer glow. The model name stays compact; reasoning effort appears beside it as softer companion text separated by a dot. Hovering or opening the menu gently rotates the star and chevron. The host's narrow-width text/icon visibility still applies.
+- **Model / reasoning menus**: the `data-model-menu` popup becomes a nearly opaque solid paper panel widened to 300px for long model names. Model, reasoning and third-level rows, switches, search field and group headings change appearance only; native items, ARIA, keyboard and focus behaviour remain. Reasoning levels use a theme-colored dot for the selected state.
+- **Send button**: a 32px emphasized, lightly tactile round button with a fine inner highlight and small shadow. Hover lifts and enlarges it slightly; press settles back; disabled keeps a low-saturation edge instead of fading out. Shared triggers are not squeezed into squares in narrow containers.
+- Light and dark themes are supported. Only color, borders and small-control transform/box-shadow transition; `prefers-reduced-motion` removes movement and transitions. No `backdrop-filter`, filters or keyframes are used. Turning off the sidebar-management master switch also suspends these composer styles and restores the native look.
+
 ### Settings and reset
 
 - Open via the gear button or DSH native Settings → **sidebar-tuner**.
@@ -184,18 +194,18 @@ In DSH Plugin Manager → Add plugin → **Package name or address**, you can en
 
 ### Option 1: Direct GitHub Release tarball link (available now, recommended)
 
-Paste the v0.5.9 release asset URL into Plugin Manager:
+Paste the v0.5.10 release asset URL into Plugin Manager:
 
 ```text
-https://github.com/tangolee/dsh-sidebar-tuner/releases/download/v0.5.9/dsh-sidebar-tuner-0.5.9.tgz
+https://github.com/tangolee/dsh-sidebar-tuner/releases/download/v0.5.10/dsh-sidebar-tuner-0.5.10.tgz
 ```
 
-- Set to stable `0.5.9` (does not follow `main`). GitHub addresses and direct `.tgz` links bypass npm registries, so this machine must reach GitHub directly or through a configured proxy.
-- Release page: <https://github.com/tangolee/dsh-sidebar-tuner/releases/tag/v0.5.9>; the asset can also be downloaded manually for archival.
+- Set to stable `0.5.10` (does not follow `main`). GitHub addresses and direct `.tgz` links bypass npm registries, so this machine must reach GitHub directly or through a configured proxy.
+- Release page: <https://github.com/tangolee/dsh-sidebar-tuner/releases/tag/v0.5.10>; the asset can also be downloaded manually for archival.
 
 ### Option 2: Local directory / offline install
 
-Download and extract `dsh-sidebar-tuner-0.5.9.tgz` (an npm tarball extracts to a `package` directory), then enter that directory's absolute path in Plugin Manager, for example:
+Download and extract `dsh-sidebar-tuner-0.5.10.tgz` (an npm tarball extracts to a `package` directory), then enter that directory's absolute path in Plugin Manager, for example:
 
 ```text
 D:\plugins\sidebar-tuner\package
@@ -213,15 +223,15 @@ Installs from the repository and follows the latest commit on the default branch
 
 ### Option 4: npm package name
 
-Now that `0.5.9` is published to npm, install the stable release by package name in Plugin Manager:
+Now that `0.5.10` is published to npm, install the stable release by package name in Plugin Manager:
 
 ```text
-dsh-sidebar-tuner@0.5.9
+dsh-sidebar-tuner@0.5.10
 ```
 
-When a newer stable version is published (e.g. `0.5.10`), the native manager reads available versions from the configured npm registry and offers an update on the detail page. If `0.5.9` is not yet visible in the manager, use Option 1 or 2 (GitHub Release or local directory).
+When a newer stable version is published (e.g. `0.5.11`), the native manager reads available versions from the configured npm registry and offers an update on the detail page. If `0.5.10` is not yet visible in the manager, use Option 1 or 2 (GitHub Release or local directory).
 
-> Prereleases (such as `0.5.0-alpha.10`) are hidden behind “Show prerelease versions” in the native version list; stable `0.5.9` needs no checkbox.
+> Prereleases (such as `0.5.0-alpha.10`) are hidden behind “Show prerelease versions” in the native version list; stable `0.5.10` needs no checkbox.
 
 ### Requirements
 
@@ -231,7 +241,7 @@ When a newer stable version is published (e.g. `0.5.10`), the native manager rea
 ## Upgrading from 0.4.x
 
 1. Uninstall the enabled 0.4.x plugin and restart DSH.
-2. Install `0.5.9`. If the old folder still has `override.json`, first launch read-only maps `listScale`, `railWidth→Compact/Comfortable/Wide`, `foldedGap→icon spacing`, `terminalLigatures` and restored body-typography fields. The old icon rowHeight is not mapped to the new session-tree rowHeight; retired fields are dropped and existing 0.5 state is never overwritten.
+2. Install `0.5.10`. If the old folder still has `override.json`, first launch read-only maps `listScale`, `railWidth→Compact/Comfortable/Wide`, `foldedGap→icon spacing`, `terminalLigatures` and restored body-typography fields. The old icon rowHeight is not mapped to the new session-tree rowHeight; retired fields are dropped and existing 0.5 state is never overwritten.
 3. The five-page custom panel is gone: use DSH **native Settings → sidebar-tuner**. State stays in local storage; `override.json` and `live.css` are no longer written.
 4. Font family/size now belong to native DSH font settings; the old sidebar font family and terminal tracking are no longer offered.
 
@@ -248,6 +258,7 @@ When a newer stable version is published (e.g. `0.5.10`), the native manager rea
 - Export/import and custom SVG upload are not offered.
 - Icon library names use curated Chinese labels for Simplified Chinese and the official English Lucide names (proper nouns) elsewhere; search still matches Chinese/English keywords and aliases.
 - Custom colors for workspaces and rail icons accept only six-digit `#rrggbb` hex values. Session rows have no separate per-session color: they inherit the owning workspace’s rainbow or custom tone, controlled by whether the row is active and by the active-session follow switch.
+- **Quiet Instrument currently follows the sidebar-management master switch and has no separate toggle.** The permission popup is rendered by DSH’s shared `Menu` portal without a separate stable root, so shared menus were not restyled globally; risk states keep the host’s semantic icon rather than guessing color from label text. Model-menu width and appearance rely on observed stable attributes; if a host rename removes them, the native look returns.
 
 ## FAQ
 

@@ -422,7 +422,7 @@ try {
 
   assert.deepEqual(pageErrors, [], 'browser page errors or plugin error-level logs');
   assert.deepEqual(consoleErrors, [], 'browser console errors');
-  assert.equal(infoLogs.filter((line) => line.includes('mounted 0.5.10-alpha.0')).length, 2, 'plugin booted on first load and reload');
+  assert.equal(infoLogs.filter((line) => line.includes('mounted 0.5.10')).length, 2, 'plugin booted on first load and reload');
   console.log('timeline browser smoke: passed');
   console.log('  settings: native/right default (experimental skin off), real buttons update store and body');
   console.log('  geometry: native+right mirrored; studio+right/left; preview direction; right/left gutters');

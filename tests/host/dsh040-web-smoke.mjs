@@ -331,6 +331,73 @@ async function main() {
     assert.equal(facts.state?.railStyle ?? 'native', 'native');
     assert.ok(infoLogs.some((line) => line.includes(`mounted ${pkg.version} slots=true`)), 'plugin client bundle mounted in real 0.4 renderer');
 
+    // Quiet Instrument (0.5.10): computed styles on the actual DSH composer,
+    // not only the sidebar-fixture mocks used by the fast browser smoke.
+    const composer = await page.evaluate(() => {
+      const card = document.querySelector('[data-composer-card]');
+      if (!card) return null;
+      const style = (selector) => getComputedStyle(card.querySelector(selector));
+      const permission = style('[data-slot="conversation.input.permission"] button:first-of-type');
+      const plus = style('button[aria-haspopup="listbox"]');
+      const modelSelector = '[data-slot="conversation.input.model"] button[aria-haspopup="menu"]';
+      const model = style(modelSelector);
+      const modelLabelNode = card.querySelector(`${modelSelector} > span:first-of-type + span`);
+      const modelLabel = getComputedStyle(modelLabelNode);
+      const modelIcon = getComputedStyle(card.querySelector(`${modelSelector} > span:first-of-type > svg`));
+      const send = style('button[aria-busy]:not([aria-haspopup]):not([data-slot^="conversation.input."] *)');
+      const read = (computed) => ({
+        height: computed.height, width: computed.width, radius: computed.borderRadius, border: computed.borderTopWidth,
+        color: computed.color, background: computed.backgroundImage, shadow: computed.boxShadow,
+        weight: computed.fontWeight, lineHeight: computed.lineHeight, gap: computed.columnGap, flex: computed.flex,
+      });
+      const permissionInk = style('[data-slot="conversation.input.permission"] button:first-of-type > span:first-child').color;
+      return {
+        permission: read(permission), permissionInk, plus: read(plus), model: read(model), send: read(send),
+        modelLabel: { ...read(modelLabel), paddingLeft: modelLabel.paddingLeft, dot: getComputedStyle(modelLabelNode, '::before').content },
+        modelIcon: { color: modelIcon.color, transition: modelIcon.transition },
+      };
+    });
+    assert.ok(composer, 'real DSH 0.4 composer card is present');
+    assert.equal(composer.permission.height, '30px');
+    assert.equal(composer.permission.radius, '999px');
+    assert.match(composer.permission.background, /linear-gradient/);
+    assert.notEqual(composer.permission.shadow, 'none');
+    assert.equal(composer.permissionInk, composer.plus.color, 'permission icon and plus share the same soft accent ink');
+    assert.equal(composer.permission.background, composer.plus.background, 'permission and plus share the paper-tool sheen');
+    assert.equal(composer.plus.width, '30px');
+    assert.equal(composer.plus.height, '30px');
+    assert.equal(composer.model.radius, '999px');
+    assert.notEqual(composer.model.width, '32px');
+    assert.match(composer.model.background, /linear-gradient/);
+    assert.equal(composer.modelLabel.weight, '500');
+    assert.equal(composer.modelLabel.lineHeight, '20px');
+    assert.equal(composer.modelLabel.color, composer.model.color, 'real 0.4 model label keeps primary ink');
+    assert.equal(composer.modelLabel.paddingLeft, '0px', 'real 0.4 model label is not styled as effort caption');
+    assert.equal(composer.modelLabel.dot, 'none', 'real 0.4 model label has no effort separator');
+    assert.equal(composer.model.gap, '4px');
+    assert.equal(composer.model.flex, '0 0 auto');
+    assert.notEqual(composer.modelIcon.color, composer.model.color, 'real 0.4 nested model icon takes accent ink');
+    assert.match(composer.modelIcon.transition, /transform/);
+    assert.equal(composer.send.width, '32px');
+    assert.equal(composer.send.height, '32px');
+    assert.equal(composer.send.radius, '50%');
+    assert.match(composer.send.background, /linear-gradient/);
+    assert.notEqual(composer.send.shadow, 'none');
+    const modelControl = page.locator('[data-composer-card] [data-slot="conversation.input.model"] button[aria-haspopup="menu"]');
+    await modelControl.click();
+    await page.waitForSelector('[data-model-menu]', { state: 'visible', timeout: 8000 });
+    const modelMenu = await page.locator('[data-model-menu]').evaluate((node) => {
+      const computed = getComputedStyle(node);
+      return { width: node.getBoundingClientRect().width, radius: computed.borderRadius, background: computed.backgroundColor, backgroundImage: computed.backgroundImage, paddingTop: computed.paddingTop };
+    });
+    assert.equal(modelMenu.width, 300, 'real 0.4 model menu uses the widened paper panel');
+    assert.equal(modelMenu.radius, '16px');
+    assert.equal(modelMenu.backgroundImage, 'none');
+    assert.notEqual(modelMenu.background, 'rgba(0, 0, 0, 0)');
+    assert.equal(modelMenu.paddingTop, '6px');
+    await page.keyboard.press('Escape');
+    await page.waitForSelector('[data-model-menu]', { state: 'detached', timeout: 8000 });
+
     const dsf = facts.viewport[2];
     const chromeMajor = chromeVersion.split('.')[0];
     const key = `${process.platform}-${process.arch}-dsh-${runtimeVersion}-web-chrome${chromeMajor}-dsf-${dsf}`;
@@ -448,6 +515,7 @@ async function main() {
     console.log(`Real DSH ${runtimeVersion} web-host smoke: ${outcome} — ${facts.viewport[0]}x${facts.viewport[1]} CSS @${dsf}x, Chrome ${chromeVersion}, plugin ${pkg.version}`);
     console.log(`  runtime: official @deepseek-ai/dsh ${runtimeVersion} CLI + dedicated guest web profile; real Chrome over authenticated loopback`);
     console.log(`  bridge: 0.4 sidebar DOM tagged (${['sidebar-root', 'panel-list', 'region-area', 'workspace-list'].join(', ')}…)`);
+    console.log('  composer: Quiet Instrument computed styles on the real 0.4 permission/plus/model/send controls and 300px model menu verified');
     console.log('  layout: clicking self-drawn rail switches the real 0.4 native panel; home restores');
     console.log('  menus: 0.4 native workspace context menu exposes both plugin entries and opens the shared picker; rail menu keyboard works');
     console.log('  settings/themes/motion: native settings host, Qoder persistence, light/dark tokens, hover/reduced-motion verified');

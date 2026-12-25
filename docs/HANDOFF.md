@@ -1,9 +1,9 @@
 # sidebar-tuner 开发规范与交接文档
 
-> 适用版本：`0.5.10-alpha.0` 本地实验（Quiet Instrument 对话底部控件）；稳定基线仍为 `0.5.9`
+> 适用版本：`0.5.10` 正式版（Quiet Instrument 对话底部控件；延续 0.5.9 的 DSH 0.4.0-alpha.1 适配、0.5.8 的 CSS/真实宿主/P2 收口）
 > 基线仓库：`D:\Develop\gitrepository\dsh-sidebar-tuner`
 > 远端：`https://github.com/tangolee/dsh-sidebar-tuner.git`
-> 最后核验：2026-12-24，真实 DSH 0.4.0-alpha.1 与 Electron 0.3.0-rc.5 双宿主通过
+> 最后核验：2026-12-25，正式版构建/双宿主/发布核验记录见 §22
 
 ---
 
@@ -19,18 +19,18 @@
 | `0.5.8` | CSS 层叠整理 + 真实 Electron 宿主 smoke + 侧栏 P2 交互收口（统一请求总线、单一恢复动作、ColorPicker roving keyboard、握把 pointercancel 回滚） | **稳定版：用户手测完成，正式发布 npm / GitHub Release v0.5.8，见 §20** |
 | `0.5.8` 原计划的主会话整体美化 | 不包含在本次维护版 | 后续视觉迭代另行安排；本次先清债并保住既有外观 |
 | `0.5.9` | 适配 DSH 0.4.0-alpha.1：双分支 engines 范围、官方 runtime 真实 web 宿主网与四张像素基线 | **稳定版已发布 npm / GitHub Release，见 §21** |
-| `0.5.10-alpha.0` | Quiet Instrument：对话底部权限 / 模型 / 推理控件视觉实验 | **本地分支 `feat/0.5.10-alpha.0-composer-controls`，未推送；效果不好可删除分支并恢复 npm 0.5.9** |
-| `0.5.10` | 性能优化（先量化再改；原定 0.5.9 的性能工作顺延） | 规划（alpha.0 先用于视觉实验，正式性能版另行安排） |
+| `0.5.10-alpha.0` | Quiet Instrument：对话底部权限 / 模型 / 推理控件视觉实验 | 已完成并并入 0.5.10 正式版，见 §22 |
+| `0.5.10` | Quiet Instrument 对话底部控件正式发布（原定性能优化顺延） | **正式版：见 §22** |
+| `0.5.11` | 性能优化（先量化再改；原定 0.5.9 / 0.5.10 的性能工作顺延） | 规划 |
 | `0.6.0` | 结构整理正式版：拆组件、schema、CSS、测试升级 | 规划；行为与性能基线后的版本一致 |
 
-### 0.5.10-alpha.0 本地实验状态
+### 0.5.10 正式版状态（Quiet Instrument）
 
-- 分支：`feat/0.5.10-alpha.0-composer-controls`，基于 `main@5322c03`（0.5.9），**未推送**。
-- 新增 `src/styles/composer.css`（构建在 conversation.css 后），版本 `0.5.10-alpha.0`，`src/plugin.js` 同步版本。
-- 视觉方向：Quiet Instrument 轻纸仪表盘；不做全拟态、不做 backdrop blur。
-- 已覆盖：权限触发器与 30px 加号命令圆键统一为同一中性纸面工具家族（同 30px 高度/纸底/柔光/11% 细边/内高光/1px 轻阴影/柔和主题图标墨色，共用 hover 浅主题染与 active 回弹）、模型触发器低对比纸面胶囊（9%/4% 轻微染、18% 浅描边、无外光晕；500 字重 + 12.5px/20px 行高 + 紧凑间距 + `flex:none`，避免横向截断、下伸部裁切与压扁）、推理强度柔和伴随文字（500/84%，本轮不改推理 UI）、300px 纯色纸面模型/推理菜单（根菜单行/二级选项/搜索/分组 + 三级 agent-team 开关纸卡与说明，不再在菜单内使用渐变）、32px 扁平轻拟态发送圆钮（仅 `[data-composer-card] button[aria-busy]:not([aria-haspopup]):not([data-slot^="conversation.input."] *)`）、减弱动态。
-- 明确未覆盖：权限弹层是共享 Menu portal，无独立稳定根节点，本轮不全局改共享菜单；权限风险语义色无稳定 DOM 钩子，保留宿主图标。
-- 回退：删除本地分支或 `git switch main`；desktop profile 用 `dsh plugin --profile desktop add dsh-sidebar-tuner@0.5.9 --save-exact` 恢复在线正式版。
+- **来源与版本**：`0.5.10-alpha.0` 先在 `feat/0.5.10-alpha.0-composer-controls` 完成视觉实验并推送，本机拉取后由正式化提交改为 `0.5.10` 并快进并入 `main`。alpha 阶段“本地、不推送”的描述已过时；alpha 仅保留为 CHANGELOG 里程碑，不是本次 npm 发布目标。
+- **产品范围**：新增 `src/styles/composer.css`（构建顺序 `conversation.css → composer.css`，DEV 才追加 `dev.css`），生产 `client.js` **466108 bytes**。Quiet Instrument 只读样式覆盖权限/加号同一中性纸面工具家族、模型低对比胶囊与柔和推理伴随文字、300px 纯色纸面模型/推理菜单（含三级 agent-team 开关与搜索）、32px 轻拟态发送圆钮；正式化实测发现 alpha 选择器误把 DSH 0.4 真实触发器的图标/文字结构当成旧夹具形状，已改为兼容两种结构并增加真实 0.4 computed-style 回归：跟随明暗主题与减弱动态，随侧栏管理总开关停用。无 JS/DOM 接管、无新设置项、无新运行时依赖。
+- **明确边界**：权限弹层是共享 `Menu` portal，无独立稳定根节点，本轮不全局改共享菜单；权限风险语义色无独立稳定钩子，保留宿主语义图标，不按文字猜色；没有 Quiet Instrument 独立开关，统一由总开关启停。原定性能优化顺延到 0.5.11，本版不宣称性能改动。
+- **验证**：静态门禁扩为 **19/19**，新增 composer 只读/稳定钩子/无 blur 无关键帧约束并把 composer.css 纳入无强制声明和无布局过渡护栏；单测 **51/51**；两套浏览器 fixture smoke 通过，sidebar 新增旧/新两种模型触发器形状、团队图标排除、推理点/字号/透明度和减弱动态断言，并在读取最终 computed matrix 前等完 150ms 滑块过渡（消除 alpha 首轮偶发读到 14.9818px 的竞态）。真实 Electron 0.3.0-rc.5 四图逐像素通过：因版本字串/重录设置的页更新；与0.5.9旧基线比 native RGBA不变，Qoder light/dark仅分别差1/2像素（最大通道差1，设备像素420,6–8处），重录后多次逐像素一致。官方 DSH 0.4.0-alpha.1 web 四图逐像素通过，native/Qoder 三张RGBA哈希与0.5.9相同，仅设置页随版本字串更新；真实0.4 composer 已验证权限/加号 ink 与纸底、模型标签主墨/500字重/20px行高、嵌套星标强调色、32px发送圆钮、模型菜单300px/16px圆角/纯色/6px内距。发布前还须 `git diff --check`、文档禁词检查、npm 包清单核对。
+- **回退/升级**：源码可 `git switch main`；本机 desktop profile 发布后切回 npm 在线正式版 `dsh-sidebar-tuner@0.5.10`，上一版0.5.9备份保留在 E 临时目录直到新版验证完成。
 
 **原则：** 0.5.7 起每个 alpha 顺手还一小块结构债，不要把所有维护工作留到 0.6.0。
 
@@ -802,3 +802,13 @@ smoke 断言（真实浏览器执行，不用 jsdom/字符串模拟行为）：
 - **终检**：`node --check client.js`、check **18/18**、单测 **51/51**、timeline/sidebar两套fixture smoke、Electron0.3四图、DSH0.4.0-alpha.1 web四图全部通过；生产client438680bytes；还须发布前 `git diff --check`/文档禁词检查。官方新宿主网与旧宿主网均无新增npm运行依赖（测试用 playwright-core 原 devDependency）。
 - **正式发布产物**：`dsh-sidebar-tuner-0.5.9.tgz`，11公开文件，packed **202967 bytes** / unpacked **669141 bytes**；SHA-256 `c2daaa992e20bce0e54b04d3ad639c554f2fa538471ff79ac082617a08b732c8`；npm shasum `6904f39c39d50ec2385dfbeea8dd24603ae25ca9`；integrity `sha512-3Rd7XcZhPum391tMsro+kv93lo4aYreh9WIHGcJ8AXqsX4hknzWREaZxPngfxfMzy9uJQk4smm/MP88F3D3pzA==`。临时发布目录 `E:\AI\cache\temp\npm-publish-0.5.9-20261224-222206` 含凭据，发布后整目录删除。
 - **发布动作**：release提交从 `fix/0.5.8.1-dsh-0.4.0-alpha.1` 快进并入 main，推送分支/main、创建并推送附注标签 `v0.5.9`；GitHub Release v0.5.9 附tgz、正文来自CHANGELOG顶部并明确适配 DSH 0.4.0-alpha.1；npm公共源发布 `dsh-sidebar-tuner@0.5.9`、核验 latest/integrity/资产摘要；发布后把本机 desktop profile 从link切回 npm 在线精确0.5.9并核对 installed client 哈希。main/tag之前0.5.8保持历史。
+
+## 22. 2026-12-25 · 0.5.10 正式版：Quiet Instrument 对话底部控件
+
+- **输入来源与目标**：另一工作时段在 `feat/0.5.10-alpha.0-composer-controls` 推送了 alpha.0 的两个提交（`d0ab5a3` 新增 Quiet Instrument、`204b789` 统一左侧命令与权限工具）；本机先拉取并切到该跟踪分支，随后用户要求发布 0.5.10 正式版 release + npm。正式化仍在该分支提交，再快进并入 main、推 main/tag。未把 alpha.0 发布到 npm。
+- **正式化改动**：package/lock/plugin/check/两套 mounted 断言从 `0.5.10-alpha.0` 升 `0.5.10`；CHANGELOG 新增0.5.10正式条目，alpha条目保留为实验里程碑；README双语补全 Quiet Instrument 功能/边界、总开关停用说明、当前版本/直链/npm示例并改更高版本示例0.5.11；package description 加入 Quiet Instrument；HANDOFF 路线图把正式0.5.10标为视觉版、性能优化顺延0.5.11。
+- **关键真实修复（不可回退）**：alpha.0 在浏览器 mock 上通过，但真实 DSH 0.4.0-alpha.1 的模型按钮是 `> span.triggerIcon(> svg) + span.triggerLabel + 可选团队图标(span含svg) + span.triggerCaption + 直接 chevron svg`；alpha 选择器把首 span 当模型名、第二个 span 当推理文字，导致真实页面把模型标签染成小号强调色并当作推理伴随文字，嵌套星标也没命中 hover。正式版 `composer.css` 用 `:first-of-type:has(> svg)` 区分真实结构，同时保留旧夹具 `label包装span + effort span +直接星标` 形状：主标签只施加主墨色/500字重；只有真实第三层以后且不含 svg 的可选文本 caption 和旧夹具第二 span 受小号柔和强调色/圆点/6px内距；团队图标 svg 包裹被排除；真实嵌套星标和旧直接星标都着色/可旋转。不依赖哈希类名。
+- **测试增强**：`tests/browser/sidebar-fixture.html` 增加离屏的 DSH0.4形状 mock（icon wrapper、label wrapper、team icon、effort caption、chevron），不参与拥挤的固定宽度工具条布局；`sidebar-smoke.mjs` 断言现代标签主墨/字重/无推理点、嵌套星标 accent、团队图标不被 padding/opacity/dot 误伤、caption 10.5px/500/0.84/6px/dot；保留旧形状断言。team switch thumb 在首次样式后会滑150ms，正式 smoke 先 `waitForFunction` 等最终 matrix16px 再采样，修复alpha偶发失败（曾读到14.9818px）；不是放宽产品动效。真实宿主网 `dsh040-web-smoke.mjs` 增加真实 composer computed断言（权限/加号同墨同纸底、模型标签主墨/500/20px、嵌套星标 accent/transition、按钮4px gap/flex:none、32px发送、300px菜单16px圆角纯色6px内距）并输出 composer 验收行。
+- **验证终值**：生产 `client.js` **466108 bytes**；check **19/19**、unit **51/51**、timeline/sidebar两套 fixture smoke通过；实际 Electron0.3.0-rc.5四图identical（native RGBA与0.5.9相同；settings随版本字串更新；与旧基线比Qoder light/dark仅1/2像素、最大delta1，重录后多次稳定）；官方DSH0.4.0-alpha.1 web真实Chrome159四图identical（native/Qoder三图hash与0.5.9相同，settings随版本字串），真实0.4 composer实测通过。无新增运行时依赖；测试仍devDependencies playwright-core/react。
+- **正式产物**：`dsh-sidebar-tuner-0.5.10.tgz`，11公开文件，packed **211630 bytes** / unpacked **710999 bytes**；SHA-256 `0b789377899bbc3945dec0fdfbfbcdf6735efff64796094c6cf9b5e9e3f5b627`；npm shasum `ff9938276794e2fec23e70401f57795f819f7f8a`；integrity `sha512-iGvcyyyXKsodWvKMWtk46yEywCBvtdUhqjLaHm4CWjAD7PrQ/g6pN9NJQ9pfOaxQfWM4lYItSuLbjzi+5pEcxA==`。临时发布目录 `E:\AI\cache\temp\npm-publish-0.5.10-20261225-201141` 含临时npmrc，发布后整目录删除；不输出token。
+- **发布动作**：release提交 → 推 `feat/0.5.10-alpha.0-composer-controls` → main fast-forward → push main → annotated tag `v0.5.10` → GitHub Release latest正式非预发布、notes取自CHANGELOG顶部、附tgz且摘要核验 → npm public publish tag latest，待可读后核验integrity/shasum/fileCount/unpackedSize → 本机 desktop profile备份后 `pnpm add dsh-sidebar-tuner@0.5.10 --save-exact --config.minimum-release-age=0`，核对installed版本、精确依赖、client SHA256==仓库。npm PUT 202后同步可能需几分钟，轮询属正常。

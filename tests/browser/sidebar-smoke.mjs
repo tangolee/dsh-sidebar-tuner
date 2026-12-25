@@ -122,6 +122,13 @@ try {
     setDisplay: 'flex', setDirection: 'column', segDisplay: 'flex',
     switchWidth: '40px', chipHeight: '26px', miniHeight: '24px',
   }, 'settings.css is loaded in production and keeps original control geometry');
+  // The checked team switch slides its thumb 150ms into place on first style.
+  // Let that finite transition finish before sampling final computed geometry.
+  await page.waitForFunction(
+    () => getComputedStyle(document.querySelector('#mockTeamSwitch > span')).transform === 'matrix(1, 0, 0, 1, 16, 0)',
+    null,
+    { timeout: 3000 },
+  );
   const composerProbe = await page.evaluate(() => {
     const read = (selector, pseudo) => getComputedStyle(document.querySelector(selector), pseudo);
     const permission = read('#mockPermission');
@@ -137,6 +144,10 @@ try {
     const teamSwitchRow = read('#mockTeamSwitchRow');
     const teamSwitch = read('#mockTeamSwitch');
     const plus = read('#mockPlus');
+    const modern = read('#mockModelModern');
+    const modernLabel = read('#mockModelLabel');
+    const modernTeam = read('#mockModelTeam');
+    const modernCaption = read('#mockEffortModern');
     return {
       permissionRadius: permission.borderRadius,
       permissionHeight: permission.height,
@@ -194,6 +205,25 @@ try {
       plusBgColor: plus.backgroundColor,
       plusColor: plus.color,
       plusShadow: plus.boxShadow,
+      modernColor: modern.color,
+      modernWeight: modern.fontWeight,
+      modernLineHeight: modern.lineHeight,
+      modernGap: modern.columnGap,
+      modernWidth: modern.width,
+      modernLabelColor: modernLabel.color,
+      modernLabelWeight: modernLabel.fontWeight,
+      modernLabelPadding: modernLabel.paddingLeft,
+      modernLabelDot: read('#mockModelLabel', '::before').content,
+      modernStarColor: read('#mockModelIcon > svg').color,
+      modernTeamPadding: modernTeam.paddingLeft,
+      modernTeamOpacity: modernTeam.opacity,
+      modernTeamDot: read('#mockModelTeam', '::before').content,
+      modernCaptionColor: modernCaption.color,
+      modernCaptionSize: modernCaption.fontSize,
+      modernCaptionWeight: modernCaption.fontWeight,
+      modernCaptionPadding: modernCaption.paddingLeft,
+      modernCaptionOpacity: modernCaption.opacity,
+      modernCaptionDot: read('#mockEffortModern', '::before').content,
     };
   });
   assert.equal(composerProbe.permissionRadius, '999px', 'permission trigger uses Quiet Instrument capsule');
@@ -250,6 +280,27 @@ try {
   assert.equal(composerProbe.plusBgColor, composerProbe.permissionBgColor, 'plus and permission share the same paper color');
   assert.equal(composerProbe.plusColor, composerProbe.permissionIconColor, 'plus glyph and permission icon share the same muted accent ink');
   assert.equal(composerProbe.plusShadow, composerProbe.permissionShadow, 'plus and permission share the same flat tactile edge');
+  // DSH 0.4 starts the trigger with an icon-wrapper span. The model label is
+  // the next span, optional team icon is visual-only, and only effort copy
+  // gets the small accent caption/dot treatment.
+  assert.equal(composerProbe.modernWeight, '500');
+  assert.equal(composerProbe.modernLineHeight, '20px');
+  assert.equal(composerProbe.modernGap, '4px');
+  assert.notEqual(composerProbe.modernWidth, '32px');
+  assert.equal(composerProbe.modernLabelColor, composerProbe.modernColor, 'real 0.4 model label keeps primary ink');
+  assert.equal(composerProbe.modernLabelWeight, '500');
+  assert.equal(composerProbe.modernLabelPadding, '0px', 'model label gets no effort-caption inset');
+  assert.equal(composerProbe.modernLabelDot, 'none', 'model label gets no effort separator dot');
+  assert.notEqual(composerProbe.modernStarColor, composerProbe.modernColor, 'nested 0.4 model icon receives accent ink');
+  assert.equal(composerProbe.modernTeamPadding, '0px', 'optional team icon is not treated as effort text');
+  assert.equal(composerProbe.modernTeamOpacity, '1');
+  assert.equal(composerProbe.modernTeamDot, 'none');
+  assert.notEqual(composerProbe.modernCaptionColor, composerProbe.modernLabelColor, 'only effort caption uses soft accent ink');
+  assert.equal(composerProbe.modernCaptionSize, '10.5px');
+  assert.equal(composerProbe.modernCaptionWeight, '500');
+  assert.equal(composerProbe.modernCaptionPadding, '6px');
+  assert.equal(composerProbe.modernCaptionOpacity, '0.84');
+  assert.equal(composerProbe.modernCaptionDot, '""');
   const disabledSend = await page.evaluate(() => {
     const node = document.querySelector('#mockSend');
     node.disabled = true;
@@ -264,6 +315,10 @@ try {
   await page.locator('#mockSend').hover();
   await page.waitForTimeout(180);
   assert.notEqual(await page.evaluate(() => getComputedStyle(document.querySelector('#mockSend')).transform), 'none', 'send button lifts on hover');
+  await page.mouse.move(0, 0);
+  await page.locator('#mockModel').hover();
+  await page.waitForTimeout(220);
+  assert.notEqual(await page.evaluate(() => getComputedStyle(document.querySelector('#mockModel > svg:first-child')).transform), 'none', 'model star rotates on hover');
   await page.mouse.move(0, 0);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('#mockModel')).transitionDuration), '0s', 'composer controls respect reduced motion');
@@ -786,7 +841,7 @@ try {
 
   assert.deepEqual(pageErrors, [], 'browser page errors');
   assert.deepEqual(consoleErrors, [], 'browser console errors');
-  assert.equal(infoLogs.filter((line) => line.includes('mounted 0.5.10-alpha.0')).length, 2, 'plugin booted on first load and reload');
+  assert.equal(infoLogs.filter((line) => line.includes('mounted 0.5.10')).length, 2, 'plugin booted on first load and reload');
   console.log('sidebar browser smoke: passed');
   console.log('  native expanded: ready geometry, real slot entries/native icons, layout.selectPanel delegation, footer toggle');
   console.log('  menus: full menu arrows/wrap/Tab, single restore-default footer, icon replacement, keyboard colour grid + focus return, workspace pickers + rainbow');

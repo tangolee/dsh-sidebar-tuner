@@ -129,6 +129,16 @@
                 <svg class="mock-chevron" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
               </button>
             </div>
+            <!-- DSH 0.4 shape: icon wrapper first, label second, optional team icon, then effort caption. -->
+            <div data-slot="conversation.input.model" style="position: absolute; left: -9999px;">
+              <button id="mockModelModern" type="button" aria-haspopup="menu" aria-expanded="false" aria-busy="false">
+                <span id="mockModelIcon"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m12 3 1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7L12 3Z"/></svg></span>
+                <span id="mockModelLabel"><span data-provider-id="deepseek" data-model-id="deepseek-v4.1">DeepSeek V4.1</span></span>
+                <span id="mockModelTeam"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6Zm8 0a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z"/></svg></span>
+                <span id="mockEffortModern">High</span>
+                <svg class="mock-chevron" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m6 9 6 6 6-6"/></svg>
+              </button>
+            </div>
             <button id="mockSend" class="mock-send" type="button" aria-label="发送消息" aria-busy="false">
               <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19V5M6 11l6-6 6 6"/></svg>
             </button>

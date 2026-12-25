@@ -4,7 +4,7 @@
   "hostVersion": "0.4.0-alpha.1",
   "hostSurface": "official @deepseek-ai/dsh web profile in real Chrome",
   "chromeVersion": "159.0.8154.59",
-  "pluginVersion": "0.5.9",
+  "pluginVersion": "0.5.10",
   "platform": "win32",
   "arch": "x64",
   "deviceScaleFactor": 1,
@@ -29,7 +29,7 @@
     },
     {
       "name": "02-settings-light.png",
-      "sha256RGBA": "96f59434ecb25c9169a63c7129ffddebe0ccc0b090aac3bc19ed8b5b6c79cdc5",
+      "sha256RGBA": "47c93f24babddd37d880374f2b357237f6211d236ca14f05f34a083543dc2ec8",
       "width": 580,
       "height": 744,
       "region": {

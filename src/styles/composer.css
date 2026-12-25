@@ -1,5 +1,5 @@
 /* ---------------------------------------------------------------------------
- * 0.5.10-alpha.0 — Quiet Instrument composer controls.
+ * 0.5.10 — Quiet Instrument composer controls.
  *
  * Pure CSS finishing for the host-owned permission trigger and model /
  * reasoning controls. Targets stable slots, aria state and data-model-menu
@@ -236,12 +236,18 @@ body[data-dshst-ui]:not([data-dshst-off]) [data-composer-card] [data-slot="conve
   box-shadow: inset 0 1px 0 var(--dshst-ctl-highlight), 0 2px 6px -4px rgb(15 23 42 / 0.12);
 }
 
-body[data-dshst-ui]:not([data-dshst-off]) [data-composer-card] [data-slot="conversation.input.model"] button[aria-haspopup="menu"] > span:first-of-type {
+/* The real 0.4 trigger starts with a wrapper span containing the model icon,
+ * then the label as its second span. Older/fixture markup places a plain
+ * label wrapper first. Excluding an icon-bearing first span keeps both layouts
+ * from treating the icon wrapper or the model label as effort copy. */
+body[data-dshst-ui]:not([data-dshst-off]) [data-composer-card] [data-slot="conversation.input.model"] button[aria-haspopup="menu"] > span:first-of-type:not(:has(> svg)),
+body[data-dshst-ui]:not([data-dshst-off]) [data-composer-card] [data-slot="conversation.input.model"] button[aria-haspopup="menu"] > span:first-of-type:has(> svg) + span {
   color: var(--dsw-alias-label-primary, #222733);
   font-weight: 500;
 }
 
-body[data-dshst-ui]:not([data-dshst-off]) [data-composer-card] [data-slot="conversation.input.model"] button[aria-haspopup="menu"] > span:first-of-type + span {
+body[data-dshst-ui]:not([data-dshst-off]) [data-composer-card] [data-slot="conversation.input.model"] button[aria-haspopup="menu"] > span:first-of-type:not(:has(> svg)) + span,
+body[data-dshst-ui]:not([data-dshst-off]) [data-composer-card] [data-slot="conversation.input.model"] button[aria-haspopup="menu"] > span:first-of-type:has(> svg) ~ span:nth-of-type(n + 3):not(:has(svg)) {
   position: relative;
   padding-left: 6px;
   color: color-mix(in srgb, var(--dshst-paper-accent, #4176e6) 78%, var(--dsw-alias-label-secondary, #646c7c));
@@ -250,7 +256,8 @@ body[data-dshst-ui]:not([data-dshst-off]) [data-composer-card] [data-slot="conve
   opacity: 0.84;
 }
 
-body[data-dshst-ui]:not([data-dshst-off]) [data-composer-card] [data-slot="conversation.input.model"] button[aria-haspopup="menu"] > span:first-of-type + span::before {
+body[data-dshst-ui]:not([data-dshst-off]) [data-composer-card] [data-slot="conversation.input.model"] button[aria-haspopup="menu"] > span:first-of-type:not(:has(> svg)) + span::before,
+body[data-dshst-ui]:not([data-dshst-off]) [data-composer-card] [data-slot="conversation.input.model"] button[aria-haspopup="menu"] > span:first-of-type:has(> svg) ~ span:nth-of-type(n + 3):not(:has(svg))::before {
   content: "";
   position: absolute;
   top: 50%;
@@ -263,12 +270,14 @@ body[data-dshst-ui]:not([data-dshst-off]) [data-composer-card] [data-slot="conve
   transform: translateY(-50%);
 }
 
-body[data-dshst-ui]:not([data-dshst-off]) [data-composer-card] [data-slot="conversation.input.model"] button[aria-haspopup="menu"] > svg:first-child {
+body[data-dshst-ui]:not([data-dshst-off]) [data-composer-card] [data-slot="conversation.input.model"] button[aria-haspopup="menu"] > svg:first-child,
+body[data-dshst-ui]:not([data-dshst-off]) [data-composer-card] [data-slot="conversation.input.model"] button[aria-haspopup="menu"] > span:first-of-type:has(> svg) > svg {
   color: var(--dshst-paper-accent, #4176e6);
   transition: transform 170ms cubic-bezier(0.2, 0.85, 0.25, 1.15);
 }
 
-body[data-dshst-ui]:not([data-dshst-off]) [data-composer-card] [data-slot="conversation.input.model"] button[aria-haspopup="menu"]:is(:hover, [aria-expanded="true"]) > svg:first-child {
+body[data-dshst-ui]:not([data-dshst-off]) [data-composer-card] [data-slot="conversation.input.model"] button[aria-haspopup="menu"]:is(:hover, [aria-expanded="true"]) > svg:first-child,
+body[data-dshst-ui]:not([data-dshst-off]) [data-composer-card] [data-slot="conversation.input.model"] button[aria-haspopup="menu"]:is(:hover, [aria-expanded="true"]) > span:first-of-type:has(> svg) > svg {
   transform: rotate(14deg) scale(1.1);
 }
 
