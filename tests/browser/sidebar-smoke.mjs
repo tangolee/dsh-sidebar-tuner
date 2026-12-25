@@ -142,6 +142,9 @@ try {
       permissionHeight: permission.height,
       permissionBorder: permission.borderTopWidth,
       permissionBg: permission.backgroundImage,
+      permissionBgColor: permission.backgroundColor,
+      permissionIconColor: read('#mockPermission > span:first-of-type').color,
+      permissionShadow: permission.boxShadow,
       modelRadius: model.borderRadius,
       modelWidth: model.width,
       modelBg: model.backgroundImage,
@@ -187,7 +190,9 @@ try {
       plusHeight: plus.height,
       plusRadius: plus.borderRadius,
       plusBorder: plus.borderTopWidth,
-      plusBg: plus.backgroundColor,
+      plusBg: plus.backgroundImage,
+      plusBgColor: plus.backgroundColor,
+      plusColor: plus.color,
       plusShadow: plus.boxShadow,
     };
   });
@@ -195,6 +200,7 @@ try {
   assert.equal(composerProbe.permissionHeight, '30px');
   assert.equal(composerProbe.permissionBorder, '1px');
   assert.match(composerProbe.permissionBg, /linear-gradient/);
+  assert.notEqual(composerProbe.permissionShadow, 'none');
   assert.equal(composerProbe.modelRadius, '999px');
   assert.notEqual(composerProbe.modelWidth, '32px', 'model trigger with aria-busy=false is not treated as the send key');
   assert.match(composerProbe.modelBg, /linear-gradient/);
@@ -236,12 +242,14 @@ try {
   assert.notEqual(composerProbe.teamSwitchBgColor, 'rgba(0, 0, 0, 0)');
   assert.match(composerProbe.teamThumbTransform, /^matrix\(1, 0, 0, 1, 16, 0\)$/);
   assert.equal(composerProbe.teamDescSize, '11px');
-  assert.equal(composerProbe.plusWidth, '32px');
-  assert.equal(composerProbe.plusHeight, '32px');
-  assert.equal(composerProbe.plusRadius, '50%');
+  assert.equal(composerProbe.plusWidth, '30px');
+  assert.equal(composerProbe.plusHeight, '30px');
+  assert.equal(composerProbe.plusRadius, '999px');
   assert.equal(composerProbe.plusBorder, '1px');
-  assert.notEqual(composerProbe.plusBg, 'rgb(238, 242, 248)', 'plus button gets the new paper surface');
-  assert.notEqual(composerProbe.plusShadow, 'none');
+  assert.equal(composerProbe.plusBg, composerProbe.permissionBg, 'plus and permission share the same paper sheen');
+  assert.equal(composerProbe.plusBgColor, composerProbe.permissionBgColor, 'plus and permission share the same paper color');
+  assert.equal(composerProbe.plusColor, composerProbe.permissionIconColor, 'plus glyph and permission icon share the same muted accent ink');
+  assert.equal(composerProbe.plusShadow, composerProbe.permissionShadow, 'plus and permission share the same flat tactile edge');
   const disabledSend = await page.evaluate(() => {
     const node = document.querySelector('#mockSend');
     node.disabled = true;

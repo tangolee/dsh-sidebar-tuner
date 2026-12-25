@@ -33,6 +33,7 @@ body[data-dshst-ui]:not([data-dshst-off]) {
   --dshst-ctl-send-mute-hi: color-mix(in srgb, var(--dshst-ctl-send) 38%, var(--dsw-alias-bg-layer-1, #ffffff) 62%);
   --dshst-ctl-send-mute-lo: color-mix(in srgb, var(--dshst-ctl-send) 46%, var(--dsw-alias-bg-layer-1, #ffffff) 54%);
   --dshst-ctl-permission-bg: color-mix(in srgb, var(--dsw-alias-label-primary, #222733) 4%, var(--dsw-alias-bg-layer-2, #ffffff));
+  --dshst-ctl-tool-ink: color-mix(in srgb, var(--dshst-paper-accent, #4176e6) 82%, var(--dsw-alias-label-secondary, #646c7c));
 }
 
 body[data-ds-dark-theme][data-dshst-ui]:not([data-dshst-off]) {
@@ -116,21 +117,71 @@ body[data-dshst-ui]:not([data-dshst-off]) [data-composer-card] :is(
   cursor: default;
 }
 
-/* Permission trigger: soft neutral paper capsule with a muted accent icon. */
-body[data-dshst-ui]:not([data-dshst-off]) [data-composer-card] [data-slot="conversation.input.permission"] button:first-of-type {
+/* Left command + permission pair: one neutral paper-tool family. */
+body[data-dshst-ui]:not([data-dshst-off]) [data-composer-card] :is(
+  [data-slot="conversation.input.permission"] button:first-of-type,
+  button[aria-haspopup="listbox"]
+) {
+  box-sizing: border-box;
+  height: 30px;
+  min-height: 30px;
+  border: 1px solid color-mix(in srgb, var(--dsw-alias-label-primary, #222733) 11%, transparent);
+  border-radius: 999px;
   background: linear-gradient(180deg, var(--dshst-ctl-sheen), transparent 58%), var(--dshst-ctl-permission-bg);
-  border-color: color-mix(in srgb, var(--dsw-alias-label-primary, #222733) 12%, transparent);
+  color: var(--dshst-ctl-tool-ink);
+  box-shadow:
+    inset 0 1px 0 var(--dshst-ctl-highlight),
+    0 1px 2px rgb(15 23 42 / 0.06);
+  transition:
+    background-color 130ms ease,
+    border-color 130ms ease,
+    color 130ms ease,
+    transform 150ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 150ms ease;
+}
+
+body[data-dshst-ui]:not([data-dshst-off]) [data-composer-card] :is(
+  [data-slot="conversation.input.permission"] button:first-of-type,
+  button[aria-haspopup="listbox"]
+):hover:not(:disabled),
+body[data-dshst-ui]:not([data-dshst-off]) [data-composer-card] button[aria-haspopup="listbox"][aria-expanded="true"] {
+  border-color: color-mix(in srgb, var(--dshst-paper-accent, #4176e6) 22%, transparent);
+  background: linear-gradient(180deg, var(--dshst-ctl-sheen), transparent 58%), color-mix(in srgb, var(--dshst-paper-accent, #4176e6) 6%, var(--dshst-ctl-permission-bg));
+  color: var(--dshst-paper-accent, #4176e6);
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 var(--dshst-ctl-highlight),
+    0 2px 5px -2px rgb(15 23 42 / 0.12);
+}
+
+body[data-dshst-ui]:not([data-dshst-off]) [data-composer-card] :is(
+  [data-slot="conversation.input.permission"] button:first-of-type,
+  button[aria-haspopup="listbox"]
+):active:not(:disabled) {
+  transform: translateY(0) scale(0.97);
+  box-shadow: inset 0 1px 3px rgb(15 23 42 / 0.12);
+}
+
+body[data-dshst-ui]:not([data-dshst-off]) [data-composer-card] [data-slot="conversation.input.permission"] button:first-of-type {
+  padding: 0 10px 0 9px;
   color: var(--dsw-alias-label-secondary, #646c7c);
 }
 
 body[data-dshst-ui]:not([data-dshst-off]) [data-composer-card] [data-slot="conversation.input.permission"] button:first-of-type:hover:not(:disabled) {
-  background: linear-gradient(180deg, var(--dshst-ctl-sheen), transparent 58%), color-mix(in srgb, var(--dshst-paper-accent, #4176e6) 6%, var(--dshst-ctl-permission-bg));
-  border-color: color-mix(in srgb, var(--dshst-paper-accent, #4176e6) 22%, transparent);
   color: var(--dsw-alias-label-primary, #222733);
 }
 
+body[data-dshst-ui]:not([data-dshst-off]) [data-composer-card] [data-slot="conversation.input.permission"] button:first-of-type > span:first-child,
+body[data-dshst-ui]:not([data-dshst-off]) [data-composer-card] button[aria-haspopup="listbox"] {
+  color: var(--dshst-ctl-tool-ink);
+}
+
+body[data-dshst-ui]:not([data-dshst-off]) [data-composer-card] [data-slot="conversation.input.permission"] button:first-of-type:hover:not(:disabled) > span:first-child,
+body[data-dshst-ui]:not([data-dshst-off]) [data-composer-card] button[aria-haspopup="listbox"]:is(:hover, [aria-expanded="true"]):not(:disabled) {
+  color: var(--dshst-paper-accent, #4176e6);
+}
+
 body[data-dshst-ui]:not([data-dshst-off]) [data-composer-card] [data-slot="conversation.input.permission"] button:first-of-type > span:first-child {
-  color: color-mix(in srgb, var(--dshst-paper-accent, #4176e6) 82%, var(--dsw-alias-label-secondary, #646c7c));
   transition: transform 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
@@ -143,42 +194,14 @@ body[data-dshst-ui]:not([data-dshst-off]) [data-composer-card] [data-slot="conve
   opacity: 0.62;
 }
 
-/* Plus / commands button: flat tactile paper circle matching the send key. */
 body[data-dshst-ui]:not([data-dshst-off]) [data-composer-card] button[aria-haspopup="listbox"] {
   display: grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: 30px;
+  flex: none;
   padding: 0;
-  border: 1px solid var(--dshst-ctl-border);
-  border-radius: 50%;
-  background: var(--dshst-ctl-permission-bg);
-  color: var(--dsw-alias-label-secondary, #646c7c);
-  box-shadow:
-    inset 0 1px 0 var(--dshst-ctl-highlight),
-    0 1px 2px rgb(15 23 42 / 0.08);
-  transition:
-    background-color 130ms ease,
-    border-color 130ms ease,
-    color 130ms ease,
-    transform 150ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    box-shadow 150ms ease;
-}
-
-body[data-dshst-ui]:not([data-dshst-off]) [data-composer-card] button[aria-haspopup="listbox"]:hover:not(:disabled),
-body[data-dshst-ui]:not([data-dshst-off]) [data-composer-card] button[aria-haspopup="listbox"][aria-expanded="true"] {
-  background: var(--dshst-ctl-accent-wash);
-  border-color: color-mix(in srgb, var(--dshst-paper-accent, #4176e6) 22%, transparent);
-  color: var(--dshst-paper-accent, #4176e6);
-  transform: translateY(-1px);
-  box-shadow:
-    inset 0 1px 0 var(--dshst-ctl-highlight),
-    0 2px 5px -2px rgb(15 23 42 / 0.14);
-}
-
-body[data-dshst-ui]:not([data-dshst-off]) [data-composer-card] button[aria-haspopup="listbox"]:active:not(:disabled) {
-  transform: translateY(0) scale(0.96);
-  box-shadow: inset 0 1px 3px rgb(15 23 42 / 0.14);
+  font-size: 15px;
+  line-height: 1;
 }
 
 body[data-dshst-ui]:not([data-dshst-off]) [data-composer-card] button[aria-haspopup="listbox"]:disabled {
@@ -187,7 +210,10 @@ body[data-dshst-ui]:not([data-dshst-off]) [data-composer-card] button[aria-haspo
   box-shadow: none;
 }
 
-body[data-dshst-ui]:not([data-dshst-off]) [data-composer-card] button[aria-haspopup="listbox"]:focus-visible {
+body[data-dshst-ui]:not([data-dshst-off]) [data-composer-card] :is(
+  [data-slot="conversation.input.permission"] button:first-of-type,
+  button[aria-haspopup="listbox"]
+):focus-visible {
   outline: 2px solid var(--dshst-paper-accent, #4176e6);
   outline-offset: 2px;
 }

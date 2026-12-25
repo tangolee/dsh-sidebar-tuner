@@ -28,7 +28,7 @@
 - 分支：`feat/0.5.10-alpha.0-composer-controls`，基于 `main@5322c03`（0.5.9），**未推送**。
 - 新增 `src/styles/composer.css`（构建在 conversation.css 后），版本 `0.5.10-alpha.0`，`src/plugin.js` 同步版本。
 - 视觉方向：Quiet Instrument 轻纸仪表盘；不做全拟态、不做 backdrop blur。
-- 已覆盖：权限触发器中性纸面胶囊（4% 微染/12% 细边/柔和主题图标）、模型触发器低对比纸面胶囊（9%/4% 轻微染、18% 浅描边、无外光晕；500 字重 + 12.5px/20px 行高 + 紧凑间距 + `flex:none`，避免横向截断、下伸部裁切与压扁）、推理强度柔和伴随文字（500/84%）、加号命令按钮 32px 中性纸面圆钮、300px 纯色纸面模型/推理菜单（根菜单行/二级选项/搜索/分组 + 三级 agent-team 开关纸卡与说明，不再在菜单内使用渐变）、32px 扁平轻拟态发送圆钮（仅 `[data-composer-card] button[aria-busy]:not([aria-haspopup]):not([data-slot^="conversation.input."] *)`）、减弱动态。
+- 已覆盖：权限触发器与 30px 加号命令圆键统一为同一中性纸面工具家族（同 30px 高度/纸底/柔光/11% 细边/内高光/1px 轻阴影/柔和主题图标墨色，共用 hover 浅主题染与 active 回弹）、模型触发器低对比纸面胶囊（9%/4% 轻微染、18% 浅描边、无外光晕；500 字重 + 12.5px/20px 行高 + 紧凑间距 + `flex:none`，避免横向截断、下伸部裁切与压扁）、推理强度柔和伴随文字（500/84%，本轮不改推理 UI）、300px 纯色纸面模型/推理菜单（根菜单行/二级选项/搜索/分组 + 三级 agent-team 开关纸卡与说明，不再在菜单内使用渐变）、32px 扁平轻拟态发送圆钮（仅 `[data-composer-card] button[aria-busy]:not([aria-haspopup]):not([data-slot^="conversation.input."] *)`）、减弱动态。
 - 明确未覆盖：权限弹层是共享 Menu portal，无独立稳定根节点，本轮不全局改共享菜单；权限风险语义色无稳定 DOM 钩子，保留宿主图标。
 - 回退：删除本地分支或 `git switch main`；desktop profile 用 `dsh plugin --profile desktop add dsh-sidebar-tuner@0.5.9 --save-exact` 恢复在线正式版。
 
