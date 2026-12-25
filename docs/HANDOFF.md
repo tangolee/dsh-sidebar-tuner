@@ -1,6 +1,6 @@
 # sidebar-tuner 开发规范与交接文档
 
-> 适用版本：`0.5.9` 正式版（适配 DSH 0.4.0-alpha.1 + 真实 0.4 web 宿主验收/像素基线；延续 0.5.8 的 CSS/真实 0.3 宿主/P2 交互收口）
+> 适用版本：`0.5.10-alpha.0` 本地实验（Quiet Instrument 对话底部控件）；稳定基线仍为 `0.5.9`
 > 基线仓库：`D:\Develop\gitrepository\dsh-sidebar-tuner`
 > 远端：`https://github.com/tangolee/dsh-sidebar-tuner.git`
 > 最后核验：2026-12-24，真实 DSH 0.4.0-alpha.1 与 Electron 0.3.0-rc.5 双宿主通过
@@ -19,8 +19,18 @@
 | `0.5.8` | CSS 层叠整理 + 真实 Electron 宿主 smoke + 侧栏 P2 交互收口（统一请求总线、单一恢复动作、ColorPicker roving keyboard、握把 pointercancel 回滚） | **稳定版：用户手测完成，正式发布 npm / GitHub Release v0.5.8，见 §20** |
 | `0.5.8` 原计划的主会话整体美化 | 不包含在本次维护版 | 后续视觉迭代另行安排；本次先清债并保住既有外观 |
 | `0.5.9` | 适配 DSH 0.4.0-alpha.1：双分支 engines 范围、官方 runtime 真实 web 宿主网与四张像素基线 | **稳定版已发布 npm / GitHub Release，见 §21** |
-| `0.5.10` | 性能优化（先量化再改；原定 0.5.9 的性能工作顺延） | 规划 |
+| `0.5.10-alpha.0` | Quiet Instrument：对话底部权限 / 模型 / 推理控件视觉实验 | **本地分支 `feat/0.5.10-alpha.0-composer-controls`，未推送；效果不好可删除分支并恢复 npm 0.5.9** |
+| `0.5.10` | 性能优化（先量化再改；原定 0.5.9 的性能工作顺延） | 规划（alpha.0 先用于视觉实验，正式性能版另行安排） |
 | `0.6.0` | 结构整理正式版：拆组件、schema、CSS、测试升级 | 规划；行为与性能基线后的版本一致 |
+
+### 0.5.10-alpha.0 本地实验状态
+
+- 分支：`feat/0.5.10-alpha.0-composer-controls`，基于 `main@5322c03`（0.5.9），**未推送**。
+- 新增 `src/styles/composer.css`（构建在 conversation.css 后），版本 `0.5.10-alpha.0`，`src/plugin.js` 同步版本。
+- 视觉方向：Quiet Instrument 轻纸仪表盘；不做全拟态、不做 backdrop blur。
+- 已覆盖：权限触发器中性纸面胶囊（4% 微染/12% 细边/柔和主题图标）、模型触发器低对比纸面胶囊（9%/4% 轻微染、18% 浅描边、无外光晕；500 字重 + 12.5px/20px 行高 + 紧凑间距 + `flex:none`，避免横向截断、下伸部裁切与压扁）、推理强度柔和伴随文字（500/84%）、加号命令按钮 32px 中性纸面圆钮、300px 纯色纸面模型/推理菜单（根菜单行/二级选项/搜索/分组 + 三级 agent-team 开关纸卡与说明，不再在菜单内使用渐变）、32px 扁平轻拟态发送圆钮（仅 `[data-composer-card] button[aria-busy]:not([aria-haspopup]):not([data-slot^="conversation.input."] *)`）、减弱动态。
+- 明确未覆盖：权限弹层是共享 Menu portal，无独立稳定根节点，本轮不全局改共享菜单；权限风险语义色无稳定 DOM 钩子，保留宿主图标。
+- 回退：删除本地分支或 `git switch main`；desktop profile 用 `dsh plugin --profile desktop add dsh-sidebar-tuner@0.5.9 --save-exact` 恢复在线正式版。
 
 **原则：** 0.5.7 起每个 alpha 顺手还一小块结构债，不要把所有维护工作留到 0.6.0。
 

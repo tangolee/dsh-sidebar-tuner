@@ -122,6 +122,144 @@ try {
     setDisplay: 'flex', setDirection: 'column', segDisplay: 'flex',
     switchWidth: '40px', chipHeight: '26px', miniHeight: '24px',
   }, 'settings.css is loaded in production and keeps original control geometry');
+  const composerProbe = await page.evaluate(() => {
+    const read = (selector, pseudo) => getComputedStyle(document.querySelector(selector), pseudo);
+    const permission = read('#mockPermission');
+    const model = read('#mockModel');
+    const menu = read('#mockModelMenu');
+    const modelRow = read('#mockModelRow');
+    const effortLow = read('#mockEffortLowRow');
+    const effortHigh = read('#mockEffortHighRow');
+    const search = read('#mockSearch');
+    const send = read('#mockSend');
+    const eye = read('#mockEye');
+    const teamRow = read('#mockTeamRow');
+    const teamSwitchRow = read('#mockTeamSwitchRow');
+    const teamSwitch = read('#mockTeamSwitch');
+    const plus = read('#mockPlus');
+    return {
+      permissionRadius: permission.borderRadius,
+      permissionHeight: permission.height,
+      permissionBorder: permission.borderTopWidth,
+      permissionBg: permission.backgroundImage,
+      modelRadius: model.borderRadius,
+      modelWidth: model.width,
+      modelBg: model.backgroundImage,
+      modelBorder: model.borderTopColor,
+      modelPaddingLeft: model.paddingLeft,
+      modelGap: model.columnGap,
+      modelLabelWeight: read('#mockModel > span:first-of-type').fontWeight,
+      modelLineHeight: model.lineHeight,
+      effortColor: read('#mockEffort').color,
+      effortSize: read('#mockEffort').fontSize,
+      menuRadius: menu.borderRadius,
+      menuWidth: menu.width,
+      menuBorder: menu.borderTopWidth,
+      menuBg: menu.backgroundImage,
+      menuBgColor: menu.backgroundColor,
+      menuPadding: menu.paddingTop,
+      modelCheckedBg: modelRow.backgroundColor,
+      effortUncheckedBg: effortLow.backgroundColor,
+      effortCheckedBg: effortHigh.backgroundColor,
+      effortDotContent: read('#mockEffortLowRow', '::before').content,
+      effortDotWidth: read('#mockEffortLowRow', '::before').width,
+      modelDotContent: read('#mockModelRow', '::before').content,
+      searchBorder: search.borderTopWidth,
+      searchRadius: search.borderRadius,
+      sendRadius: send.borderRadius,
+      sendWidth: send.width,
+      sendBg: send.backgroundImage,
+      sendShadow: send.boxShadow,
+      eyeWidth: eye.width,
+      eyeBg: eye.backgroundImage,
+      teamRowRadius: teamRow.borderRadius,
+      teamRowFontSize: teamRow.fontSize,
+      teamRowMinHeight: teamRow.minHeight,
+      teamSwitchRowRadius: teamSwitchRow.borderRadius,
+      teamSwitchRowPadding: teamSwitchRow.paddingTop,
+      teamSwitchWidth: teamSwitch.width,
+      teamSwitchHeight: teamSwitch.height,
+      teamSwitchBg: teamSwitch.backgroundImage,
+      teamSwitchBgColor: teamSwitch.backgroundColor,
+      teamThumbTransform: read('#mockTeamSwitch > span').transform,
+      teamDescSize: read('#mockTeamDesc').fontSize,
+      plusWidth: plus.width,
+      plusHeight: plus.height,
+      plusRadius: plus.borderRadius,
+      plusBorder: plus.borderTopWidth,
+      plusBg: plus.backgroundColor,
+      plusShadow: plus.boxShadow,
+    };
+  });
+  assert.equal(composerProbe.permissionRadius, '999px', 'permission trigger uses Quiet Instrument capsule');
+  assert.equal(composerProbe.permissionHeight, '30px');
+  assert.equal(composerProbe.permissionBorder, '1px');
+  assert.match(composerProbe.permissionBg, /linear-gradient/);
+  assert.equal(composerProbe.modelRadius, '999px');
+  assert.notEqual(composerProbe.modelWidth, '32px', 'model trigger with aria-busy=false is not treated as the send key');
+  assert.match(composerProbe.modelBg, /linear-gradient/);
+  assert.notEqual(composerProbe.modelBorder, 'rgba(0, 0, 0, 0)');
+  assert.equal(composerProbe.modelPaddingLeft, '10px');
+  assert.equal(composerProbe.modelGap, '4px');
+  assert.equal(composerProbe.modelLabelWeight, '500', 'model label stays medium weight to avoid width-driven clipping');
+  assert.equal(composerProbe.modelLineHeight, '20px', 'model trigger line-height leaves room for descenders');
+  assert.notEqual(composerProbe.effortColor, 'rgb(100, 108, 124)', 'reasoning label gets accent ink');
+  assert.equal(composerProbe.effortSize, '10.5px');
+  assert.equal(composerProbe.menuRadius, '16px', 'model menu uses paper panel radius');
+  assert.equal(composerProbe.menuWidth, '300px', 'model menu widens beyond host 240px so names remain readable');
+  assert.equal(composerProbe.menuBorder, '1px');
+  assert.equal(composerProbe.menuBg, 'none', 'model menu uses a flat paper surface, not gradients');
+  assert.notEqual(composerProbe.menuBgColor, 'rgba(0, 0, 0, 0)');
+  assert.equal(composerProbe.menuPadding, '6px');
+  assert.notEqual(composerProbe.modelCheckedBg, 'rgba(0, 0, 0, 0)', 'selected model row is tinted');
+  assert.equal(composerProbe.effortUncheckedBg, 'rgba(0, 0, 0, 0)');
+  assert.notEqual(composerProbe.effortCheckedBg, 'rgba(0, 0, 0, 0)', 'selected reasoning row is tinted');
+  assert.equal(composerProbe.effortDotContent, '""');
+  assert.equal(composerProbe.effortDotWidth, '6px');
+  assert.equal(composerProbe.modelDotContent, 'none');
+  assert.equal(composerProbe.searchBorder, '1px');
+  assert.equal(composerProbe.searchRadius, '10px');
+  assert.equal(composerProbe.sendRadius, '50%', 'send button is a circular key');
+  assert.equal(composerProbe.sendWidth, '32px');
+  assert.match(composerProbe.sendBg, /linear-gradient/);
+  assert.notEqual(composerProbe.sendShadow, 'none');
+  assert.equal(composerProbe.eyeWidth, '24px', 'other conversation.input.* slot buttons are not treated as the send key');
+  assert.equal(composerProbe.eyeBg, 'none', 'slot plugin buttons keep their own background');
+  assert.equal(composerProbe.teamRowRadius, '10px', 'root menu drill rows are softly rounded');
+  assert.equal(composerProbe.teamRowFontSize, '12.5px');
+  assert.equal(composerProbe.teamRowMinHeight, '36px');
+  assert.equal(composerProbe.teamSwitchRowRadius, '11px', 'third-level switch row is a paper card');
+  assert.equal(composerProbe.teamSwitchRowPadding, '8px');
+  assert.equal(composerProbe.teamSwitchWidth, '38px');
+  assert.equal(composerProbe.teamSwitchHeight, '22px');
+  assert.equal(composerProbe.teamSwitchBg, 'none', 'third-level switch is flat solid accent');
+  assert.notEqual(composerProbe.teamSwitchBgColor, 'rgba(0, 0, 0, 0)');
+  assert.match(composerProbe.teamThumbTransform, /^matrix\(1, 0, 0, 1, 16, 0\)$/);
+  assert.equal(composerProbe.teamDescSize, '11px');
+  assert.equal(composerProbe.plusWidth, '32px');
+  assert.equal(composerProbe.plusHeight, '32px');
+  assert.equal(composerProbe.plusRadius, '50%');
+  assert.equal(composerProbe.plusBorder, '1px');
+  assert.notEqual(composerProbe.plusBg, 'rgb(238, 242, 248)', 'plus button gets the new paper surface');
+  assert.notEqual(composerProbe.plusShadow, 'none');
+  const disabledSend = await page.evaluate(() => {
+    const node = document.querySelector('#mockSend');
+    node.disabled = true;
+    const style = getComputedStyle(node);
+    const result = { opacity: style.opacity, shadow: style.boxShadow, background: style.backgroundImage };
+    node.disabled = false;
+    return result;
+  });
+  assert.equal(disabledSend.opacity, '1', 'disabled send keeps its tactile relief instead of fading the shadow away');
+  assert.notEqual(disabledSend.shadow, 'none', 'disabled send keeps soft raised shadow');
+  assert.match(disabledSend.background, /linear-gradient/);
+  await page.locator('#mockSend').hover();
+  await page.waitForTimeout(180);
+  assert.notEqual(await page.evaluate(() => getComputedStyle(document.querySelector('#mockSend')).transform), 'none', 'send button lifts on hover');
+  await page.mouse.move(0, 0);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('#mockModel')).transitionDuration), '0s', 'composer controls respect reduced motion');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   assert.equal(await page.evaluate(() => document.body.style.getPropertyValue('--dshst-rail-w')), '40px');
   await settings.getByRole('radio', { name: '宽松' }).click();
   await waitStored("s.railWidth === 'wide'");
@@ -640,7 +778,7 @@ try {
 
   assert.deepEqual(pageErrors, [], 'browser page errors');
   assert.deepEqual(consoleErrors, [], 'browser console errors');
-  assert.equal(infoLogs.filter((line) => line.includes('mounted 0.5.9')).length, 2, 'plugin booted on first load and reload');
+  assert.equal(infoLogs.filter((line) => line.includes('mounted 0.5.10-alpha.0')).length, 2, 'plugin booted on first load and reload');
   console.log('sidebar browser smoke: passed');
   console.log('  native expanded: ready geometry, real slot entries/native icons, layout.selectPanel delegation, footer toggle');
   console.log('  menus: full menu arrows/wrap/Tab, single restore-default footer, icon replacement, keyboard colour grid + focus return, workspace pickers + rainbow');

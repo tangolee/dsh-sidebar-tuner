@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.5.10-alpha.0 — 2026-12-25
+
+### Quiet Instrument：对话底部权限 / 模型 / 推理控件视觉 alpha
+
+- **本地实验 alpha，不推送**：从 `0.5.9` 切出本地分支 `feat/0.5.10-alpha.0-composer-controls`；效果不满意可直接删除该分支并把 desktop profile 恢复为 npm `dsh-sidebar-tuner@0.5.9`。
+- **新增纯 CSS 领域** `src/styles/composer.css`，构建顺序在 `conversation.css` 之后、`dev.css` 之前；不新增 JS、观察器、事件、DOM 写入或 React 行为接管。
+- **权限触发器**：使用 `[data-slot="conversation.input.permission"]` 的宿主按钮，做成半透明纸面胶囊：30px 高、全圆角、顶部内高光、轻接触阴影、hover 抬 1px、按下回弹、focus-visible 主题环；权限语义图标仍由宿主渲染并跟随当前状态。
+- **模型触发器**：使用 `[data-slot="conversation.input.model"] button[aria-haspopup="menu"]`，作为唯一主控件加柔和纸面胶囊：上 9% 下 4% 的低对比主题微染、18% 浅蓝细描边、柔和内高光与极浅单层投影（不再用强蓝描边/外光晕）；模型名保持 500 字重、12.5px、20px 行高与 4px 紧凑 gap，避免覆盖宿主测量后造成横向截断或 `High` 的 `g` 下伸部被裁；推理强度作为伴随文字用小号柔和主题色（500 字重、84% 透明度）+ 圆点分隔；hover/展开时星标图标轻转 14°、chevron 旋转；保留宿主窄屏隐藏文字/显示图标的变量逻辑。
+- **模型 / 推理菜单**：使用稳定 `[data-model-menu]`、`role="menuitem"` / `"menuitemradio"`、`aria-checked`、`data-highlighted` 等钩子；菜单表面为接近不透明的 16px 圆角纸面板 + 静态阴影，宽度放宽到 300px（宿主默认 240px）避免长模型名截断，选中行主题色微染，推理等级选项（无 `[data-model-id]`）用主题色小圆点指示选中，不改变键盘/焦点逻辑。
+- **二级 / 三级菜单细化**：菜单内部去掉割裂的渐变，全部改为纯色纸面 + 轻描边 + 内高光。根菜单的模型/推理/智能体团队协作行统一为 36px 圆角行、右侧状态弱化、chevron hover 轻移 2px；模型与推理选项加选中内描边、搜索框聚焦浅染、分组标题更克制；第三级 `agent-team` 面板的 `role="switch"` 行做成 11px 圆角纸卡、38×22 扁平开关与 16px 滑块，说明段落弱化到 11px/17px。
+- **加号与权限按钮重设计**：`[data-composer-card] button[aria-haspopup="listbox"]` 命令按钮改成 32px 中性纸面圆钮（轻描边/内高光/小阴影，hover 轻抬并转主题色，active 回弹，focus-visible 环）；权限触发器改成中性纸面胶囊（4% 中性微染、12% 细边、柔和主题图标），hover 才轻染主题色，不再是白底硬边。
+- **发送按钮**：使用 `[data-composer-card] button[aria-busy]:not([aria-haspopup]):not([data-slot^="conversation.input."] *)`（真实 DSH 整个应用都在 `[data-slot="root"]` 里，不能按任意 slot 祖先排除；模型触发器有 `aria-haspopup="menu"`，其它输入区插件控件在 `conversation.input.*` 槽内，均排除），做成 32px 扁平轻拟态强调圆钮：近乎扁平的强调色填充 + 极浅上下渐变（94/6、96/4）+ 1px 顶部内高光/底部内暗边 + 单层小阴影，不再有径向高光或大浮雕；hover 上浮 1px 放大 1.035、active 下沉 1px 回弹 0.96 切浅内凹、focus-visible 主题环；**disabled 不用 opacity 抹掉边缘感**，而是切低饱和渐变并保留极浅内高光/小阴影；只过渡 transform / box-shadow / background-color / opacity。共享触发器同时 `flex:none`，避免窄容器把胶囊压成小方块。
+- **性能约束**：无 `backdrop-filter`、无 `filter`、无 `@keyframes`、无 `!important`、无布局属性过渡；只过渡颜色、边框、transform、box-shadow（小型控件），`prefers-reduced-motion` 下关闭全部过渡/位移。
+- **回归**：`scripts/check.mjs` 19/19；`npm test` 51/51；浏览器 smoke 两套通过；sidebar fixture 新增 mock composer 控件与 computed-style 断言（胶囊圆角/高度、模型渐变与 500 字重/紧凑间距、菜单 300px 宽、推理强调色、选中态、推理点、搜索框、发送圆钮渐变/阴影/hover 位移、reduced-motion）。
+- **边界**：权限弹层由 DSH 共享 `Menu` portal 渲染，没有独立稳定根节点；本轮不全局改写共享菜单，避免误伤其它菜单。权限各风险状态的颜色也没有独立稳定 DOM 属性，保留宿主语义图标，不做基于文案的选择器。
+
 ## 0.5.9 — 2026-12-24
 
 ### 适配 DSH 0.4.0-alpha.1
