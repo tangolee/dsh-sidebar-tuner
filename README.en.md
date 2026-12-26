@@ -6,7 +6,7 @@ A client-side tuning plugin for the DSH desktop sidebar and body typography: a m
 
 ![dsh-sidebar-tuner: icon rail, session tree, footer actions area and typography](https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/hero-1280x640.png)
 
-**Current version: `0.5.10` (stable)**
+**Current version: `0.5.11` (stable)**
 
 ## Screenshots
 
@@ -85,9 +85,17 @@ The settings page is registered inside DSH's **native Settings** modal. Full lon
 - **Quiet Paper main-conversation refinements**: the floating main card gains static bright-to-shaded inner rim light. User bubbles get a faint accent-tinted diagonal wash, a fine top inner highlight and a soft contact shadow. Code blocks and inline code share cooler paper tones, with rounded fenced blocks, a pale blue hairline and a light outer shadow. The header rule fades at both ends; the active tab has a tinted rounded wash, inner highlight and short gradient underline. The composer shows a pale accent focus ring, and the primary send/stop button makes a small hover/press scale. Shadows do not animate; reduced motion removes the scaling and transitions.
 - **Workspace header actions** (search, filter, add workspace): use the same hover wash as the icon rail, nudge the button up `1px`, and spring the glyph to `scale(1.1) rotate(-6deg)`; pressing settles it back.
 - **New-session button**: carries a faint resting shadow; on hover it rises `1.5px` with a deeper soft shadow and slightly crisper border, while the glyph nudges up and scales; pressing settles it down.
-- **Session tree**: session rows lift `1px` on hover with a soft shadow; the active session and workspace folder rows keep a `-0.5px` resting elevation, and the active session rises to `-1.5px` on hover. Works alongside the 0.5.3 rainbow folders and custom colours.
+- **Session tree**: in the light theme, session rows lift `1px` on hover with a soft shadow; the active session and workspace folder rows keep a `-0.5px` resting elevation, and the active session rises to `-1.5px` on hover. Works alongside the 0.5.3 rainbow folders and custom colours. From `0.5.11`, dark mode automatically switches to cleaner flat list rows, described below.
 - **Running session**: keeps its 3.2s breathing glow and adds an independent 5.6s double-layer feather sheen that occasionally sweeps across: a wider low-opacity tinted tail beneath a narrow bright white core, feathered at both ends. Drag insertion indicators keep priority; reduced-motion mode removes the sweep and keeps a static tinted halo.
 - Micro-motion only runs on fine-pointer hover devices; `prefers-reduced-motion: reduce` removes movement and transitions, keeping only static washes/shadows.
+
+### Dark theme: flat list rows
+
+From `0.5.11`, this follows DSH's `data-ds-dark-theme` automatically. No setting or plugin restart is needed:
+
+- In the dark theme, workspace rows and the selected session no longer carry a plugin-painted shadow or white inner highlight, and hover no longer adds lift or elevation. Native surfaces, selected background and hover feedback remain.
+- Qoder style uses the same flat dark list rows; the floating rail itself keeps its existing appearance.
+- Light-theme paper depth and micro-motion stay unchanged. Running-session breathing halo/feather sheen, keyboard focus, drag indicators, the dark rainbow palette, the new-session button and Quiet Instrument composer controls are untouched.
 
 ### Collapse, retract and drag
 
@@ -194,18 +202,18 @@ In DSH Plugin Manager → Add plugin → **Package name or address**, you can en
 
 ### Option 1: Direct GitHub Release tarball link (available now, recommended)
 
-Paste the v0.5.10 release asset URL into Plugin Manager:
+Paste the v0.5.11 release asset URL into Plugin Manager:
 
 ```text
-https://github.com/tangolee/dsh-sidebar-tuner/releases/download/v0.5.10/dsh-sidebar-tuner-0.5.10.tgz
+https://github.com/tangolee/dsh-sidebar-tuner/releases/download/v0.5.11/dsh-sidebar-tuner-0.5.11.tgz
 ```
 
-- Set to stable `0.5.10` (does not follow `main`). GitHub addresses and direct `.tgz` links bypass npm registries, so this machine must reach GitHub directly or through a configured proxy.
-- Release page: <https://github.com/tangolee/dsh-sidebar-tuner/releases/tag/v0.5.10>; the asset can also be downloaded manually for archival.
+- Set to stable `0.5.11` (does not follow `main`). GitHub addresses and direct `.tgz` links bypass npm registries, so this machine must reach GitHub directly or through a configured proxy.
+- Release page: <https://github.com/tangolee/dsh-sidebar-tuner/releases/tag/v0.5.11>; the asset can also be downloaded manually for archival.
 
 ### Option 2: Local directory / offline install
 
-Download and extract `dsh-sidebar-tuner-0.5.10.tgz` (an npm tarball extracts to a `package` directory), then enter that directory's absolute path in Plugin Manager, for example:
+Download and extract `dsh-sidebar-tuner-0.5.11.tgz` (an npm tarball extracts to a `package` directory), then enter that directory's absolute path in Plugin Manager, for example:
 
 ```text
 D:\plugins\sidebar-tuner\package
@@ -223,15 +231,15 @@ Installs from the repository and follows the latest commit on the default branch
 
 ### Option 4: npm package name
 
-Now that `0.5.10` is published to npm, install the stable release by package name in Plugin Manager:
+Now that `0.5.11` is published to npm, install the stable release by package name in Plugin Manager:
 
 ```text
-dsh-sidebar-tuner@0.5.10
+dsh-sidebar-tuner@0.5.11
 ```
 
-When a newer stable version is published (e.g. `0.5.11`), the native manager reads available versions from the configured npm registry and offers an update on the detail page. If `0.5.10` is not yet visible in the manager, use Option 1 or 2 (GitHub Release or local directory).
+When a newer stable version is published (e.g. `0.5.12`), the native manager reads available versions from the configured npm registry and offers an update on the detail page. If `0.5.11` is not yet visible in the manager, use Option 1 or 2 (GitHub Release or local directory).
 
-> Prereleases (such as `0.5.0-alpha.10`) are hidden behind “Show prerelease versions” in the native version list; stable `0.5.10` needs no checkbox.
+> Prereleases (such as `0.5.0-alpha.10`) are hidden behind “Show prerelease versions” in the native version list; stable `0.5.11` needs no checkbox.
 
 ### Requirements
 
@@ -241,7 +249,7 @@ When a newer stable version is published (e.g. `0.5.11`), the native manager rea
 ## Upgrading from 0.4.x
 
 1. Uninstall the enabled 0.4.x plugin and restart DSH.
-2. Install `0.5.10`. If the old folder still has `override.json`, first launch read-only maps `listScale`, `railWidth→Compact/Comfortable/Wide`, `foldedGap→icon spacing`, `terminalLigatures` and restored body-typography fields. The old icon rowHeight is not mapped to the new session-tree rowHeight; retired fields are dropped and existing 0.5 state is never overwritten.
+2. Install `0.5.11`. If the old folder still has `override.json`, first launch read-only maps `listScale`, `railWidth→Compact/Comfortable/Wide`, `foldedGap→icon spacing`, `terminalLigatures` and restored body-typography fields. The old icon rowHeight is not mapped to the new session-tree rowHeight; retired fields are dropped and existing 0.5 state is never overwritten.
 3. The five-page custom panel is gone: use DSH **native Settings → sidebar-tuner**. State stays in local storage; `override.json` and `live.css` are no longer written.
 4. Font family/size now belong to native DSH font settings; the old sidebar font family and terminal tracking are no longer offered.
 

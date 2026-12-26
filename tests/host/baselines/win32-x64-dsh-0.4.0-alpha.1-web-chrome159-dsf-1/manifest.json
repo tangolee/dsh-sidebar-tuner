@@ -4,7 +4,7 @@
   "hostVersion": "0.4.0-alpha.1",
   "hostSurface": "official @deepseek-ai/dsh web profile in real Chrome",
   "chromeVersion": "159.0.8154.59",
-  "pluginVersion": "0.5.10",
+  "pluginVersion": "0.5.11",
   "platform": "win32",
   "arch": "x64",
   "deviceScaleFactor": 1,
@@ -29,7 +29,7 @@
     },
     {
       "name": "02-settings-light.png",
-      "sha256RGBA": "47c93f24babddd37d880374f2b357237f6211d236ca14f05f34a083543dc2ec8",
+      "sha256RGBA": "92e65eb8c5abfaad9586ae88ded991031466636eec08f8a5412167f9eecb7d1f",
       "width": 580,
       "height": 744,
       "region": {
@@ -53,7 +53,7 @@
     },
     {
       "name": "04-qoder-dark.png",
-      "sha256RGBA": "fc1ec8153827edc33e604257292783232b0b3b8dae06f92f008547941d054838",
+      "sha256RGBA": "4a923b4f824cbd923d21726848a5fe5f2e2866edd17e1a8713feb770f4204562",
       "width": 320,
       "height": 680,
       "region": {

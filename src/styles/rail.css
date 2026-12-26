@@ -861,6 +861,31 @@ body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="region-area"] [data
   }
 }
 
+/* ---------------------------------------------------------------------------
+ * 0.5.11 — dark quiet rows.
+ * The light-theme elevation above uses near-black shadows plus a white inset
+ * rim. On a dark host surface the shadows all but disappear, leaving the rim
+ * to outline every workspace / selected session as a small card (issue #3).
+ * In dark theme only, drop that painted elevation in every row state and let
+ * the host's flat surface, spacing and hover wash carry the hierarchy.
+ * Light theme, keyboard focus, drop indicators, running-session layers and
+ * rainbow modes are untouched.
+ * ------------------------------------------------------------------------- */
+body[data-ds-dark-theme][data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="region-area"] [data-row-key^="workspace:"],
+body[data-ds-dark-theme][data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="region-area"] [data-row-key^="session:"][aria-selected="true"] {
+  translate: none;
+  box-shadow: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  body[data-ds-dark-theme][data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="region-area"] [data-row-key^="session:"]:hover,
+  body[data-ds-dark-theme][data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="region-area"] [data-row-key^="workspace:"]:hover,
+  body[data-ds-dark-theme][data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="region-area"] [data-row-key^="session:"][aria-selected="true"]:hover {
+    translate: none;
+    box-shadow: none;
+  }
+}
+
 /* Running session slot — two lightweight layers:
  * 1) ::before is a breathing tinted halo/rim (opacity + tiny scale, composited)
  *    behind the row content but above its background (isolation:isolate lets

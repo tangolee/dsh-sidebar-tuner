@@ -789,6 +789,48 @@ try {
   await cpRunning.hover();
   await page.waitForTimeout(220);
   assert.notEqual(await cpRunning.evaluate((node) => getComputedStyle(node).translate), 'none');
+
+  // 0.5.11 dark quiet rows: light keeps its tactile elevation, while dark
+  // removes the painted rim/elevation from workspace, active and hover states.
+  await page.mouse.move(0, 0);
+  await page.waitForTimeout(220);
+  const cpWorkspace = page.locator('#cpWorkspace');
+  const lightRows = await page.evaluate(() => {
+    const read = (selector) => {
+      const style = getComputedStyle(document.querySelector(selector));
+      return { shadow: style.boxShadow, translate: style.translate };
+    };
+    return { workspace: read('#cpWorkspace'), active: read('#cpActive') };
+  });
+  assert.notEqual(lightRows.workspace.shadow, 'none', 'light workspace row keeps its paper elevation');
+  assert.notEqual(lightRows.workspace.translate, 'none');
+  assert.notEqual(lightRows.active.shadow, 'none', 'light selected session keeps its paper elevation');
+  await page.evaluate(() => document.body.setAttribute('data-ds-dark-theme', ''));
+  await page.waitForTimeout(240);
+  const darkRows = await page.evaluate(() => {
+    const read = (selector) => {
+      const style = getComputedStyle(document.querySelector(selector));
+      return { shadow: style.boxShadow, translate: style.translate };
+    };
+    return { workspace: read('#cpWorkspace'), active: read('#cpActive'), running: read('#cpRunning') };
+  });
+  assert.deepEqual(darkRows.workspace, { shadow: 'none', translate: 'none' }, 'dark workspace rows are flat, without inset rim or drop shadow');
+  assert.deepEqual(darkRows.active, { shadow: 'none', translate: 'none' }, 'dark selected session uses the host surface without a painted card outline');
+  assert.equal(darkRows.running.shadow, 'none', 'dark ordinary session rows have no plugin elevation');
+  for (const [name, locator] of [['workspace', cpWorkspace], ['selected session', cpActive], ['ordinary running session', cpRunning]]) {
+    await locator.hover();
+    await page.waitForTimeout(220);
+    const state = await locator.evaluate((node) => {
+      const style = getComputedStyle(node);
+      return { shadow: style.boxShadow, translate: style.translate };
+    });
+    assert.deepEqual(state, { shadow: 'none', translate: 'none' }, `dark hover on ${name} stays flat`);
+  }
+  await page.mouse.move(0, 0);
+  await page.evaluate(() => document.body.removeAttribute('data-ds-dark-theme'));
+  await page.waitForTimeout(240);
+  assert.notEqual(await cpWorkspace.evaluate((node) => getComputedStyle(node).boxShadow), 'none', 'removing dark theme restores the light row treatment');
+
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.waitForTimeout(220);
   const reducedCss = await page.evaluate(() => {
@@ -841,7 +883,7 @@ try {
 
   assert.deepEqual(pageErrors, [], 'browser page errors');
   assert.deepEqual(consoleErrors, [], 'browser console errors');
-  assert.equal(infoLogs.filter((line) => line.includes('mounted 0.5.10')).length, 2, 'plugin booted on first load and reload');
+  assert.equal(infoLogs.filter((line) => line.includes('mounted 0.5.11')).length, 2, 'plugin booted on first load and reload');
   console.log('sidebar browser smoke: passed');
   console.log('  native expanded: ready geometry, real slot entries/native icons, layout.selectPanel delegation, footer toggle');
   console.log('  menus: full menu arrows/wrap/Tab, single restore-default footer, icon replacement, keyboard colour grid + focus return, workspace pickers + rainbow');
@@ -850,6 +892,7 @@ try {
   console.log('  master switch: overlays unmount, footer hides, timeline attrs removed, preferences retained and restored');
   console.log('  actions: context-menu visibility toggle and rail-only reset update store and rendered entries');
   console.log('  css cascade: owned overrides, rainbow/typography/row-height/off states and reduced-motion win without !important');
+  console.log('  dark rows: light elevation preserved; workspace/selected/hover stay flat under data-ds-dark-theme');
 } catch (error) {
   failed = true;
   console.error(error);

@@ -1,9 +1,9 @@
 # sidebar-tuner 开发规范与交接文档
 
-> 适用版本：`0.5.10` 正式版（Quiet Instrument 对话底部控件；延续 0.5.9 的 DSH 0.4.0-alpha.1 适配、0.5.8 的 CSS/真实宿主/P2 收口）
+> 适用版本：`0.5.11` 正式版（深色模式侧栏列表行去卡片化；延续 0.5.10 Quiet Instrument、0.5.9 DSH 0.4.0-alpha.1 适配、0.5.8 CSS/真实宿主/P2 收口）
 > 基线仓库：`D:\Develop\gitrepository\dsh-sidebar-tuner`
 > 远端：`https://github.com/tangolee/dsh-sidebar-tuner.git`
-> 最后核验：2026-12-25，正式版构建/双宿主/发布核验记录见 §22
+> 最后核验：2026-12-26，正式构建/单测/fixture/Electron 0.3 与官方 DSH 0.4.0-alpha.1 双宿主通过；用户已实机手测确认，发布记录见 §23
 
 ---
 
@@ -21,7 +21,9 @@
 | `0.5.9` | 适配 DSH 0.4.0-alpha.1：双分支 engines 范围、官方 runtime 真实 web 宿主网与四张像素基线 | **稳定版已发布 npm / GitHub Release，见 §21** |
 | `0.5.10-alpha.0` | Quiet Instrument：对话底部权限 / 模型 / 推理控件视觉实验 | 已完成并并入 0.5.10 正式版，见 §22 |
 | `0.5.10` | Quiet Instrument 对话底部控件正式发布（原定性能优化顺延） | **正式版：见 §22** |
-| `0.5.11` | 性能优化（先量化再改；原定 0.5.9 / 0.5.10 的性能工作顺延） | 规划 |
+| `0.5.11-alpha.0` | 深色模式列表行去卡片化实测（来自社区 issue #3；仅暗色行 elevation） | 用户实装确认，并入 0.5.11 正式版 |
+| `0.5.11` | 响应社区 issue #3：深色模式侧栏行去卡片化正式发布 | **正式版，见 §23** |
+| `0.5.12` | 性能优化及其他后续改善（原0.5.9/0.5.10/0.5.11性能工作继续顺延，后续范围待定） | 规划 |
 | `0.6.0` | 结构整理正式版：拆组件、schema、CSS、测试升级 | 规划；行为与性能基线后的版本一致 |
 
 ### 0.5.10 正式版状态（Quiet Instrument）
@@ -31,6 +33,14 @@
 - **明确边界**：权限弹层是共享 `Menu` portal，无独立稳定根节点，本轮不全局改共享菜单；权限风险语义色无独立稳定钩子，保留宿主语义图标，不按文字猜色；没有 Quiet Instrument 独立开关，统一由总开关启停。原定性能优化顺延到 0.5.11，本版不宣称性能改动。
 - **验证**：静态门禁扩为 **19/19**，新增 composer 只读/稳定钩子/无 blur 无关键帧约束并把 composer.css 纳入无强制声明和无布局过渡护栏；单测 **51/51**；两套浏览器 fixture smoke 通过，sidebar 新增旧/新两种模型触发器形状、团队图标排除、推理点/字号/透明度和减弱动态断言，并在读取最终 computed matrix 前等完 150ms 滑块过渡（消除 alpha 首轮偶发读到 14.9818px 的竞态）。真实 Electron 0.3.0-rc.5 四图逐像素通过：因版本字串/重录设置的页更新；与0.5.9旧基线比 native RGBA不变，Qoder light/dark仅分别差1/2像素（最大通道差1，设备像素420,6–8处），重录后多次逐像素一致。官方 DSH 0.4.0-alpha.1 web 四图逐像素通过，native/Qoder 三张RGBA哈希与0.5.9相同，仅设置页随版本字串更新；真实0.4 composer 已验证权限/加号 ink 与纸底、模型标签主墨/500字重/20px行高、嵌套星标强调色、32px发送圆钮、模型菜单300px/16px圆角/纯色/6px内距。发布前还须 `git diff --check`、文档禁词检查、npm 包清单核对。
 - **回退/升级**：源码可 `git switch main`；本机 desktop profile 发布后切回 npm 在线正式版 `dsh-sidebar-tuner@0.5.10`，上一版0.5.9备份保留在 E 临时目录直到新版验证完成。
+
+### 0.5.11 正式版状态（深色列表行去卡片化）
+
+- **来源**：社区反馈 GitHub issue #3「系统调深色模式后，样式太难看了，期望调整下」；`0.5.11-alpha.0` 在 `feat/0.5.11-alpha.0-dark-sidebar` 从0.5.10切出实现并链接到本机desktop profile，用户手测回复“可以了，发布一下新版，然后changelog引用一下issue”。正式化把版本改为 `0.5.11`，README/CHANGELOG引用 issue 并记录最终效果。alpha仅作历史里程碑，不是发布目标。
+- **产品范围**：只改 `src/styles/rail.css`，新增 `body[data-ds-dark-theme]` 深色行去 elevation 覆盖：工作区行、选中会话行以及工作区/普通会话/选中会话的 hover 状态取消插件绘制 `box-shadow` 和 `translate`，用宿主表面/底色/间距承担层次；不新增脚本、观察器、设置或运行时依赖。生产 `client.js` **467663 bytes**。
+- **明确保留**：亮色全部 elevation/微位移与动画；暗色宿主 hover/选中底色、键盘焦点、拖拽插入指示；运行中会话伪元素呼吸/扫光；Qoder rail 外观、新建会话按钮、暗色彩虹色板、Quiet Instrument 均未改。该版只验证并修复列表行卡片轮廓，不宣称暗色全部视觉问题已做完。
+- **验证**：check **19/19**、unit **51/51**、timeline/sidebar两套 fixture smoke通过；sidebar smoke新增亮色投影保留、暗色工作区/选中/运行中静止与 hover `shadow:none`/`translate:none`、移除深色标记恢复亮色规则。真实 Electron0.3.0-rc.5四图与官方DSH0.4.0-alpha.1 web四图正常verify全部identical。与0.5.10基线比，两套 native light/Qoder light RGBA哈希保持（oldHost31ac…/bf4c…，web554f…/208d…），仅设置页版本字串及Qoder dark变；最终dark哈希 oldHost e9ee4625…、web4a923b4f…。两套基线manifest pluginVersion均已0.5.11。
+- **实测与升级**：desktop profile在实测阶段是 `link:D:/Develop/Repository/dsh-sidebar-tuner`，发布npm可读后切回 `dsh-sidebar-tuner@0.5.11` 在线精确版并核对产物哈希。原在线0.5.10备份 `E:\AI\cache\temp\online-0.5.10-to-link-0.5.11-alpha.0-20261226-174832`；本轮发布前不自动重启用户DSH。CHANGELOG正式条目含 issue #3 链接及反馈/原因/调整/范围/验证。
 
 **原则：** 0.5.7 起每个 alpha 顺手还一小块结构债，不要把所有维护工作留到 0.6.0。
 
@@ -812,3 +822,13 @@ smoke 断言（真实浏览器执行，不用 jsdom/字符串模拟行为）：
 - **验证终值**：生产 `client.js` **466108 bytes**；check **19/19**、unit **51/51**、timeline/sidebar两套 fixture smoke通过；实际 Electron0.3.0-rc.5四图identical（native RGBA与0.5.9相同；settings随版本字串更新；与旧基线比Qoder light/dark仅1/2像素、最大delta1，重录后多次稳定）；官方DSH0.4.0-alpha.1 web真实Chrome159四图identical（native/Qoder三图hash与0.5.9相同，settings随版本字串），真实0.4 composer实测通过。无新增运行时依赖；测试仍devDependencies playwright-core/react。
 - **正式产物**：`dsh-sidebar-tuner-0.5.10.tgz`，11公开文件，packed **211630 bytes** / unpacked **710999 bytes**；SHA-256 `0b789377899bbc3945dec0fdfbfbcdf6735efff64796094c6cf9b5e9e3f5b627`；npm shasum `ff9938276794e2fec23e70401f57795f819f7f8a`；integrity `sha512-iGvcyyyXKsodWvKMWtk46yEywCBvtdUhqjLaHm4CWjAD7PrQ/g6pN9NJQ9pfOaxQfWM4lYItSuLbjzi+5pEcxA==`。临时发布目录 `E:\AI\cache\temp\npm-publish-0.5.10-20261225-201141` 含临时npmrc，发布后整目录删除；不输出token。
 - **发布动作**：release提交 → 推 `feat/0.5.10-alpha.0-composer-controls` → main fast-forward → push main → annotated tag `v0.5.10` → GitHub Release latest正式非预发布、notes取自CHANGELOG顶部、附tgz且摘要核验 → npm public publish tag latest，待可读后核验integrity/shasum/fileCount/unpackedSize → 本机 desktop profile备份后 `pnpm add dsh-sidebar-tuner@0.5.10 --save-exact --config.minimum-release-age=0`，核对installed版本、精确依赖、client SHA256==仓库。npm PUT 202后同步可能需几分钟，轮询属正常。
+
+## 23. 2026-12-26 · 0.5.11 正式版：响应社区 issue #3，深色列表行去卡片化
+
+- **社区调查**：用户要求查社区反馈后，公开检索显示有机讨论稀少：GitHub repo5 stars（含作者）、0 forks、Discussions关闭；npm近30日5375下载/近7日2252/download包括自动流量；第三方页面多为目录镜像或自荐收录（awesome-dsh-plugin PR15930由作者提交、已合并无独立review；多个目录版本陈旧）。唯一明确真实用户反馈是 `jeromekai` 在2026-12-25 11:14+08提交的 [issue #3](https://github.com/tangolee/dsh-sidebar-tuner/issues/3)「系统调深色模式后，样式太难看了，期望调整下」，正文截图、无版本/设置说明、open。截图时间早于0.5.10-alpha首提交，不是Quiet Instrument引起；图中近黑侧栏的工作区/选中会话行呈明显圆角亮边与阴影块。PR#1是外部误提交后自行关闭，不是未解决缺陷。
+- **设计判断**：`0.5.5` 的行静止/悬停 elevation 对明暗共用近黑投影+白色inset高光；暗底上投影像素几乎消失，白色顶缘显著，造成逐行卡片轮廓。建议优先只做暗色去行卡片化，不一次改彩虹色板/Qoder rail/全局opacity以免干扰实测。用户问建议后要求“做一版我实测一下”，因此走本地alpha候选而非直接发版。
+- **alpha实测**：新建 `feat/0.5.11-alpha.0-dark-sidebar`，版本 `0.5.11-alpha.0`；只在 `rail.css` 行elevation后加 `body[data-ds-dark-theme]` 深色规则清除workspace/selected session静止及三种hover的 box-shadow/translate；亮色/Qoder rail外观/新建会话钮/暗色彩虹/呼吸扫光/Quiet Instrument保持。构建467687bytes，全套测试通过，真实旧/新宿主dark goldens随之改变且light三图hash保持。备份在线0.5.10后pnpm链接desktop profile到本repo，用户实机测试后明确回复“可以了，发布一下新版，然后changelog引用一下issue”。
+- **正式化**：版本/锁/plugin/rail.css注释/check/两套mounted断言→`0.5.11`；生产 `client.js` **467663 bytes**（短版本字串在bundle内联多次）。package description和README双语补深色平铺行功能/保留范围/版本/直链/npm示例；CHANGELOG正式条目开头引用issue #3、叙述反馈/原因/深色专用调整/保留/验证，alpha条目改为历史里程碑。HANDOFF路线图0.5.11正式、后续0.5.12性能及其他规划。
+- **验证终值**：check19/19、unit51/51、timeline/sidebar fixture smoke通过（sidebar新增dark rows computed回归）；Electron0.3.0-rc.5与官方DSH0.4.0-alpha.1 web两真实宿主四图全部identical。与0.5.10比两套native light/Qoder light RGBA保持；仅settings版本图与Qoder dark正常更新，最终RGBA哈希：Electron native31ac10f4…/settings15b077e4…/qoder light bf4c23c6…/dark e9ee4625…；web native554f788e…/settings92e65eb8…/qoder light208d591d…/dark4a923b4f…。manifest pluginVersion均0.5.11。文档禁词检查新增0、git diff --check通过。
+- **正式产物**：`dsh-sidebar-tuner-0.5.11.tgz`，11公开文件，packed **213854 bytes** / unpacked **718370 bytes**；SHA256 `e273a02a8dc589473f47948d7ee82d0cff1c4c5d2b30854bb44fda47956b9ddf`；npm shasum `7e94558331601bd16a66f06f0300da983d9b6d96`；integrity `sha512-BhOzIwcqwgwUUopF3gGsRwWa7A3DH4demGC73qWWc5H2+ZchwfFk7QIv3a1phBw2doMALEKOsKbQ8BnGLtbzhA==`。临时发布目录 `E:\AI\cache\temp\npm-publish-0.5.11-20261226-175856` 含临时npmrc，发布后整目录删除。
+- **发布动作**：本地候选提交到新分支`feat/0.5.11-alpha.0-dark-sidebar`并推送，切main fast-forward、push main、annotated tag `v0.5.11`并推送；GitHub Release v0.5.11 latest正式非预发布、notes来自CHANGELOG顶部含issue链接、附tgz摘要核验；npm publish public latest，轮询可读后核对integrity/shasum/fileCount/unpackedSize；desktop profile从link切回npm在线精确0.5.11并核对哈希。issue #3交作者验证前不擅自关闭；发布说明已引用它。
