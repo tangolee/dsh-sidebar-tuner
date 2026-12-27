@@ -9,7 +9,7 @@ const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const source = fs.readFileSync(path.join(root, 'src', 'rail-geometry.js'), 'utf8');
 const sandbox = { Math };
 vm.createContext(sandbox);
-vm.runInContext(source + '\nthis.__api = { dshstRailGeometryFromRect, dshstRailCollapsedBoxFromRect, dshstRailFallbackCollapsedGeometry, dshstSameGeometry, dshstQoderTopBounds, dshstQoderEffectiveOffset, dshstQoderNudgeOffset, dshstQoderDragOffset, dshstRailDropIndex, dshstRailMoveId, dshstRailCommitOrder, dshstComputeRailPlacement, useDshstRailGeometry };', sandbox);
+vm.runInContext(source + '\nthis.__api = { dshstRailGeometryFromRect, dshstRailCollapsedBoxFromRect, dshstRailHasLocalClass, dshstRailFallbackCollapsedGeometry, dshstSameGeometry, dshstQoderTopBounds, dshstQoderEffectiveOffset, dshstQoderNudgeOffset, dshstQoderDragOffset, dshstRailDropIndex, dshstRailMoveId, dshstRailCommitOrder, dshstComputeRailPlacement, useDshstRailGeometry };', sandbox);
 const api = sandbox.__api;
 
 test('rail geometry: scroll-rect measurements round the same four edges used by placement', () => {
@@ -27,6 +27,14 @@ test('rail geometry: collapsed fallback uses titlebar height and a 240px minimum
   assert.equal(api.dshstSameGeometry(a, { ...a }), true);
   assert.equal(api.dshstSameGeometry(a, { ...a, top: 41 }), false);
   assert.equal(api.dshstSameGeometry(null, a), false);
+});
+
+test('rail geometry: native collapsed class is detected synchronously without waiting for part tags', () => {
+  assert.equal(api.dshstRailHasLocalClass(['wtg9ga_root', 'wtg9ga_collapsed', 'wtg9ga_railIn'], 'collapsed'), true);
+  assert.equal(api.dshstRailHasLocalClass(['_abc123_collapsed'], 'collapsed'), true);
+  assert.equal(api.dshstRailHasLocalClass(['wtg9ga_root', 'wtg9ga_railIn'], 'collapsed'), false);
+  assert.equal(api.dshstRailHasLocalClass(['collapsed'], 'collapsed'), false, 'unhashed unrelated classes are ignored');
+  assert.equal(api.dshstRailHasLocalClass(null, 'collapsed'), false);
 });
 
 test('rail geometry: Qoder bounds keep the anchor floor and footer clearance ceiling', () => {

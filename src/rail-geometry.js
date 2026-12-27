@@ -12,6 +12,15 @@ function dshstRailGeometryFromRect(rect) {
 function dshstRailCollapsedBoxFromRect(rect) {
   return { top: Math.round(rect.top - 7), maxHeight: Math.round(rect.height) };
 }
+/** True when a host class carries the CSS-module local name `collapsed`. */
+function dshstRailHasLocalClass(classes, name) {
+  if (!classes) return false;
+  for (const token of classes) {
+    const parts = String(token).split('_');
+    if (parts.length > 1 && parts[parts.length - 1] === name) return true;
+  }
+  return false;
+}
 function dshstRailFallbackCollapsedGeometry(innerHeight, titlebarHeight) {
   const tb = titlebarHeight || 0;
   const top = Math.round(tb > 0 ? tb + 96 : 136);
@@ -125,7 +134,12 @@ function useDshstRailGeometry(navRef, footFolded) {
       try { if (ro && observed !== host) { if (observed) ro.unobserve(observed); ro.observe(host); observed = host; } } catch (e) { /* best effort */ }
       const r = host.getBoundingClientRect();
       const root = host.closest('[data-dshst-part~="sidebar-root"]');
-      const isCollapsed = root !== null && (root.getAttribute('data-dshst-part') || '').split(/\s+/).includes('sidebar-collapsed');
+      // Read the native class synchronously. The bridge's part tag is flushed
+      // in a later animation frame; during DSH 0.4-rc.1's collapse animation
+      // that lag let a zero-width scroll rect overwrite the expanded anchor,
+      // pinning the Qoder rail to left/top 0 and removing its upper drag bound.
+      const isCollapsed = root !== null && (dshstRailHasLocalClass(root.classList, 'collapsed')
+        || (root.getAttribute('data-dshst-part') || '').split(/\s+/).includes('sidebar-collapsed'));
       setCollapsed((prev) => (prev === isCollapsed ? prev : isCollapsed));
       const foot = document.querySelector('[data-dshst-part~="foot-area"]');
       if (foot) {

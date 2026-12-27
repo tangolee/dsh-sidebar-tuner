@@ -1,5 +1,5 @@
 /**
- * Real DSH 0.4.0-alpha.1 web-host acceptance + plugin-region pixel goldens.
+ * Real DSH 0.4.0-rc.1 web-host acceptance + plugin-region pixel goldens.
  *
  * The official @deepseek-ai/dsh runtime is installed outside the repository
  * (see DSH_040_CLI). This script installs the packed plugin into a dedicated
@@ -12,7 +12,8 @@
  *   npm run test:host:web:update   intentionally rewrite those goldens
  *
  * Environment overrides:
- *   DSH_040_CLI      path to the official package's lib/bin.js
+ *   DSH_040_CLI      path to the official package's lib/bin.js (defaults to RC1;
+ *                    also override DSH_040_EXPECT/HOME to replay older baselines)
  *   DSH_040_HOME     dedicated web-profile DSH_HOME
  *   DSH_040_CHROME   Chrome/Chromium executable
  *   DSH_040_TMP      ephemeral pack/artifact parent (E:/AI/cache/temp when present)
@@ -37,10 +38,10 @@ const BASELINE_ROOT = join(ROOT, 'tests', 'host', 'baselines');
 const UPDATE = process.argv.includes('--update') || process.env.DSH_040_UPDATE === '1';
 const KEEP = process.env.DSH_040_KEEP_TMP === '1';
 const DEBUG = process.env.DSH_040_DEBUG === '1';
-const EXPECTED_DSH = process.env.DSH_040_EXPECT || '0.4.0-alpha.1';
+const EXPECTED_DSH = process.env.DSH_040_EXPECT || '0.4.0-rc.1';
 const pkg = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8'));
-const DSH_BIN = resolve(process.env.DSH_040_CLI || 'E:/AI/cache/dsh-runtimes/dsh-0.4.0-alpha.1/node_modules/@deepseek-ai/dsh/lib/bin.js');
-const WEB_HOME = resolve(process.env.DSH_040_HOME || 'E:/AI/cache/dsh-sidebar-tuner-web-host-profile-0.4.0-alpha.1');
+const DSH_BIN = resolve(process.env.DSH_040_CLI || 'E:/AI/cache/dsh-runtimes/dsh-0.4.0-rc.1/node_modules/@deepseek-ai/dsh/lib/bin.js');
+const WEB_HOME = resolve(process.env.DSH_040_HOME || 'E:/AI/cache/dsh-sidebar-tuner-web-host-profile-0.4.0-rc.1');
 const CHROME_PATH = [process.env.DSH_040_CHROME, process.env.CHROME_PATH,
   'C:/Program Files/Google/Chrome/Application/chrome.exe',
   'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
@@ -89,12 +90,17 @@ function packPlugin(root) {
   if (process.env.DSH_040_TGZ) return resolve(process.env.DSH_040_TGZ);
   const packDir = join(root, 'pack');
   mkdirSync(packDir, { recursive: true });
-  const npmCli = process.env.npm_execpath;
+  const bundledNpmCli = join(dirname(process.execPath), 'node_modules', 'npm', 'bin', 'npm-cli.js');
+  const npmCli = process.env.npm_execpath || (existsSync(bundledNpmCli) ? bundledNpmCli : undefined);
   const args = ['pack', '--json', '--pack-destination', packDir];
+  const options = { cwd: ROOT, encoding: 'utf8', env: { ...process.env, ELECTRON_RUN_AS_NODE: '' } };
   const result = npmCli
-    ? spawnSync(process.execPath, [npmCli, ...args], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, ELECTRON_RUN_AS_NODE: '' } })
-    : spawnSync('npm.cmd', args, { cwd: ROOT, encoding: 'utf8', env: { ...process.env, ELECTRON_RUN_AS_NODE: '' } });
-  if (result.status !== 0) throw new Error(`npm pack failed: ${redact((result.stdout || '') + (result.stderr || '')).slice(-1500)}`);
+    ? spawnSync(process.execPath, [npmCli, ...args], options)
+    : spawnSync('npm', args, { ...options, shell: process.platform === 'win32' });
+  if (result.error || result.status !== 0) {
+    const detail = result.error ? result.error.message : redact((result.stdout || '') + (result.stderr || ''));
+    throw new Error(`npm pack failed: ${detail.slice(-1500)}`);
+  }
   const start = result.stdout.lastIndexOf('\n[') >= 0 ? result.stdout.lastIndexOf('\n[') + 1 : result.stdout.indexOf('[');
   const packed = JSON.parse(result.stdout.slice(start))[0];
   const file = join(packDir, packed.filename);

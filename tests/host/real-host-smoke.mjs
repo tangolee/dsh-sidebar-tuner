@@ -156,12 +156,17 @@ function packPlugin(root) {
   if (process.env.DSH_HOST_TGZ) return resolve(process.env.DSH_HOST_TGZ);
   const packDir = join(root, 'pack');
   mkdirSync(packDir, { recursive: true });
-  const npmCli = process.env.npm_execpath;
+  const bundledNpmCli = join(dirname(process.execPath), 'node_modules', 'npm', 'bin', 'npm-cli.js');
+  const npmCli = process.env.npm_execpath || (existsSync(bundledNpmCli) ? bundledNpmCli : undefined);
   const args = ['pack', '--json', '--pack-destination', packDir];
+  const options = { cwd: ROOT, encoding: 'utf8', env: { ...process.env, ELECTRON_RUN_AS_NODE: '' } };
   const result = npmCli
-    ? spawnSync(process.execPath, [npmCli, ...args], { cwd: ROOT, encoding: 'utf8', env: { ...process.env, ELECTRON_RUN_AS_NODE: '' } })
-    : spawnSync('npm.cmd', args, { cwd: ROOT, encoding: 'utf8', env: { ...process.env, ELECTRON_RUN_AS_NODE: '' } });
-  if (result.status !== 0) throw new Error(`npm pack failed: ${cleanLogs({ stdout: result.stdout || '', stderr: result.stderr || '' })}`);
+    ? spawnSync(process.execPath, [npmCli, ...args], options)
+    : spawnSync('npm', args, { ...options, shell: process.platform === 'win32' });
+  if (result.error || result.status !== 0) {
+    const detail = result.error ? result.error.message : cleanLogs({ stdout: result.stdout || '', stderr: result.stderr || '' });
+    throw new Error(`npm pack failed: ${detail}`);
+  }
   const start = result.stdout.lastIndexOf('\n[') >= 0 ? result.stdout.lastIndexOf('\n[') + 1 : result.stdout.indexOf('[');
   const packed = JSON.parse(result.stdout.slice(start))[0];
   const file = join(packDir, packed.filename);
@@ -501,6 +506,66 @@ async function main() {
     assert.notEqual(darkFacts.rail.backgroundColor, qoderFacts.rail.backgroundColor, 'rail glass follows the host dark token');
     await takeShot(page, '04-qoder-dark.png', sidebarRegion, deviceScaleFactor);
 
+    // D2. DSH 0.4-rc.1 regression: collapsing the native sidebar must not let
+    // its transient zero-width scroll rect overwrite the Qoder anchor. The
+    // collapsed pill keeps the expanded left/upper anchors, and dragging far
+    // upward clamps back to that anchor instead of escaping to the window top.
+    const expandedAnchor = (await readHostFacts(page)).rail.rect;
+    const nativeCollapse = page.locator('button[aria-label="收起侧边栏"]:visible');
+    assert.equal(await nativeCollapse.count(), 1, 'native RC1 sidebar exposes its collapse button');
+    await nativeCollapse.click();
+    await page.waitForSelector('.dshst-rail.dshst-rail--qoder .dshst-railFold', { timeout: 12000 });
+    await page.waitForTimeout(800);
+    const collapsedQoder = await readHostFacts(page);
+    assert.ok(collapsedQoder.rail.rect.x > 0, 'collapsed floating rail keeps a left gap');
+    assert.ok(Math.abs(collapsedQoder.rail.rect.x - expandedAnchor.x) <= 1, 'collapsed floating rail keeps its expanded left anchor');
+    assert.ok(Math.abs(collapsedQoder.rail.rect.y - expandedAnchor.y) <= 1, 'collapsed floating rail keeps its expanded top anchor');
+    assert.equal(collapsedQoder.state.qoderOffset, 0);
+
+    const collapsedGrip = page.locator('.dshst-railGrip');
+    const gripDownBox = await collapsedGrip.boundingBox();
+    const gripX = gripDownBox.x + gripDownBox.width / 2;
+    const gripY = gripDownBox.y + gripDownBox.height / 2;
+    await page.mouse.move(gripX, gripY);
+    await page.mouse.down();
+    await page.mouse.move(gripX, gripY + 72, { steps: 8 });
+    await page.waitForTimeout(180);
+    const previewDown = await readHostFacts(page);
+    assert.ok(previewDown.rail.rect.y > expandedAnchor.y + 40, 'collapsed Qoder rail still drags downward in RC1');
+    await page.mouse.up();
+    await waitUntil(() => page.evaluate(() => {
+      try { const value = JSON.parse(localStorage.getItem('dsh-sidebar-tuner:state') || '{}').qoderOffset; return typeof value === 'number' && value >= 48; } catch { return false; }
+    }), { timeout: 8000, label: 'collapsed Qoder drag offset to persist' });
+    await page.waitForTimeout(180);
+    const afterDown = await readHostFacts(page);
+    assert.ok(afterDown.rail.rect.y > expandedAnchor.y + 40, 'persisted collapsed drag moves the pill');
+
+    const gripUpBox = await collapsedGrip.boundingBox();
+    const upX = gripUpBox.x + gripUpBox.width / 2;
+    const upY = gripUpBox.y + gripUpBox.height / 2;
+    await page.mouse.move(upX, upY);
+    await page.mouse.down();
+    await page.mouse.move(upX, 1, { steps: 12 });
+    await page.waitForTimeout(180);
+    const previewUp = await readHostFacts(page);
+    assert.ok(Math.abs(previewUp.rail.rect.y - expandedAnchor.y) <= 1, 'collapsed drag clamps at the expanded upper anchor, not the window top');
+    assert.equal(previewUp.state.qoderOffset, afterDown.state.qoderOffset, 'preview clamp does not commit the pointer preview early');
+    await page.mouse.up();
+    await waitUntil(() => page.evaluate(() => {
+      try { return JSON.parse(localStorage.getItem('dsh-sidebar-tuner:state') || '{}').qoderOffset === 0; } catch { return false; }
+    }), { timeout: 8000, label: 'collapsed Qoder upward drag to commit at anchor' });
+    await page.waitForTimeout(220);
+    const afterUp = await readHostFacts(page);
+    assert.ok(Math.abs(afterUp.rail.rect.x - expandedAnchor.x) <= 1 && Math.abs(afterUp.rail.rect.y - expandedAnchor.y) <= 1, 'collapsed Qoder rail returns to its expanded anchor');
+
+    const nativeExpand = page.locator('button[aria-label="打开侧边栏"]:visible');
+    assert.equal(await nativeExpand.count(), 1, 'native RC1 sidebar exposes its expand button');
+    await nativeExpand.click();
+    await page.waitForFunction(() => !document.querySelector('.dshst-rail.dshst-rail--qoder .dshst-railFold'), null, { timeout: 12000 });
+    await page.waitForTimeout(700);
+    const expandedAgain = (await readHostFacts(page)).rail.rect;
+    assert.ok(Math.abs(expandedAgain.x - expandedAnchor.x) <= 1 && Math.abs(expandedAgain.y - expandedAnchor.y) <= 1, 'expanding restores the original floating anchor');
+
     // E. Reduced motion in the actual Electron renderer, not a fixture.
     await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' });
     await page.waitForTimeout(400);
@@ -538,6 +603,7 @@ async function main() {
     console.log('  mount: real Electron renderer + desktop-host + web server; self-drawn rail with slot entries, settings gear and timeline position');
     console.log('  settings: native DSH settings host opens sidebar-tuner page; radio persists qoder in localStorage');
     console.log('  themes: real host data-ds-dark-theme/token flip captured; Qoder keeps no backdrop-filter and gains elevation shadow');
+    console.log('  collapsed qoder: native RC1 collapse preserves left/top anchor; real pointer drags clamp at the upper anchor and return cleanly');
     console.log('  motion: fine-pointer hover animates glyph; prefers-reduced-motion: reduce clears transform/transition in actual renderer');
     if (UPDATE) for (const item of manifest.images) console.log(`  golden ${item.name}: ${item.width}x${item.height} sha256(RGBA) ${item.sha256RGBA.slice(0, 16)}…`);
     else for (const report of reports) console.log(`  pixel ${report.name}: ${report.identical ? 'identical' : `DIFF ${report.diffPixels}px`} (${report.baseline.width}x${report.baseline.height})`);

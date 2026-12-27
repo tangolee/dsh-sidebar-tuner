@@ -601,10 +601,16 @@ try {
     await touchCdp.detach().catch(() => {});
   }
 
+  const qoderExpandedBox = await rail.boundingBox();
   await page.locator('#hostSidebarRoot').evaluate((node) => node.classList.add('abc123_collapsed'));
   await page.waitForFunction(() => Boolean(document.querySelector('.dshst-rail.dshst-rail--qoder .dshst-railFold')));
   assert.equal(await page.locator('body').getAttribute('data-dshst-native-collapsed'), null);
   assert.equal(await rail.evaluate((node) => node.classList.contains('dshst-rail--collapsed-native')), false);
+  await page.waitForTimeout(120);
+  const qoderCollapsedBox = await rail.boundingBox();
+  assert.ok(qoderCollapsedBox.x > 0, 'collapsed floating rail keeps a left gap');
+  assert.ok(Math.abs(qoderCollapsedBox.x - qoderExpandedBox.x) < 1, 'collapse keeps the expanded left anchor');
+  assert.ok(Math.abs(qoderCollapsedBox.y - qoderExpandedBox.y) < 1, 'collapse keeps the expanded top anchor');
   await capture(page, 'sidebar-03-qoder-collapsed.png');
   await rail.locator('.dshst-railFold').click();
   await page.waitForSelector('.dshst-railUnfold');
@@ -883,7 +889,7 @@ try {
 
   assert.deepEqual(pageErrors, [], 'browser page errors');
   assert.deepEqual(consoleErrors, [], 'browser console errors');
-  assert.equal(infoLogs.filter((line) => line.includes('mounted 0.5.11')).length, 2, 'plugin booted on first load and reload');
+  assert.equal(infoLogs.filter((line) => line.includes('mounted 0.5.12')).length, 2, 'plugin booted on first load and reload');
   console.log('sidebar browser smoke: passed');
   console.log('  native expanded: ready geometry, real slot entries/native icons, layout.selectPanel delegation, footer toggle');
   console.log('  menus: full menu arrows/wrap/Tab, single restore-default footer, icon replacement, keyboard colour grid + focus return, workspace pickers + rainbow');

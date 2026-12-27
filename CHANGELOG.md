@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.5.12 — 2026-12-27
+
+### 适配 DSH 0.4.0-rc.1：真实桌面与官方 web 宿主双验证
+
+`0.5.12` 将 DSH `0.4.0-rc.1` 的兼容性验证正式化，并修复真实桌面实测中发现的 Qoder 折叠态几何问题。`0.5.11` 的基础行为已经通过 RC1 双宿主回归；本版新增该实测修复，同时更新兼容声明、真实宿主回归网与文档，不新增依赖。
+
+- **适配版本范围**：`engines.dsh`、`dsh.engines.dsh` 与 `dsh.compatibility.dsh` 均为 **`>=0.3.0-rc.1 <0.4.0 || >=0.4.0-alpha.1 <0.5.0-0`**；`engines.node` 为 **`>=20`**。范围覆盖 0.3.0-rc.1 起的 0.3 预发布/正式线，以及 0.4.0-alpha.1 起的 0.4 alpha、RC、正式与后续 0.4.x；不包含 0.5 的任何预发布版本。该范围本就接受 RC1，无需版本豁免或放宽边界。
+- **RC1 桌面实测修复：折叠悬浮条贴边与上拖越界**：真实 RC1 收起侧栏时，宿主先把滚动区缩成零宽；几何 Hook 通过桥接的 `data-dshst-part` 判断折叠，而该属性在下一动画帧才刷新，于是收缩瞬间的 `{left:0, top:52, maxHeight:770}` 覆盖了展开时的锚点。Qoder 悬浮条折叠后因此贴到最左/最上，并把拖动上界误设为接近窗口顶部。现在 `rail-geometry.js` 直接同步读取宿主原生 class 的本地名 `collapsed`（兼容哈希前缀），折叠动画一开始就冻结展开锚点，不再让过渡矩形污染几何。RC1 真实桌面验证折叠后保持左侧留白与展开锚点，向下拖动正常，从下方拖回顶部时严格夹回展开锚点且预览不提前落盘；展开后恢复原位置。该修复增加 1 项几何单测与真实桌面指针拖动回归，不依赖持久状态迁移。
+- **真实桌面宿主**：本机 DSH Desktop 已为 `0.4.0-rc.1`（build `ffc697be…`）。真实 exe + desktop profile + 实际渲染器验收通过：rail ready、Slots/原生设置、Qoder 持久化、native light/dark、hover 与 reduced-motion；新增 RC1 桌面基线 `tests/host/baselines/win32-x64-dsh-0.4.0-rc.1-dsf-1.5/`。原生 light、Qoder light、Qoder dark 的 RGBA 哈希与在 Electron `0.3.0-rc.5` 上一致，仅设置页显示新版本字串，升级 RC1 未造成已测桌面视觉回归。
+- **官方 npm runtime web 宿主**：隔离安装官方 `@deepseek-ai/dsh@0.4.0-rc.1`，用专用 RC1 web profile 安装当前包并启动真实 `dsh web`。`tests/host/dsh040-web-smoke.mjs` 默认改为 RC1 runtime/期望版本/home，仍可通过 `DSH_040_CLI/EXPECT/HOME` 回归 `0.4.0-alpha.1`；直接运行脚本也补齐了 npm CLI 查找。RC1 下真实 Chrome 验收通过：稳定侧栏桥接节点、layout 面板切换、原生工作区右键两项贡献与共享图标选择器、rail 菜单键盘、原生设置宿主、Qoder、明暗 token、减弱动态、Quiet Instrument real composer computed 与 300px 模型菜单。四张 RC1 web 基线与 `0.4.0-alpha.1` 的 RGBA 哈希完全相同。
+- **RC1 变化核对**：官方包升级指南列到 alpha.3，无独立 rc.1 指南。已核对 alpha.1→rc.1 的客户端变化：Sidebar 滚动管理收进 scrollHandoff（插件不使用已移除的 quietBars）；Workspace 搜索结果拆组件，工作区/会话行结构不变；InputBar 用 `display:contents` 包裹附件/模型槽并增加 `data-composer-session`；TurnNavigator DOM 不变，仅增加槽宽度变量重置；CodeBlock 增加引用注册但保留 `md-code-block`；Menu 仅修焦点返回。未发现与插件选择器、槽或服务冲突，无生产 CSS/JS 修复项。
+- **验证**：生产 `client.js` **468430 bytes**。静态门禁 **19/19**、单测 **52/52**、timeline/sidebar 两套 fixture smoke 通过；真实 Electron Desktop RC1（含原生折叠/Qoder 真实指针拖动锚点断言）、官方 npm runtime RC1 web、alpha.1 兼容回归全部逐像素通过。RC1 桌面四图 RGBA 前缀：native `31ac10f4…`、settings `e0d327cc…`、Qoder light `bf4c23c6…`、Qoder dark `e9ee4625…`；RC1 web 四图：native `554f788e…`、settings `b06515a4…`、Qoder light `208d591d…`、Qoder dark `4a923b4f…`。
+
+## 0.5.12-alpha.0 — 2026-12-27
+
+### 适配 DSH 0.4.0-rc.1：真实桌面与官方 web 宿主双验证
+
+`0.5.12-alpha.0` 是 DSH `0.4.0-rc.1` 的兼容性适配候选，仅进入本机候选版本，尚未发布 npm 或 GitHub Release。`0.5.11` 的正式产物已经通过下述 RC1 验证；本轮没有为兼容性修改生产行为 CSS/JS、新增依赖或扩大版本范围。
+
+- **依赖声明已覆盖 RC1**：npm `@deepseek-ai/dsh` 当前 `next` 指向 `0.4.0-rc.1`。插件现有的 `>=0.3.0-rc.1 <0.4.0 || >=0.4.0-alpha.1 <0.5.0-0` 经 semver 实测接受 `0.4.0-rc.1`，三处清单字段保持一致，无需版本豁免。`engines.node >=20` 未改。
+- **真实 Electron Desktop 通过**：本机安装的 DSH Desktop 已为 `0.4.0-rc.1`（build `ffc697be…`）。`npm run test:host` 启动真实桌面 exe，确认 rail ready、Slots/设置页、Qoder 持久化、native light/dark、hover/reduced-motion 全部通过；新基线目录 `tests/host/baselines/win32-x64-dsh-0.4.0-rc.1-dsf-1.5/` 已生成。原生 light/Qoder light/Qoder dark 的 RGBA 哈希与本插件在 Electron 0.3.0-rc.5 上的最终基线一致，仅设置页显示新版本字串，说明桌面宿主升级未造成插件区域视觉回归。
+- **官方 npm runtime web 宿主通过**：隔离安装官方 `@deepseek-ai/dsh@0.4.0-rc.1`，使用独立 RC1 web profile 安装当前打包插件并启动真实 `dsh web`。`tests/host/dsh040-web-smoke.mjs` 现在默认使用 RC1 runtime、期望版本和专用 home；仍可用 `DSH_040_CLI/EXPECT/HOME` 回归 alpha.1。完整真实 Chrome 验收通过：侧栏桥接节点、layout 面板切换、原生工作区右键两项贡献与共享图标选择器、rail 菜单键盘、原生设置宿主、Qoder、明暗 token、减弱动态、Quiet Instrument real composer computed 与 300px 模型菜单。四张 RC1 web 基线与 alpha.1 的 RGBA 哈希完全一致（native `554f788e…`、settings `92e65eb8…`、Qoder light `208d591d…`、Qoder dark `4a923b4f…`）。
+- **RC1 变化核对**：官方 RC1 包内升级指南列到 alpha.3，无独立 rc.1 指南；涉及客户端的主要变化是 SidebarRoot 滚动管理收进 scrollHandoff（插件不依赖已移除的 quietBars）、Workspace 搜索结果拆组件而工作区/会话行不变、InputBar 用 `display:contents` 包裹模型槽并增加 `data-composer-session`、TurnNavigator DOM 未变仅添加槽宽度变量重置、CodeBlock 仅增加引用注册、Menu 仅修正焦点回退。以上或由真实宿主 computed/交互断言覆盖，或明确不属于插件使用面，未发现需要修改生产样式的冲突。
+- **实验起点**：`0.5.12-alpha.0` 先作为本机适配候选完成默认测试切换、RC1 桌面/web 基线生成与文档核对，随后正式化为 **0.5.12**；本段保留 alpha 验证记录，安装请使用上方正式版。
+
 ## 0.5.11 — 2026-12-26
 
 ### 深色模式：侧栏列表行去卡片化

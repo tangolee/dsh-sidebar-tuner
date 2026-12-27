@@ -1,9 +1,9 @@
 # sidebar-tuner 开发规范与交接文档
 
-> 适用版本：`0.5.11` 正式版（深色模式侧栏列表行去卡片化；延续 0.5.10 Quiet Instrument、0.5.9 DSH 0.4.0-alpha.1 适配、0.5.8 CSS/真实宿主/P2 收口）
+> 适用版本：`0.5.12` 正式版（DSH 0.4.0-rc.1 适配 + Qoder 折叠锚点/拖动上限修复；延续 0.5.11 深色行去卡片化、0.5.10 Quiet Instrument）
 > 基线仓库：`D:\Develop\gitrepository\dsh-sidebar-tuner`
 > 远端：`https://github.com/tangolee/dsh-sidebar-tuner.git`
-> 最后核验：2026-12-26，正式构建/单测/fixture/Electron 0.3 与官方 DSH 0.4.0-alpha.1 双宿主通过；用户已实机手测确认，发布记录见 §23
+> 最后核验：2026-12-27，真实 Electron Desktop RC1（含折叠态拖动）、官方 npm runtime RC1 web、alpha.1 回归通过；发布记录见 §24
 
 ---
 
@@ -23,7 +23,9 @@
 | `0.5.10` | Quiet Instrument 对话底部控件正式发布（原定性能优化顺延） | **正式版：见 §22** |
 | `0.5.11-alpha.0` | 深色模式列表行去卡片化实测（来自社区 issue #3；仅暗色行 elevation） | 用户实装确认，并入 0.5.11 正式版 |
 | `0.5.11` | 响应社区 issue #3：深色模式侧栏行去卡片化正式发布 | **正式版，见 §23** |
-| `0.5.12` | 性能优化及其他后续改善（原0.5.9/0.5.10/0.5.11性能工作继续顺延，后续范围待定） | 规划 |
+| `0.5.12-alpha.0` | DSH 0.4.0-rc.1 适配起点：默认测试切RC1、兼容文档与双宿主基线 | 已并入0.5.12正式版，见 §24 |
+| `0.5.12` | DSH 0.4.0-rc.1 正式适配 + 真实桌面Qoder折叠锚点/拖动上限修复 | **正式版，见 §24** |
+| `0.5.13` | 性能优化及其他后续改善（继续顺延，范围待定） | 规划 |
 | `0.6.0` | 结构整理正式版：拆组件、schema、CSS、测试升级 | 规划；行为与性能基线后的版本一致 |
 
 ### 0.5.10 正式版状态（Quiet Instrument）
@@ -41,6 +43,16 @@
 - **明确保留**：亮色全部 elevation/微位移与动画；暗色宿主 hover/选中底色、键盘焦点、拖拽插入指示；运行中会话伪元素呼吸/扫光；Qoder rail 外观、新建会话按钮、暗色彩虹色板、Quiet Instrument 均未改。该版只验证并修复列表行卡片轮廓，不宣称暗色全部视觉问题已做完。
 - **验证**：check **19/19**、unit **51/51**、timeline/sidebar两套 fixture smoke通过；sidebar smoke新增亮色投影保留、暗色工作区/选中/运行中静止与 hover `shadow:none`/`translate:none`、移除深色标记恢复亮色规则。真实 Electron0.3.0-rc.5四图与官方DSH0.4.0-alpha.1 web四图正常verify全部identical。与0.5.10基线比，两套 native light/Qoder light RGBA哈希保持（oldHost31ac…/bf4c…，web554f…/208d…），仅设置页版本字串及Qoder dark变；最终dark哈希 oldHost e9ee4625…、web4a923b4f…。两套基线manifest pluginVersion均已0.5.11。
 - **实测与升级**：desktop profile在实测阶段是 `link:D:/Develop/Repository/dsh-sidebar-tuner`，发布npm可读后切回 `dsh-sidebar-tuner@0.5.11` 在线精确版并核对产物哈希。原在线0.5.10备份 `E:\AI\cache\temp\online-0.5.10-to-link-0.5.11-alpha.0-20261226-174832`；本轮发布前不自动重启用户DSH。CHANGELOG正式条目含 issue #3 链接及反馈/原因/调整/范围/验证。
+
+### 0.5.12 正式版状态（DSH 0.4.0-rc.1 适配 + Qoder 折叠几何修复）
+
+- **背景**：用户先要求“检查适配”，实测确认0.5.11基础面通过；随后要求正式适配，最后要求“仔细过代码→测试→提交GitHub Release/npm，changelog写明适配版本范围”。分支 `feat/0.5.12-alpha.0-dsh-0.4.0-rc.1` 从main@4e45da4切出，alpha.0走过默认测试切换与兼容文档，正式化时纳入真实RC1报告修复后改为 `0.5.12`。
+- **适配版本范围**：`engines.dsh`、`dsh.engines.dsh`、`dsh.compatibility.dsh` = `>=0.3.0-rc.1 <0.4.0 || >=0.4.0-alpha.1 <0.5.0-0`；`engines.node >=20`。前者覆盖0.3.0-rc.1起0.3线；后者覆盖0.4.0-alpha.1起所有0.4预发布/RC/稳定与后续0.4.x；不接受0.5预发布。范围未修改（原本接受RC1），CHANGELOG正式首条明确写出该范围及实测宿主。
+- **RC1真实桌面修复（关键，不可回退）**：用户实测截图反馈折叠态Qoder悬浮条直接贴左缘，上拖无限位。实际探针：展开 rail `{x:8,y:140,w:40,h:166}`、root280宽、scroll `{x:8,y:140,w:264,h:606}`、foot top746；原生收起后RC1 root/scroll瞬间变0宽，rail变 `{x:0,y:52,w:40,h:207}` inline left0/top52，qoderOffset仍0。根因：`useDshstRailGeometry` 用桥接 `data-dshst-part~="sidebar-collapsed"`，桥接tag在rAF晚一帧；几何更新却先读到过渡零宽矩形并当展开态写入geom，污染anchor left/top与上界。修复：`rail-geometry.js` 新增纯 `dshstRailHasLocalClass(classes,'collapsed')`，同步读取root.classList的哈希本地名，OR保留原part检测；折叠开始即走冻结展开geom/记录collapsedBox分支，绝不让过渡矩形覆盖anchor。无需改持久schema；旧越界offset仍由effectiveOffset钳制归一。
+- **修复后行为**：折叠Qoder保持展开左锚点8px（实际原生几何）与上锚点140，不再贴0；下拖范围由anchor到footer上8px减rail高，实测+72px预览/持久化正常；再从下方向窗口顶部拖，预览严格夹回anchor140，且期间stored offset仍为上次值不提前落盘，松手提交0并恢复x8/y140；展开恢复原位置。Native compact/Qoder rail其他行为不改。
+- **其他适配**：实际本机DSH Desktop已为0.4.0-rc.1（build ffc697be…）；官方runtime隔离装到 `E:\AI\cache\dsh-runtimes\dsh-0.4.0-rc.1`；`tests/host/dsh040-web-smoke.mjs` 默认RC1（alpha.1可env回退），`packPlugin` 在无npm_execpath时找 bundled npm-cli，直接node执行也可用；`real-host-smoke.mjs`同样补fallback。RC1 UI变更静态核对过InputBar display:contents模型/附件包裹、Sidebar去quietBars、Workspace仅搜索拆组件、TurnNavigator CSS槽变量、CodeBlock引用注册、Menu焦点返回，不触碰插件稳定钩子。无其他生产CSS/JS改动、无新依赖/设置。
+- **验证终值**：生产 `client.js` **468430 bytes**；check **19/19**、unit **52/52**（新增collapsed class检测用例）；timeline/sidebar fixture smoke 通过，sidebar新增折叠Qoder保持x/y锚点断言；真实Electron RC1四图identical并新增真实native折叠按钮+Qoder pointer拖动上界回归；官方runtime RC1 web四图identical；alpha.1兼容回归identical。RC1 Electron四图RGBA：native31ac10f4…/settingsa6d51c9d…/qoder lightbf4c23c6…/darke9ee4625…；RC1 web四图：native554f788e…/settings097a2f17…/qoder light208d591d…/dark4a923b4f…；alpha.1 web与RC1同四hash（设置页也同版本字串）。旧Electron0.3基线保留pluginVersion0.5.11原样，新RC1 desktop/web基线及alpha.1字串同步0.5.12。
+- **发布动作**：正式提交推功能分支、main快进、annotated tag `v0.5.12`；GitHub Release notes取正式CHANGELOG含适配范围与修复；npm public发布后轮询核对latest/integrity；本机desktop profile切回npm在线精确0.5.12并核对installed client哈希。实测desktop运行RC1并能加载0.5.12。
 
 **原则：** 0.5.7 起每个 alpha 顺手还一小块结构债，不要把所有维护工作留到 0.6.0。
 
@@ -832,3 +844,14 @@ smoke 断言（真实浏览器执行，不用 jsdom/字符串模拟行为）：
 - **验证终值**：check19/19、unit51/51、timeline/sidebar fixture smoke通过（sidebar新增dark rows computed回归）；Electron0.3.0-rc.5与官方DSH0.4.0-alpha.1 web两真实宿主四图全部identical。与0.5.10比两套native light/Qoder light RGBA保持；仅settings版本图与Qoder dark正常更新，最终RGBA哈希：Electron native31ac10f4…/settings15b077e4…/qoder light bf4c23c6…/dark e9ee4625…；web native554f788e…/settings92e65eb8…/qoder light208d591d…/dark4a923b4f…。manifest pluginVersion均0.5.11。文档禁词检查新增0、git diff --check通过。
 - **正式产物**：`dsh-sidebar-tuner-0.5.11.tgz`，11公开文件，packed **213854 bytes** / unpacked **718370 bytes**；SHA256 `e273a02a8dc589473f47948d7ee82d0cff1c4c5d2b30854bb44fda47956b9ddf`；npm shasum `7e94558331601bd16a66f06f0300da983d9b6d96`；integrity `sha512-BhOzIwcqwgwUUopF3gGsRwWa7A3DH4demGC73qWWc5H2+ZchwfFk7QIv3a1phBw2doMALEKOsKbQ8BnGLtbzhA==`。临时发布目录 `E:\AI\cache\temp\npm-publish-0.5.11-20261226-175856` 含临时npmrc，发布后整目录删除。
 - **发布动作**：本地候选提交到新分支`feat/0.5.11-alpha.0-dark-sidebar`并推送，切main fast-forward、push main、annotated tag `v0.5.11`并推送；GitHub Release v0.5.11 latest正式非预发布、notes来自CHANGELOG顶部含issue链接、附tgz摘要核验；npm publish public latest，轮询可读后核对integrity/shasum/fileCount/unpackedSize；desktop profile从link切回npm在线精确0.5.11并核对哈希。issue #3交作者验证前不擅自关闭；发布说明已引用它。
+
+## 24. 2026-12-27 · 0.5.12 正式版：适配 DSH 0.4.0-rc.1 + Qoder 折叠锚点/拖动上限修复
+
+- **需求链**：用户先要求检查 RC1 适配，实测基础面全通过；随后要求正式适配、仔细过代码并测试、提交 GitHub Release/npm，且在 CHANGELOG 写明适配版本范围。实现期间用户发来实机截图反馈折叠态悬浮条贴边且上拖无限位，立即暂停发布先修该RC1真实缺陷，再完整回归发布。
+- **范围结论**：三处 `engines.dsh` / `dsh.engines.dsh` / `dsh.compatibility.dsh` 仍为 `>=0.3.0-rc.1 <0.4.0 || >=0.4.0-alpha.1 <0.5.0-0`，`engines.node >=20`。该范围已包含 0.4.0-rc.1 及后续0.4预发布/稳定，不改边界、不申请豁免。正式CHANGELOG在首条明确写出范围与实测宿主；README双语更新当前0.5.12、RC1已实测说明、直链/npm示例，保留0.5.11功能沿革文字。
+- **RC1 bug完全根因与修复**：真实 Electron RC1探针显示展开Qoder rail {x8,y140,w40,h166}, root280宽, scroll {x8,y140,w264,h606}, foot top746；点击原生“收起侧边栏”后 root/scroll立即变0宽，rail被置 {x0,y52,w40,h207}, inline left0/top52，qoderOffset0，虽还能下拖到y531却上界变成52而非140。原因：geometry通过bridge异步rAF更新的 `data-dshst-part=sidebar-collapsed` 判折叠，在RC1收起动画首拍读到过渡零宽矩形且part尚未刷新，误走展开测量分支，用0/52/770覆盖expanded geom。修复 `src/rail-geometry.js`：新增纯 `dshstRailHasLocalClass(classes,name)` 识别哈希class最后一段；geometry同步检查 `root.classList` 中 `collapsed`，保留旧part OR兼容。折叠开始即冻结expanded geom与anchor，不写回过渡矩形。无数据迁移；之前保存越界offset仍由effectiveOffset夹回。修复后真实桌面实测折叠保留左8/上140锚点，+72px下拖预览/提交正常，再拖向窗口顶部预览夹回140且不提前落盘，松手提交qoderOffset0并回锚点，展开正常。
+- **其他适配审查**：RC1实际桌面已由自动升级为0.4.0-rc.1，build ffc697be…；真实Electron smoke按实际版本生成新目录 `tests/host/baselines/win32-x64-dsh-0.4.0-rc.1-dsf-1.5/`，旧0.3基线保留原样。官方runtime隔离装 `E:\AI\cache\dsh-runtimes\dsh-0.4.0-rc.1`；web smoke默认runtime/EXPECTED/HOME切RC1（alpha.1可env回放）。审计alpha.1→rc.1：Sidebar滚动移交/quietBars移除不影响；InputBar `.model`/`.attachments`是display:contents，Quiet Instrument real computed通过；Workspace仅搜索抽组件，project/session不变；TurnNavigator TSX不变CSS仅重置槽宽度变量；CodeBlock保留md-code-block；Menu仅焦点返回。无其他生产改动。
+- **测试网完善**：`rail-geometry.test.mjs`新增同步class检测用例，unit由51→52；`sidebar-smoke`新增折叠Qoder x>0且x/y保持展开锚点；`real-host-smoke`新增真实原生RC1折叠按钮→Qoder实际指针下拖→上拖到顶夹回anchor→预览不提前持久化→松手归零→原生展开恢复的整链断言；两个host smoke的 packPlugin 都加bundled npm-cli回退，直接node运行无需npm_execpath。宿主日志仍有非插件informational console记录，插件相关error为空。
+- **终检**：生产 `client.js` **468430 bytes**（在无生产改动候选467663基础上新增折叠修复与断言相关bundle）。check19/19、unit52/52、timeline/sidebar fixture smoke通过；真实Electron Desktop RC1四图identical且折叠拖动断言通过；官方runtime RC1 web四图identical；alpha.1 web兼容回归四图identical（direct node执行也通过）。与升级前视觉比仅settings版本字串变化；dark row等0.5.11功能保持。
+- **正式产物**：`dsh-sidebar-tuner-0.5.12.tgz`，11公开文件，packed **216482 bytes** / unpacked **726451 bytes**；SHA256 `3e534b95651f0b91f29d9f0a1369eaf2245466985b8f48a98950486ae8cca8e2`；npm shasum `3515409aaa150904630c232fc3cd132427b2c6eb`；integrity `sha512-17yj/+2WivtNjnTa52nj66v/yq/0Zfg2BUvjMD5NxNKHpE453kmRCbL/0uAoGvwHWzLnLXN486AB5IUyEqfTeA==`。临时发布目录 `E:\AI\cache\temp\npm-publish-0.5.12-20261227-114506`含临时npmrc，发布后删除。
+- **发布动作**：分支 `feat/0.5.12-alpha.0-dsh-0.4.0-rc.1` 提交并推送→main快进推送→附注tag `v0.5.12`→GitHub Release v0.5.12 latest正式，notes来自正式CHANGELOG含适配范围/RC1修复，附件摘要核验→npm public latest发布核验integrity/shasum/fileCount/unpacked→desktop profile备份后从link/当前版本切npm在线精确0.5.12并核对installed client哈希。本机桌面已是RC1，最终切换后可直接重开验证。
