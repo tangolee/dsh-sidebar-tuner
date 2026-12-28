@@ -459,7 +459,7 @@ async function main() {
     await page.keyboard.press('Escape');
     await page.waitForSelector('.dshst-menu', { state: 'detached', timeout: 8000 });
 
-    // Native settings host hosts our page; switching Qoder persists for real.
+    // Native settings host hosts our page; switching Floating persists for real.
     await page.locator('.dshst-railSettings').click();
     await page.waitForSelector('.dshst-set', { state: 'visible', timeout: 12000 });
     await page.waitForTimeout(1100);
@@ -470,27 +470,27 @@ async function main() {
     const settingsRegion = await pluginSettingsRegion(page);
     debug('settings region', JSON.stringify(settingsRegion));
     await takeShot(page, '02-settings-light.png', settingsRegion, dsf);
-    await page.getByRole('radio', { name: '悬浮风格', exact: true }).click();
+    await page.getByRole('radio', { name: '悬浮条', exact: true }).click();
     await page.waitForFunction(() => {
-      try { return JSON.parse(localStorage.getItem('dsh-sidebar-tuner:state') || '{}').railStyle === 'qoder'; } catch { return false; }
+      try { return JSON.parse(localStorage.getItem('dsh-sidebar-tuner:state') || '{}').railStyle === 'floating'; } catch { return false; }
     }, null, { timeout: 10000 });
     await page.keyboard.press('Escape');
     await page.waitForSelector('.dshst-set', { state: 'detached', timeout: 12000 });
     await page.waitForTimeout(900);
-    const qoderFacts = await readFacts(page);
-    assert.equal(qoderFacts.state.railStyle, 'qoder');
-    assert.equal(qoderFacts.rail.backdropFilter, 'none');
-    assert.notEqual(qoderFacts.rail.boxShadow, 'none');
-    assert.equal(qoderFacts.rail.rect.width, facts.rail.rect.width);
-    await takeShot(page, '03-qoder-light.png', sidebarRegion, dsf);
+    const floatingFacts = await readFacts(page);
+    assert.equal(floatingFacts.state.railStyle, 'floating');
+    assert.equal(floatingFacts.rail.backdropFilter, 'none');
+    assert.notEqual(floatingFacts.rail.boxShadow, 'none');
+    assert.equal(floatingFacts.rail.rect.width, facts.rail.rect.width);
+    await takeShot(page, '03-floating-light.png', sidebarRegion, dsf);
 
     await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'no-preference' });
     await page.waitForFunction(() => document.body.hasAttribute('data-ds-dark-theme'), null, { timeout: 10000 });
     await page.waitForTimeout(700);
     const darkFacts = await readFacts(page);
     assert.ok(darkFacts.bodyAttrs.includes('data-ds-dark-theme'));
-    assert.notEqual(darkFacts.rail.backgroundColor, qoderFacts.rail.backgroundColor);
-    await takeShot(page, '04-qoder-dark.png', sidebarRegion, dsf);
+    assert.notEqual(darkFacts.rail.backgroundColor, floatingFacts.rail.backgroundColor);
+    await takeShot(page, '04-floating-dark.png', sidebarRegion, dsf);
 
     await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'no-preference' });
     await page.waitForTimeout(400);
@@ -524,7 +524,7 @@ async function main() {
     console.log('  composer: Quiet Instrument computed styles on the real 0.4 permission/plus/model/send controls and 300px model menu verified');
     console.log('  layout: clicking self-drawn rail switches the real 0.4 native panel; home restores');
     console.log('  menus: 0.4 native workspace context menu exposes both plugin entries and opens the shared picker; rail menu keyboard works');
-    console.log('  settings/themes/motion: native settings host, Qoder persistence, light/dark tokens, hover/reduced-motion verified');
+    console.log('  settings/themes/motion: native settings host, Floating persistence, light/dark tokens, hover/reduced-motion verified');
     if (UPDATE) for (const item of manifest.images) console.log(`  golden ${item.name}: ${item.width}x${item.height} sha256(RGBA) ${item.sha256RGBA.slice(0, 16)}…`);
     else for (const report of reports) console.log(`  pixel ${report.name}: ${report.identical ? 'identical' : `DIFF ${report.diffPixels}px`} (${report.baseline.width}x${report.baseline.height})`);
     if (consoleErrors.length) console.log(`  host console errors observed (non-plugin, informational): ${consoleErrors.length}`);

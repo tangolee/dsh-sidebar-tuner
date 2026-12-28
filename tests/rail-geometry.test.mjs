@@ -9,7 +9,7 @@ const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const source = fs.readFileSync(path.join(root, 'src', 'rail-geometry.js'), 'utf8');
 const sandbox = { Math };
 vm.createContext(sandbox);
-vm.runInContext(source + '\nthis.__api = { dshstRailGeometryFromRect, dshstRailCollapsedBoxFromRect, dshstRailHasLocalClass, dshstRailFallbackCollapsedGeometry, dshstSameGeometry, dshstQoderTopBounds, dshstQoderEffectiveOffset, dshstQoderNudgeOffset, dshstQoderDragOffset, dshstRailDropIndex, dshstRailMoveId, dshstRailCommitOrder, dshstComputeRailPlacement, useDshstRailGeometry };', sandbox);
+vm.runInContext(source + '\nthis.__api = { dshstRailGeometryFromRect, dshstRailCollapsedBoxFromRect, dshstRailHasLocalClass, dshstRailFallbackCollapsedGeometry, dshstSameGeometry, dshstFloatingTopBounds, dshstFloatingEffectiveOffset, dshstFloatingNudgeOffset, dshstFloatingDragOffset, dshstRailDropIndex, dshstRailMoveId, dshstRailCommitOrder, dshstComputeRailPlacement, useDshstRailGeometry };', sandbox);
 const api = sandbox.__api;
 
 test('rail geometry: scroll-rect measurements round the same four edges used by placement', () => {
@@ -37,36 +37,36 @@ test('rail geometry: native collapsed class is detected synchronously without wa
   assert.equal(api.dshstRailHasLocalClass(null, 'collapsed'), false);
 });
 
-test('rail geometry: Qoder bounds keep the anchor floor and footer clearance ceiling', () => {
-  assert.deepEqual({ ...api.dshstQoderTopBounds(100, 700, 200) }, { minTop: 100, maxTop: 492 });
-  assert.deepEqual({ ...api.dshstQoderTopBounds(100, 700.4, 200) }, { minTop: 100, maxTop: 492 });
-  assert.deepEqual({ ...api.dshstQoderTopBounds(100, 701, 0) }, { minTop: 100, maxTop: 693 });
-  assert.deepEqual({ ...api.dshstQoderTopBounds(100, 300, 400) }, { minTop: 100, maxTop: 100 });
+test('rail geometry: Floating bounds keep the anchor floor and footer clearance ceiling', () => {
+  assert.deepEqual({ ...api.dshstFloatingTopBounds(100, 700, 200) }, { minTop: 100, maxTop: 492 });
+  assert.deepEqual({ ...api.dshstFloatingTopBounds(100, 700.4, 200) }, { minTop: 100, maxTop: 492 });
+  assert.deepEqual({ ...api.dshstFloatingTopBounds(100, 701, 0) }, { minTop: 100, maxTop: 693 });
+  assert.deepEqual({ ...api.dshstFloatingTopBounds(100, 300, 400) }, { minTop: 100, maxTop: 100 });
 });
 
 test('rail geometry: effective offset clamps negative/overflowing values and handles rounding', () => {
-  assert.equal(api.dshstQoderEffectiveOffset(40, 100, 500), 40);
-  assert.equal(api.dshstQoderEffectiveOffset(500, 100, 500), 400);
-  assert.equal(api.dshstQoderEffectiveOffset(-80, 100, 500), 0);
-  assert.equal(api.dshstQoderEffectiveOffset(12.6, 100, 500), 13);
-  assert.equal(api.dshstQoderEffectiveOffset(0, 100, 100), 0);
+  assert.equal(api.dshstFloatingEffectiveOffset(40, 100, 500), 40);
+  assert.equal(api.dshstFloatingEffectiveOffset(500, 100, 500), 400);
+  assert.equal(api.dshstFloatingEffectiveOffset(-80, 100, 500), 0);
+  assert.equal(api.dshstFloatingEffectiveOffset(12.6, 100, 500), 13);
+  assert.equal(api.dshstFloatingEffectiveOffset(0, 100, 100), 0);
 });
 
 test('rail geometry: ArrowUp/ArrowDown nudges 8px, clamps at bounds and ignores other keys', () => {
-  assert.equal(api.dshstQoderNudgeOffset(8, 180, 'ArrowDown', 100, 300), 16);
-  assert.equal(api.dshstQoderNudgeOffset(8, 180, 'ArrowUp', 100, 300), 0);
-  assert.equal(api.dshstQoderNudgeOffset(12, 220, 'ArrowDown', 100, 220), 12, 'already at the upper bound');
-  assert.equal(api.dshstQoderNudgeOffset(0, 100, 'ArrowUp', 100, 300), 0, 'already at the anchor');
-  assert.equal(api.dshstQoderNudgeOffset(8, 180, 'Home', 100, 300), 8);
-  assert.equal(api.dshstQoderNudgeOffset(20, 160, 'ArrowUp', 100, 300), 12);
+  assert.equal(api.dshstFloatingNudgeOffset(8, 180, 'ArrowDown', 100, 300), 16);
+  assert.equal(api.dshstFloatingNudgeOffset(8, 180, 'ArrowUp', 100, 300), 0);
+  assert.equal(api.dshstFloatingNudgeOffset(12, 220, 'ArrowDown', 100, 220), 12, 'already at the upper bound');
+  assert.equal(api.dshstFloatingNudgeOffset(0, 100, 'ArrowUp', 100, 300), 0, 'already at the anchor');
+  assert.equal(api.dshstFloatingNudgeOffset(8, 180, 'Home', 100, 300), 8);
+  assert.equal(api.dshstFloatingNudgeOffset(20, 160, 'ArrowUp', 100, 300), 12);
 });
 
 test('rail geometry: pointer drag follows pixel deltas and clamps at anchor/upper limit', () => {
-  assert.equal(api.dshstQoderDragOffset(8, 188, 200, 224, 180, 500), 32);
-  assert.equal(api.dshstQoderDragOffset(8, 188, 200, 203, 180, 500), 11);
-  assert.equal(api.dshstQoderDragOffset(10, 190, 200, 100, 180, 400), 0, 'cannot drag above anchor');
-  assert.equal(api.dshstQoderDragOffset(10, 190, 200, 800, 180, 400), 220, 'clamps at upper rail bound');
-  assert.equal(api.dshstQoderDragOffset(0, 180, 200, 208, 180, 400), 8);
+  assert.equal(api.dshstFloatingDragOffset(8, 188, 200, 224, 180, 500), 32);
+  assert.equal(api.dshstFloatingDragOffset(8, 188, 200, 203, 180, 500), 11);
+  assert.equal(api.dshstFloatingDragOffset(10, 190, 200, 100, 180, 400), 0, 'cannot drag above anchor');
+  assert.equal(api.dshstFloatingDragOffset(10, 190, 200, 800, 180, 400), 220, 'clamps at upper rail bound');
+  assert.equal(api.dshstFloatingDragOffset(0, 180, 200, 208, 180, 400), 8);
 });
 
 test('rail geometry: drop target chooses the first slot whose midpoint is below the pointer', () => {
@@ -101,17 +101,17 @@ test('rail geometry: commit order keeps visible order and appends hidden ids onc
   assert.deepEqual(api.dshstRailCommitOrder([], ['a', 'b']), ['a', 'b']);
 });
 
-test('rail geometry: placement covers native expanded/collapsed and Qoder clamp behaviour', () => {
+test('rail geometry: placement covers native expanded/collapsed and Floating clamp behaviour', () => {
   const base = {
     geom: { left: 20, top: 40, maxHeight: 600 }, collapsedBox: { top: 33, maxHeight: 580 },
-    nativeCollapsed: false, qoderStyle: false, savedOffset: 20, liveOffset: 20,
+    nativeCollapsed: false, floatingStyle: false, savedOffset: 20, liveOffset: 20,
     anchorTop: 40, bottomLimit: 800, railHeight: 200,
   };
   assert.deepEqual({ ...api.dshstComputeRailPlacement(base) }, { effectiveOffset: 20, railLeftPx: 20, railTopPx: 40, railMaxHeightPx: 600 });
   assert.deepEqual({ ...api.dshstComputeRailPlacement({ ...base, nativeCollapsed: true }) }, { effectiveOffset: 20, railLeftPx: 8, railTopPx: 33, railMaxHeightPx: 580 });
-  assert.deepEqual({ ...api.dshstComputeRailPlacement({ ...base, qoderStyle: true }) }, { effectiveOffset: 20, railLeftPx: 20, railTopPx: 60, railMaxHeightPx: 600 });
-  assert.deepEqual({ ...api.dshstComputeRailPlacement({ ...base, qoderStyle: true, liveOffset: 900 }) }, { effectiveOffset: 552, railLeftPx: 20, railTopPx: 592, railMaxHeightPx: 600 });
-  assert.deepEqual({ ...api.dshstComputeRailPlacement({ ...base, qoderStyle: true, liveOffset: -80 }) }, { effectiveOffset: 0, railLeftPx: 20, railTopPx: 40, railMaxHeightPx: 600 });
-  assert.deepEqual({ ...api.dshstComputeRailPlacement({ ...base, geom: null, qoderStyle: true, savedOffset: 20, liveOffset: 20, anchorTop: 0 }) }, { effectiveOffset: 20, railLeftPx: 0, railTopPx: 0, railMaxHeightPx: undefined });
+  assert.deepEqual({ ...api.dshstComputeRailPlacement({ ...base, floatingStyle: true }) }, { effectiveOffset: 20, railLeftPx: 20, railTopPx: 60, railMaxHeightPx: 600 });
+  assert.deepEqual({ ...api.dshstComputeRailPlacement({ ...base, floatingStyle: true, liveOffset: 900 }) }, { effectiveOffset: 552, railLeftPx: 20, railTopPx: 592, railMaxHeightPx: 600 });
+  assert.deepEqual({ ...api.dshstComputeRailPlacement({ ...base, floatingStyle: true, liveOffset: -80 }) }, { effectiveOffset: 0, railLeftPx: 20, railTopPx: 40, railMaxHeightPx: 600 });
+  assert.deepEqual({ ...api.dshstComputeRailPlacement({ ...base, geom: null, floatingStyle: true, savedOffset: 20, liveOffset: 20, anchorTop: 0 }) }, { effectiveOffset: 20, railLeftPx: 0, railTopPx: 0, railMaxHeightPx: undefined });
   assert.equal(typeof api.useDshstRailGeometry, 'function');
 });

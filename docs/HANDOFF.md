@@ -1,6 +1,6 @@
 # sidebar-tuner 开发规范与交接文档
 
-> 适用版本：`0.5.12` 正式版（DSH 0.4.0-rc.1 适配 + Qoder 折叠锚点/拖动上限修复；延续 0.5.11 深色行去卡片化、0.5.10 Quiet Instrument）
+> 适用版本：`0.5.12` 正式版（DSH 0.4.0-rc.1 适配 + 悬浮条折叠锚点/拖动上限修复；延续 0.5.11 深色行去卡片化、0.5.10 Quiet Instrument）
 > 基线仓库：`D:\Develop\gitrepository\dsh-sidebar-tuner`
 > 远端：`https://github.com/tangolee/dsh-sidebar-tuner.git`
 > 最后核验：2026-12-27，真实 Electron Desktop RC1（含折叠态拖动）、官方 npm runtime RC1 web、alpha.1 回归通过；发布记录见 §24
@@ -24,7 +24,7 @@
 | `0.5.11-alpha.0` | 深色模式列表行去卡片化实测（来自社区 issue #3；仅暗色行 elevation） | 用户实装确认，并入 0.5.11 正式版 |
 | `0.5.11` | 响应社区 issue #3：深色模式侧栏行去卡片化正式发布 | **正式版，见 §23** |
 | `0.5.12-alpha.0` | DSH 0.4.0-rc.1 适配起点：默认测试切RC1、兼容文档与双宿主基线 | 已并入0.5.12正式版，见 §24 |
-| `0.5.12` | DSH 0.4.0-rc.1 正式适配 + 真实桌面Qoder折叠锚点/拖动上限修复 | **正式版，见 §24** |
+| `0.5.12` | DSH 0.4.0-rc.1 正式适配 + 真实桌面悬浮条折叠锚点/拖动上限修复 | **正式版，见 §24** |
 | `0.5.13` | 性能优化及其他后续改善（继续顺延，范围待定） | 规划 |
 | `0.6.0` | 结构整理正式版：拆组件、schema、CSS、测试升级 | 规划；行为与性能基线后的版本一致 |
 
@@ -33,25 +33,25 @@
 - **来源与版本**：`0.5.10-alpha.0` 先在 `feat/0.5.10-alpha.0-composer-controls` 完成视觉实验并推送，本机拉取后由正式化提交改为 `0.5.10` 并快进并入 `main`。alpha 阶段“本地、不推送”的描述已过时；alpha 仅保留为 CHANGELOG 里程碑，不是本次 npm 发布目标。
 - **产品范围**：新增 `src/styles/composer.css`（构建顺序 `conversation.css → composer.css`，DEV 才追加 `dev.css`），生产 `client.js` **466108 bytes**。Quiet Instrument 只读样式覆盖权限/加号同一中性纸面工具家族、模型低对比胶囊与柔和推理伴随文字、300px 纯色纸面模型/推理菜单（含三级 agent-team 开关与搜索）、32px 轻拟态发送圆钮；正式化实测发现 alpha 选择器误把 DSH 0.4 真实触发器的图标/文字结构当成旧夹具形状，已改为兼容两种结构并增加真实 0.4 computed-style 回归：跟随明暗主题与减弱动态，随侧栏管理总开关停用。无 JS/DOM 接管、无新设置项、无新运行时依赖。
 - **明确边界**：权限弹层是共享 `Menu` portal，无独立稳定根节点，本轮不全局改共享菜单；权限风险语义色无独立稳定钩子，保留宿主语义图标，不按文字猜色；没有 Quiet Instrument 独立开关，统一由总开关启停。原定性能优化顺延到 0.5.11，本版不宣称性能改动。
-- **验证**：静态门禁扩为 **19/19**，新增 composer 只读/稳定钩子/无 blur 无关键帧约束并把 composer.css 纳入无强制声明和无布局过渡护栏；单测 **51/51**；两套浏览器 fixture smoke 通过，sidebar 新增旧/新两种模型触发器形状、团队图标排除、推理点/字号/透明度和减弱动态断言，并在读取最终 computed matrix 前等完 150ms 滑块过渡（消除 alpha 首轮偶发读到 14.9818px 的竞态）。真实 Electron 0.3.0-rc.5 四图逐像素通过：因版本字串/重录设置的页更新；与0.5.9旧基线比 native RGBA不变，Qoder light/dark仅分别差1/2像素（最大通道差1，设备像素420,6–8处），重录后多次逐像素一致。官方 DSH 0.4.0-alpha.1 web 四图逐像素通过，native/Qoder 三张RGBA哈希与0.5.9相同，仅设置页随版本字串更新；真实0.4 composer 已验证权限/加号 ink 与纸底、模型标签主墨/500字重/20px行高、嵌套星标强调色、32px发送圆钮、模型菜单300px/16px圆角/纯色/6px内距。发布前还须 `git diff --check`、文档禁词检查、npm 包清单核对。
+- **验证**：静态门禁扩为 **19/19**，新增 composer 只读/稳定钩子/无 blur 无关键帧约束并把 composer.css 纳入无强制声明和无布局过渡护栏；单测 **51/51**；两套浏览器 fixture smoke 通过，sidebar 新增旧/新两种模型触发器形状、团队图标排除、推理点/字号/透明度和减弱动态断言，并在读取最终 computed matrix 前等完 150ms 滑块过渡（消除 alpha 首轮偶发读到 14.9818px 的竞态）。真实 Electron 0.3.0-rc.5 四图逐像素通过：因版本字串/重录设置的页更新；与0.5.9旧基线比 native RGBA不变，floating light/dark仅分别差1/2像素（最大通道差1，设备像素420,6–8处），重录后多次逐像素一致。官方 DSH 0.4.0-alpha.1 web 四图逐像素通过，native/floating 三张 RGBA哈希与0.5.9相同，仅设置页随版本字串更新；真实0.4 composer 已验证权限/加号 ink 与纸底、模型标签主墨/500字重/20px行高、嵌套星标强调色、32px发送圆钮、模型菜单300px/16px圆角/纯色/6px内距。发布前还须 `git diff --check`、文档禁词检查、npm 包清单核对。
 - **回退/升级**：源码可 `git switch main`；本机 desktop profile 发布后切回 npm 在线正式版 `dsh-sidebar-tuner@0.5.10`，上一版0.5.9备份保留在 E 临时目录直到新版验证完成。
 
 ### 0.5.11 正式版状态（深色列表行去卡片化）
 
 - **来源**：社区反馈 GitHub issue #3「系统调深色模式后，样式太难看了，期望调整下」；`0.5.11-alpha.0` 在 `feat/0.5.11-alpha.0-dark-sidebar` 从0.5.10切出实现并链接到本机desktop profile，用户手测回复“可以了，发布一下新版，然后changelog引用一下issue”。正式化把版本改为 `0.5.11`，README/CHANGELOG引用 issue 并记录最终效果。alpha仅作历史里程碑，不是发布目标。
 - **产品范围**：只改 `src/styles/rail.css`，新增 `body[data-ds-dark-theme]` 深色行去 elevation 覆盖：工作区行、选中会话行以及工作区/普通会话/选中会话的 hover 状态取消插件绘制 `box-shadow` 和 `translate`，用宿主表面/底色/间距承担层次；不新增脚本、观察器、设置或运行时依赖。生产 `client.js` **467663 bytes**。
-- **明确保留**：亮色全部 elevation/微位移与动画；暗色宿主 hover/选中底色、键盘焦点、拖拽插入指示；运行中会话伪元素呼吸/扫光；Qoder rail 外观、新建会话按钮、暗色彩虹色板、Quiet Instrument 均未改。该版只验证并修复列表行卡片轮廓，不宣称暗色全部视觉问题已做完。
-- **验证**：check **19/19**、unit **51/51**、timeline/sidebar两套 fixture smoke通过；sidebar smoke新增亮色投影保留、暗色工作区/选中/运行中静止与 hover `shadow:none`/`translate:none`、移除深色标记恢复亮色规则。真实 Electron0.3.0-rc.5四图与官方DSH0.4.0-alpha.1 web四图正常verify全部identical。与0.5.10基线比，两套 native light/Qoder light RGBA哈希保持（oldHost31ac…/bf4c…，web554f…/208d…），仅设置页版本字串及Qoder dark变；最终dark哈希 oldHost e9ee4625…、web4a923b4f…。两套基线manifest pluginVersion均已0.5.11。
+- **明确保留**：亮色全部 elevation/微位移与动画；暗色宿主 hover/选中底色、键盘焦点、拖拽插入指示；运行中会话伪元素呼吸/扫光；悬浮条 外观、新建会话按钮、暗色彩虹色板、Quiet Instrument 均未改。该版只验证并修复列表行卡片轮廓，不宣称暗色全部视觉问题已做完。
+- **验证**：check **19/19**、unit **51/51**、timeline/sidebar两套 fixture smoke通过；sidebar smoke新增亮色投影保留、暗色工作区/选中/运行中静止与 hover `shadow:none`/`translate:none`、移除深色标记恢复亮色规则。真实 Electron0.3.0-rc.5四图与官方DSH0.4.0-alpha.1 web四图正常verify全部identical。与0.5.10基线比，两套 native light/floating light RGBA哈希保持（oldHost31ac…/bf4c…，web554f…/208d…），仅设置页版本字串及floating dark变；最终dark哈希 oldHost e9ee4625…、web4a923b4f…。两套基线manifest pluginVersion均已0.5.11。
 - **实测与升级**：desktop profile在实测阶段是 `link:D:/Develop/Repository/dsh-sidebar-tuner`，发布npm可读后切回 `dsh-sidebar-tuner@0.5.11` 在线精确版并核对产物哈希。原在线0.5.10备份 `E:\AI\cache\temp\online-0.5.10-to-link-0.5.11-alpha.0-20261226-174832`；本轮发布前不自动重启用户DSH。CHANGELOG正式条目含 issue #3 链接及反馈/原因/调整/范围/验证。
 
-### 0.5.12 正式版状态（DSH 0.4.0-rc.1 适配 + Qoder 折叠几何修复）
+### 0.5.12 正式版状态（DSH 0.4.0-rc.1 适配 + 悬浮条折叠几何修复）
 
 - **背景**：用户先要求“检查适配”，实测确认0.5.11基础面通过；随后要求正式适配，最后要求“仔细过代码→测试→提交GitHub Release/npm，changelog写明适配版本范围”。分支 `feat/0.5.12-alpha.0-dsh-0.4.0-rc.1` 从main@4e45da4切出，alpha.0走过默认测试切换与兼容文档，正式化时纳入真实RC1报告修复后改为 `0.5.12`。
 - **适配版本范围**：`engines.dsh`、`dsh.engines.dsh`、`dsh.compatibility.dsh` = `>=0.3.0-rc.1 <0.4.0 || >=0.4.0-alpha.1 <0.5.0-0`；`engines.node >=20`。前者覆盖0.3.0-rc.1起0.3线；后者覆盖0.4.0-alpha.1起所有0.4预发布/RC/稳定与后续0.4.x；不接受0.5预发布。范围未修改（原本接受RC1），CHANGELOG正式首条明确写出该范围及实测宿主。
-- **RC1真实桌面修复（关键，不可回退）**：用户实测截图反馈折叠态Qoder悬浮条直接贴左缘，上拖无限位。实际探针：展开 rail `{x:8,y:140,w:40,h:166}`、root280宽、scroll `{x:8,y:140,w:264,h:606}`、foot top746；原生收起后RC1 root/scroll瞬间变0宽，rail变 `{x:0,y:52,w:40,h:207}` inline left0/top52，qoderOffset仍0。根因：`useDshstRailGeometry` 用桥接 `data-dshst-part~="sidebar-collapsed"`，桥接tag在rAF晚一帧；几何更新却先读到过渡零宽矩形并当展开态写入geom，污染anchor left/top与上界。修复：`rail-geometry.js` 新增纯 `dshstRailHasLocalClass(classes,'collapsed')`，同步读取root.classList的哈希本地名，OR保留原part检测；折叠开始即走冻结展开geom/记录collapsedBox分支，绝不让过渡矩形覆盖anchor。无需改持久schema；旧越界offset仍由effectiveOffset钳制归一。
-- **修复后行为**：折叠Qoder保持展开左锚点8px（实际原生几何）与上锚点140，不再贴0；下拖范围由anchor到footer上8px减rail高，实测+72px预览/持久化正常；再从下方向窗口顶部拖，预览严格夹回anchor140，且期间stored offset仍为上次值不提前落盘，松手提交0并恢复x8/y140；展开恢复原位置。Native compact/Qoder rail其他行为不改。
+- **RC1真实桌面修复（关键，不可回退）**：用户实测截图反馈折叠态悬浮条直接贴左缘，上拖无限位。实际探针：展开 rail `{x:8,y:140,w:40,h:166}`、root280宽、scroll `{x:8,y:140,w:264,h:606}`、foot top746；原生收起后RC1 root/scroll瞬间变0宽，rail变 `{x:0,y:52,w:40,h:207}` inline left0/top52，floatingOffset仍0。根因：`useDshstRailGeometry` 用桥接 `data-dshst-part~="sidebar-collapsed"`，桥接tag在rAF晚一帧；几何更新却先读到过渡零宽矩形并当展开态写入geom，污染anchor left/top与上界。修复：`rail-geometry.js` 新增纯 `dshstRailHasLocalClass(classes,'collapsed')`，同步读取root.classList的哈希本地名，OR保留原part检测；折叠开始即走冻结展开geom/记录collapsedBox分支，绝不让过渡矩形覆盖anchor。无需改持久schema；旧越界offset仍由effectiveOffset钳制归一。
+- **修复后行为**：折叠悬浮条保持展开左锚点8px（实际原生几何）与上锚点140，不再贴0；下拖范围由anchor到footer上8px减rail高，实测+72px预览/持久化正常；再从下方向窗口顶部拖，预览严格夹回anchor140，且期间stored offset仍为上次值不提前落盘，松手提交0并恢复x8/y140；展开恢复原位置。Native compact/悬浮条其他行为不改。
 - **其他适配**：实际本机DSH Desktop已为0.4.0-rc.1（build ffc697be…）；官方runtime隔离装到 `E:\AI\cache\dsh-runtimes\dsh-0.4.0-rc.1`；`tests/host/dsh040-web-smoke.mjs` 默认RC1（alpha.1可env回退），`packPlugin` 在无npm_execpath时找 bundled npm-cli，直接node执行也可用；`real-host-smoke.mjs`同样补fallback。RC1 UI变更静态核对过InputBar display:contents模型/附件包裹、Sidebar去quietBars、Workspace仅搜索拆组件、TurnNavigator CSS槽变量、CodeBlock引用注册、Menu焦点返回，不触碰插件稳定钩子。无其他生产CSS/JS改动、无新依赖/设置。
-- **验证终值**：生产 `client.js` **468430 bytes**；check **19/19**、unit **52/52**（新增collapsed class检测用例）；timeline/sidebar fixture smoke 通过，sidebar新增折叠Qoder保持x/y锚点断言；真实Electron RC1四图identical并新增真实native折叠按钮+Qoder pointer拖动上界回归；官方runtime RC1 web四图identical；alpha.1兼容回归identical。RC1 Electron四图RGBA：native31ac10f4…/settingsa6d51c9d…/qoder lightbf4c23c6…/darke9ee4625…；RC1 web四图：native554f788e…/settings097a2f17…/qoder light208d591d…/dark4a923b4f…；alpha.1 web与RC1同四hash（设置页也同版本字串）。旧Electron0.3基线保留pluginVersion0.5.11原样，新RC1 desktop/web基线及alpha.1字串同步0.5.12。
+- **验证终值**：生产 `client.js` **468430 bytes**；check **19/19**、unit **52/52**（新增collapsed class检测用例）；timeline/sidebar fixture smoke 通过，sidebar新增折叠悬浮条保持x/y锚点断言；真实Electron RC1四图identical并新增真实native折叠按钮+悬浮条指针拖动上界回归；官方runtime RC1 web四图identical；alpha.1兼容回归identical。RC1 Electron四图RGBA：native31ac10f4…/settingsa6d51c9d…/floating lightbf4c23c6…/darke9ee4625…；RC1 web四图：native554f788e…/settings097a2f17…/floating light208d591d…/dark4a923b4f…；alpha.1 web与RC1同四hash（设置页也同版本字串）。旧Electron0.3基线保留pluginVersion0.5.11原样，新RC1 desktop/web基线及alpha.1字串同步0.5.12。
 - **发布动作**：正式提交推功能分支、main快进、annotated tag `v0.5.12`；GitHub Release notes取正式CHANGELOG含适配范围与修复；npm public发布后轮询核对latest/integrity；本机desktop profile切回npm在线精确0.5.12并核对installed client哈希。实测desktop运行RC1并能加载0.5.12。
 
 **原则：** 0.5.7 起每个 alpha 顺手还一小块结构债，不要把所有维护工作留到 0.6.0。
@@ -80,9 +80,9 @@ src/
   i18n.js         8 语言 × ui/settings/common 文案；Intl 格式与 locale 绑定
   icons.js        Lucide 1.94.0 图标库 + SVG 序列化（生成数据，不要手改）
   store.js        本地状态 schema、清洗、迁移、订阅（当前 STATE_VERSION = 2）
-  rail-geometry.js rail 测量/折叠框/Qoder 边界/拖拽排序/placement 纯函数 + useDshstRailGeometry
+  rail-geometry.js rail 测量/折叠框/悬浮条边界/拖拽排序/placement 纯函数 + useDshstRailGeometry
   rail-drag.js    条目拖拽状态机 useDshstRailDrag（阈值/预览/自动滚动/ghost/click suppression）
-  rail-grip.js    Qoder 握把移动状态机 useDshstRailGripMove
+  rail-grip.js    悬浮条握把移动状态机 useDshstRailGripMove
   rail-overlays.js overlay 状态/焦点/四路 Esc/scrim/请求订阅 useDshstRailOverlays
   rail-overlays-view.js IconPicker / ColorPicker / RailContextMenu 纯渲染
   rail-surface-view.js rail nav/grip/按钮/ghost/retract 等纯渲染组合
@@ -339,7 +339,7 @@ someField: {
 - 规则：
   - 新功能必须至少加行为级单测（Node test / VM fake DOM）或 Playwright smoke；静态检查只保留关键不变量（版本、产物、无 dev 泄漏、关键选择器/属性门控）。
   - 不删除既有检查来“让测试变绿”；若为去脆性移除历史实现断言，必须在记录中说明未自动化的风险与替代验证计划。
-  - 行为覆盖优先顺序：时间线浏览器 smoke 已落地；通用侧栏浏览器 smoke 也已落地（原生/Qoder/折叠/菜单/图标/颜色/拖拽/彩虹/底栏/总开关）。拆 `rail.js`/`rail.css` 前必须保持两套 smoke 常绿；像素级视觉基线尚未固化。
+  - 行为覆盖优先顺序：时间线浏览器 smoke 已落地；通用侧栏浏览器 smoke 也已落地（原生/悬浮条/折叠/菜单/图标/颜色/拖拽/彩虹/底栏/总开关）。拆 `rail.js`/`rail.css` 前必须保持两套 smoke 常绿；像素级视觉基线尚未固化。
 - 运行中会话扫光（alpha.0）已有无头 fixture 验证；alpha.1 时间线有浏览器 smoke + 实机核验。
 
 ---
@@ -350,7 +350,7 @@ someField: {
 |---|---|---|---|
 | ✅ 已完成 | `store.js`（还债 `bee7ee0`） | 字段默认/清洗/克隆/重置/自定义检测手工重复 | 已改为 `DSHST_STATE_FIELDS` 声明式字段表 + 生成 helpers；`settings.js` 只保留一行接入；store 单测 14 项，全套 44 项覆盖 |
 | ✅ 已完成 | `scripts/check.mjs`（还债 `27b42fe`） | 75 条超长源码子串断言脆弱、重构易误报 | 已收敛至14条发布/架构不变量（5.8KB）；行为由 44 项单测 + 两套浏览器 smoke 承担。历史 rail 视觉细节暂无逐项像素自动化 |
-| ✅ 已完成 | 通用侧栏浏览器行为网（本次还债） | 静态门禁收敛后，老侧栏交互缺少行为覆盖 | 新增 `sidebar-smoke`：真实构建 client.js 在 fixture 中跑原生/Qoder/折叠/菜单/图标取色/自定义色/鼠标拖拽/彩虹/底栏折叠/reload 持久化/总开关。见第 12 节 |
+| ✅ 已完成 | 通用侧栏浏览器行为网（本次还债） | 静态门禁收敛后，老侧栏交互缺少行为覆盖 | 新增 `sidebar-smoke`：真实构建 client.js 在 fixture 中跑原生/悬浮条/折叠/菜单/图标取色/自定义色/鼠标拖拽/彩虹/底栏折叠/reload 持久化/总开关。见第 12 节 |
 | ✅ 动作接线已完成（§14） | `rail.js` + 8 个 rail-* 模块 | `rail.js` 495 行，`SidebarRail` 77 行；组件仅保留展示值派生与 `RailSurfaceView` props 组装，动作/提示事件已进 `rail-actions.js`；状态/effect 仍在各职责 hook | 八刀完成（geometry/drag/grip/overlays state/overlays view/surface view/rail-host/actions）+ CSS 领域拆分；两套 smoke 通过，新补显隐切换与 rail-only 重置断言。下一优先：真实宿主/像素基线或性能量化（0.5.9），不再为拆而拆 |
 | ✅ 强制声明已清零（§16） | `rail.css` / `timeline.css` / `conversation.css` / `dev.css` | 历史层叠依赖 136 处强制声明确保覆盖；`body[data-dshst-ui]` 前缀仍多，但承担插件所有权/隔离与特异性，不能机械删除 | 全部样式域强制声明降为 0；宿主覆盖由属性作用域，减弱动态由匹配同等特异性+后序来源承担；第18条静态不变量 + sidebar smoke computed 断言保护。剩余：重复门控/token 属有意隔离，后续仅在有像素基线时做可读性整理，不靠删前缀冒险 |
 | ✅ 真实宿主网已建立（§17） | `tests/host/real-host-smoke.mjs` + `png.mjs` + `tests/host/baselines/` | 过去只有 fixture 浏览器 smoke，真实 Electron 整壳、设置宿主、深色/减弱动态只能靠人工 CUA；普通截图无基线且每次全新 profile 要重新登录 | `npm run test:host` 复用专用已引导 profile，只替换当前打包插件并清插件偏好；驱动真实 Electron 渲染器，断言挂载/设置/主题/减弱动态并逐像素核对4张插件区域 golden；`--update` 显式重录。剩余：真实多轮会话星轨/长历史/流式/拖拽/真实计费卡片等数据场景仍需后续专用 fixture（不能把新网当全量会话验收） |
@@ -366,8 +366,8 @@ someField: {
 2. ✅ State schema 重构第一步已完成（字段表生成 default/sanitize/clone/reset/hasCustom）。
 3. ✅ 时间线浏览器 smoke 已落地（真实构建 client.js/设置/Store/CSS；宿主 DOM/服务为 fixture，不等同真实 DSH 页面；真实宿主仍靠 CUA 实机）。
 4. ✅ `scripts/check.mjs` 已收敛至 14 条；后续新约束一律优先进行为测试或浏览器 smoke。
-5. ✅ **通用侧栏浏览器 smoke 已落地**（本次）：原生/Qoder/原生折叠/Qoder 折叠收起/展开、grip 键盘偏移、图标选择/恢复 native、rail/workspace 自定义色、原生 workspace 菜单贡献、真实鼠标拖拽排序、底部折叠、reload 持久化、总开关与偏好保留。仍是 fixture 非真实 DSH 整页；像素基线未固化。
-6. 🟡 `SidebarRail` 前七刀已完成：几何、条目拖拽、Qoder 握把、overlays 状态、overlays 组件、渲染面 `RailSurfaceView`、宿主状态/发布 `rail-host.js`（store/entries 订阅 + body attrs/vars + native collapse flag）。CSS 已拆 settings/dev。下一步优先补真实宿主/像素 smoke 或收口剩余约 149 行 actions/props；行为不变，两套 smoke 常绿。
+5. ✅ **通用侧栏浏览器 smoke 已落地**（本次）：原生/悬浮条/原生折叠/悬浮条折叠收起/展开、grip 键盘偏移、图标选择/恢复 native、rail/workspace 自定义色、原生 workspace 菜单贡献、真实鼠标拖拽排序、底部折叠、reload 持久化、总开关与偏好保留。仍是 fixture 非真实 DSH 整页；像素基线未固化。
+6. 🟡 `SidebarRail` 前七刀已完成：几何、条目拖拽、悬浮条握把、overlays 状态、overlays 组件、渲染面 `RailSurfaceView`、宿主状态/发布 `rail-host.js`（store/entries 订阅 + body attrs/vars + native collapse flag）。CSS 已拆 settings/dev。下一步优先补真实宿主/像素 smoke 或收口剩余约 149 行 actions/props；行为不变，两套 smoke 常绿。
 7. ✅ CSS 拆 settings/dev 已完成（本次）；后续收口 rail.css 剩余 !important/body 前缀并整理 token，每次动样式跑截图对比，逐步补像素基线。
 8. 0.5.9 性能基线：启动挂载、idle CPU/内存、流式响应时帧率、hover/drag/scroll latency、多个 running 会话动画、bundle size；先 profile 再改。
 
@@ -501,7 +501,7 @@ smoke 断言（真实浏览器执行，不用 jsdom/字符串模拟行为）：
 - `scripts/check.mjs`：**75 条 → 14 条**，50,526 → 5,841 bytes；由不可读的单行超长断言改为按「发布边界 / 产物与宿主契约 / 样式与时间线边界」分组的短不变量。
 - 保留 14 条：版本一致、包入口、npm files 精确白名单且零运行时依赖、宿主只读路由与默认鉴权、单 insert patch、构建产物可解析/ModuleLoader/内联CSS、仅必需注入与可选服务按需解析、官方槽+宿主导航、无 dev/旧注入/合成指针、桥接 local class、默认关闭+ui门控+不碰原生折叠按钮、无 backdrop-filter 且 transition 不动尺寸、timeline 模块纯声明无 CJK、timeline 属性成对清理 + reduced-motion。
 - 移除 61 条历史功能实现快照（alpha.3–0.5.6 的具体源码片段/CSS 变量/文案长串）：这些不是行为测试，保留 git 历史可追溯。已有行为覆盖：bridge 3、i18n 12、rainbow 5、store 14、时间线浏览器 smoke。
-- **明确未自动化风险**：老侧栏视觉/交互（Qoder 拖拽、底部折叠、右键色卡、彩虹渲染、悬停微动效、扫光等）移除静态断言后没有逐项浏览器测试。因此下一步不是直接大拆 rail，而是先补通用侧栏浏览器 smoke/截图基线；在安全网建立前避免大面积改 rail/CSS。
+- **明确未自动化风险**：老侧栏视觉/交互（悬浮条拖拽、底部折叠、右键色卡、彩虹渲染、悬停微动效、扫光等）移除静态断言后没有逐项浏览器测试。因此下一步不是直接大拆 rail，而是先补通用侧栏浏览器 smoke/截图基线；在安全网建立前避免大面积改 rail/CSS。
 - 生产代码与构建产物本次不改；不改版本；单测仍 34/34，时间线 smoke 仍通过，npm 发布清单仍 11 文件。
 
 > 状态：已提交为 `27b42fe refactor(0.5.7-alpha.1): 静态门禁收敛为发布与架构不变量`（未推送）。
@@ -516,7 +516,7 @@ smoke 断言（真实浏览器执行，不用 jsdom/字符串模拟行为）：
 
 行为断言：
 
-1. 初始原生展开：rail `data-dshst-ready=1`，三个官方条目按注册顺序渲染，初始图标是各自 native component，home 为活动态，无 Qoder/折叠类；foot toggle 已注入且 aria-expanded=true。
+1. 初始原生展开：rail `data-dshst-ready=1`，三个官方条目按注册顺序渲染，初始图标是各自 native component，home 为活动态，无 悬浮条/折叠类；foot toggle 已注入且 aria-expanded=true。
 2. 宿主委托：点自动化条目与 home 只写入模拟 layout.selectPanel（`automation`, `null`），不调用 toggleSidebar；无自定义导航逻辑被触发。
 3. 右键菜单与图标：role=menu 打开，3 个 menuitemcheckbox；选「更改图标…」→ 326+ Lucide 选项；选第 38 个后 localStorage icons.files=解析出的 key，条目 native component 被替换为 SVG；菜单/取色器关闭。
 4. 图标列自定义色：右键颜色 → Hex `#12AB34` 应用 → store 规范化 `#12ab34`，只给 files 按钮加 data-dshst-color/--dshst-rail-color，过渡后 computed color=rgb(18,171,52)。
@@ -524,12 +524,12 @@ smoke 断言（真实浏览器执行，不用 jsdom/字符串模拟行为）：
 6. 拖拽排序：真实 Playwright mouse down/move/up 把 notes 拖到 files 上方 → order=['notes','files','automation'] 持久化，按钮 DOM 顺序一致。
 7. 底栏折叠：注入的 `.dshst-footToggle` 点击 → body data-dshst-foot-folded、store.footFolded=true、aria-expanded=false、原生 footer-actions computed display:none、settingsArea 仍显示；再点展开恢复。
 8. reload：重新 boot 真实 client 后恢复顺序/图标/两处自定义色/workspace glyph/rainbow icons/tone/pinned footer 折叠状态；展开 footer 恢复且 store.footFolded=false；右键改图标→「原生图标」恢复该条目的 native component 并清 icons.files，再重新选一枚库图标用于后面的总开关保留检查。
-9. Qoder：真实设置页 radio 切「悬浮风格」→ rail--qoder + grip 出现、backdropFilter=none、store.railStyle=qoder。grip ArrowDown → store qoderOffset>0 且 rail boundingBox.y 真下移；ArrowUp 归 0。
-10. 折叠分支：宿主 root 加 `abc123_collapsed` → bridge 重新标记；Qoder 折叠保留浮动 rail 且不设 native-collapsed 标志，显示 fold 按钮；点 fold → rail DOM 消失、只剩 `.dshst-railUnfold`、store.railFolded=true；点展开恢复 rail、railFolded=false。切回紧凑原生仍折叠 → rail--collapsed-native、body native-collapsed、computed left=8px；展开撤销。
+9. 悬浮条：真实设置页 radio 切「悬浮条」→ rail--floating + grip 出现、backdropFilter=none、store.railStyle=floating。grip ArrowDown → store floatingOffset>0 且 rail boundingBox.y 真下移；ArrowUp 归 0。
+10. 折叠分支：宿主 root 加 `abc123_collapsed` → bridge 重新标记；悬浮条折叠保留浮动 rail 且不设 native-collapsed 标志，显示 fold 按钮；点 fold → rail DOM 消失、只剩 `.dshst-railUnfold`、store.railFolded=true；点展开恢复 rail、railFolded=false。切回紧凑原生仍折叠 → rail--collapsed-native、body native-collapsed、computed left=8px；展开撤销。
 11. 总开关：真实设置 switch 关 → store.enabled=false、body data-dshst-off、rail/retract handle 消失、时间线属性移除、foot toggle computed display:none、设置页仍可见；原图标/颜色/顺序保留。重开 → rail 回来、off 属性移除、timeline pos=right 恢复、自定义色与顺序保留。
 12. pageerror/console.error 为 0，插件首载+刷新 mounted 各一次。
 
-**边界**：仍是 fixture 不是真实 DSH Electron 整页；没有验证真实宿主会话数据、右栏展开几何、屏幕阅读器、像素级截图差异、Qoder grip 的指针拖拽（只测键盘 nudge）、底栏在真实计费插件卡片高度下的表现。下一步可先做 `SidebarRail` 小范围纯函数/hook 提取并保持这两套 smoke 常绿；真实宿主或视觉基线需要 CI/授权环境另补。
+**边界**：仍是 fixture 不是真实 DSH Electron 整页；没有验证真实宿主会话数据、右栏展开几何、屏幕阅读器、像素级截图差异、悬浮条握把 的指针拖拽（只测键盘 nudge）、底栏在真实计费插件卡片高度下的表现。下一步可先做 `SidebarRail` 小范围纯函数/hook 提取并保持这两套 smoke 常绿；真实宿主或视觉基线需要 CI/授权环境另补。
 
 > 状态：已提交为 `7a26601 test(0.5.7-alpha.1): 增加通用侧栏浏览器行为 smoke（还债）`（未推送）。
 
@@ -539,9 +539,9 @@ smoke 断言（真实浏览器执行，不用 jsdom/字符串模拟行为）：
 
 - `src/rail-geometry.js`（172 行）：独立纯函数 + `useDshstRailGeometry`，构建顺序在 `rail.js` 前。
   - 测量：`dshstRailGeometryFromRect`、`dshstRailCollapsedBoxFromRect`、`dshstRailFallbackCollapsedGeometry`、`dshstSameGeometry`（round/折叠 top-7/标题栏高度/最低 240/展开有效性）。
-  - Qoder：`dshstQoderTopBounds`（上界 anchor、下界 footer 上方 8px 整高）、`dshstQoderEffectiveOffset`（保存/预览 offset 夹紧）、`dshstQoderNudgeOffset`（方向键 8px、到界不再写入）。
+  - 悬浮条：`dshst悬浮条TopBounds`（上界 anchor、下界 footer 上方 8px 整高）、`dshst悬浮条EffectiveOffset`（保存/预览 offset 夹紧）、`dshst悬浮条NudgeOffset`（方向键 8px、到界不再写入）。
   - 拖拽：`dshstRailDropIndex`（首个中点指针下方，保留缺失元素跳过与最后默认）、`dshstRailMoveId`（保留原数组移出后再按旧 target 插入的既有语义）、`dshstRailCommitOrder`（可见顺序 + 隐藏项追加）。
-  - 渲染放置：`dshstComputeRailPlacement`（native 展开/折叠、Qoder 浮动、geom=null 的 left/top/maxHeight/effectiveOffset）。
+  - 渲染放置：`dshstComputeRailPlacement`（native 展开/折叠、悬浮条浮动、geom=null 的 left/top/maxHeight/effectiveOffset）。
   - `useDshstRailGeometry(navRef, footFolded)`：移出 rail 高度 ResizeObserver 与 scroll-region/foot-area 几何测量两个 effect；保留原有观察范围（只观察侧栏槽，不监听正文流）、折叠时 fallback geom 与 collapsed box、展开尺寸有效性阈值。
 - `tests/rail-geometry.test.mjs`：9 项测试覆盖上述纯函数边界/夹紧/既有排序语义/各类 placement/hook 导出；全套单测 **43/43**。
 - `src/rail.js`：删除本地 geom/collapsed/collapsedBox/footerTop/railHeight state 与两个测量 effect，接 `useDshstRailGeometry`；拖拽/方向键/placement 调用纯函数。**1344 → 1242 行**；`SidebarRail` 约 686 行（原约 786），当前 9 useState/14 useRef/17 useEffect。
@@ -549,7 +549,7 @@ smoke 断言（真实浏览器执行，不用 jsdom/字符串模拟行为）：
 
 行为保持证据：
 
-- `npm test` 43/43；`check.mjs` 14/14；`npm run test:e2e:sidebar` 真鼠标拖拽排序、Qoder 键盘偏移、折叠/retract/reload、底栏、自定义色、总开关全部通过；`test:e2e:timeline` 通过。
+- `npm test` 43/43；`check.mjs` 14/14；`npm run test:e2e:sidebar` 真鼠标拖拽排序、悬浮条键盘偏移、折叠/retract/reload、底栏、自定义色、总开关全部通过；`test:e2e:timeline` 通过。
 - 无 DOM 结构/事件/文案/CSS 改动，无新功能；未改版本。
 
 下一刀：抽 drag 交互状态机（begin/move/end、auto-scroll、ghost/ref 协作）或 overlays（menu/picker/portal）前先评估 hook 参数面，仍须 small step + 两套 smoke 常绿；像素基线仍未固化。
@@ -564,7 +564,7 @@ smoke 断言（真实浏览器执行，不用 jsdom/字符串模拟行为）：
   - 行为：左键 pointer down + 当前无 menu/picker 时捕获；移动超过 4px 才进入 dragging，隐藏 tip、建立可见预览顺序、设置 drag id；ghost 随指针定位（ref 驱动与 dragId effect 同原逻辑）；按落点更新 preview；距 nav 边缘 28px 内 rAF 自动滚动并重排；pointerup 提交 `visible + hidden` 顺序，pointercancel 不提交；结束后 160ms 内吞掉拖拽触发的那一次 click。
   - 返回 `{ previewOrder, dragId, dragRef, ghostRef, itemRefs, visible, beginDrag, onDragMove, endDrag, consumeDragClick }`。
   - 复用 `rail-geometry.js` 的 `dshstRailDropIndex` / `dshstRailMoveId` / `dshstRailCommitOrder`，不复制排序算法。
-- `src/rail.js`：删除本地条目 drag state/refs/函数及两个 effect，接入 `useDshstRailDrag({ navRef, ordered, visibleAll, hideTip, blocked, commitOrder })`；渲染仍由 SidebarRail 负责（按钮事件、ghost portal、Qoder grip 均未改）。
+- `src/rail.js`：删除本地条目 drag state/refs/函数及两个 effect，接入 `useDshstRailDrag({ navRef, ordered, visibleAll, hideTip, blocked, commitOrder })`；渲染仍由 SidebarRail 负责（按钮事件、ghost portal、悬浮条握把 均未改）。
   - **1242 → 1146 行**；`SidebarRail` 约 **686 → 589 行**；当前组件 7 useState / 6 useRef / 15 useEffect。
 - `build.mjs`：PARTS 在 `rail-geometry.js` 后加 `rail-drag.js`（rail 前）；client.js/map 重建为 **418,649 bytes**。
 - `tests/browser/sidebar-smoke.mjs`：真实鼠标拖拽后新增断言——合成 click 被吞掉，`layout.selectedPanels` 仍只有先前的 `['automation', null]`，证明 click suppression 行为保持。
@@ -574,24 +574,24 @@ smoke 断言（真实浏览器执行，不用 jsdom/字符串模拟行为）：
 
 > 状态：已提交并推送为 `f62d9b5 refactor(0.5.7-alpha.1): 抽离 rail 条目拖拽状态机 hook`（upstream `origin/feat/0.5.7-alpha.1-timeline`）。
 
-### 2026-12-23 · SidebarRail 第三刀：Qoder 握把移动状态机 `useDshstRailGripMove`
+### 2026-12-23 · SidebarRail 第三刀：悬浮条握把移动状态机 `useDshstRailGripMove`
 
-- 新增 `src/rail-grip.js`（102 行）：抽出 Qoder 顶部握把的移动预览状态/refs/effect/handler：
+- 新增 `src/rail-grip.js`（102 行）：抽出 悬浮条顶部握把的移动预览状态/refs/effect/handler：
   - 状态：`moveOffset`（指针移动中的 live offset，null=用 saved）。
   - refs：`moveRef`（pointerId/startY/startTop/min/max/startOffset/node）、`moveOffsetRef`、`displayOffsetRef`。
-  - 行为：pointerdown 左键/有 nav 时 preventDefault+stopPropagation、隐藏 tip、读取 rail rect 与 grip bounds、捕获指针；move 用原公式按像素 delta 预览偏移并夹紧；pointerup 持久化 `qoderOffset` 并清 live；pointercancel 不持久化只清 live；ArrowUp/Down 继续调用几何 nudge helper（8px/边界不写），并隐藏 tip。
-  - 归一化 effect 移入 hook：enabled、Qoder 展开、geom 可用、非拖动时把越界 saved offset 写回 effective；依赖保持原 `[qoderStyle, geom, moveOffset, storedOffset, effectiveOffset, railHeight, footerTop]`。
+  - 行为：pointerdown 左键/有 nav 时 preventDefault+stopPropagation、隐藏 tip、读取 rail rect 与 grip bounds、捕获指针；move 用原公式按像素 delta 预览偏移并夹紧；pointerup 持久化 `floatingOffset` 并清 live；pointercancel 不持久化只清 live；ArrowUp/Down 继续调用几何 nudge helper（8px/边界不写），并隐藏 tip。
+  - 归一化 effect 移入 hook：enabled、悬浮条展开、geom 可用、非拖动时把越界 saved offset 写回 effective；依赖保持原 `[floatingStyle, geom, moveOffset, storedOffset, effectiveOffset, railHeight, footerTop]`。
   - hook 内调用 `dshstComputeRailPlacement` 并返回 placement；SidebarRail 只负责把 `railLeftPx/railTopPx/railMaxHeightPx` 写进 inline style。
-- `src/rail-geometry.js`：新增纯函数 `dshstQoderDragOffset(startOffset, startTop, startY, clientY, minTop, maxTop)`，保留原 clamp + `Math.round(startOffset + (top - startTop))` 公式。
+- `src/rail-geometry.js`：新增纯函数 `dshst悬浮条DragOffset(startOffset, startTop, startY, clientY, minTop, maxTop)`，保留原 clamp + `Math.round(startOffset + (top - startTop))` 公式。
 - `tests/rail-geometry.test.mjs`：新增第 10 项测试，覆盖像素 delta/rounding、向上夹到 anchor 归零、向下夹到 maxTop 对应 offset；全套单测 **44/44**。
-- `src/rail.js`：删除本地 `moveOffset` state、3 个 move/display refs、`gripBounds`/onGripDown/Move/End/Key 及归一化 effect；接入 `useDshstRailGripMove({ navRef, geom, collapsedBox, nativeCollapsed, qoderStyle, enabled, storedOffset, footerTop, railHeight, hideTip })`。
+- `src/rail.js`：删除本地 `moveOffset` state、3 个 move/display refs、`gripBounds`/onGripDown/Move/End/Key 及归一化 effect；接入 `useDshstRailGripMove({ navRef, geom, collapsedBox, nativeCollapsed, floatingStyle, enabled, storedOffset, footerTop, railHeight, hideTip })`。
   - **1146 → 1069 行**；`SidebarRail` 约 **589 → 513 行**；当前组件 6 useState / 3 useRef / 14 useEffect。
-- `tests/browser/sidebar-smoke.mjs`：补原先明确缺失的 **Qoder grip 真实指针拖动**：mouse down → 向下 24px steps → pointerup 前 rail 已实际下移（预览）→ 持久化 offset 16..32；再从握把向上拖超过当前 offset+8 → clamp 回 anchor 且 persisted offset=0。键盘 8px 微调仍保留。
+- `tests/browser/sidebar-smoke.mjs`：补原先明确缺失的 **悬浮条握把 真实指针拖动**：mouse down → 向下 24px steps → pointerup 前 rail 已实际下移（预览）→ 持久化 offset 16..32；再从握把向上拖超过当前 offset+8 → clamp 回 anchor 且 persisted offset=0。键盘 8px 微调仍保留。
 - `build.mjs`：PARTS 在 `rail-drag.js` 后加 `rail-grip.js`；重新构建 `client.js`（**419,896 bytes**）/ map。
 
-验证：构建、`check.mjs` 14/14、`npm test` 44/44、两套浏览器 smoke 全通过；无样式/文案/版本变化。Qoder 握把指针拖动这一 smoke 缺口已关闭；pointercancel 恢复路径由代码等价抽离与键盘/指针主路径保护，尚未单独写浏览器 pointercancel 断言。
+验证：构建、`check.mjs` 14/14、`npm test` 44/44、两套浏览器 smoke 全通过；无样式/文案/版本变化。悬浮条握把指针拖动这一 smoke 缺口已关闭；pointercancel 恢复路径由代码等价抽离与键盘/指针主路径保护，尚未单独写浏览器 pointercancel 断言。
 
-> 状态：已提交并推送为 `bff2c7f refactor(0.5.7-alpha.1): 抽离 Qoder 握把移动状态机 hook`（upstream `origin/feat/0.5.7-alpha.1-timeline`）。
+> 状态：已提交并推送为 `bff2c7f refactor(0.5.7-alpha.1): 抽离 悬浮条握把移动状态机 hook`（upstream `origin/feat/0.5.7-alpha.1-timeline`）。
 
 ### 2026-12-23 · SidebarRail 第四刀：overlays 状态/生命周期 `useDshstRailOverlays`
 
@@ -627,7 +627,7 @@ smoke 断言（真实浏览器执行，不用 jsdom/字符串模拟行为）：
   - 删除本地 IconPicker/ColorPicker 定义与约40行菜单 rows/portal 构造，改为 `h(RailContextMenu, props)`；picker/color portal 继续调用导出的 `IconPicker/ColorPicker`。
   - **1007 → 837 行**；`SidebarRail` 约 **451 → 420 行**（两个 picker 原本在组件外，故组件净减约31行；总文件净减170行）。当前组件仍为 2 useState / 1 useRef / 10 useEffect。
 - `build.mjs`：PARTS 在 `rail.js` 后、`timeline.js` 前加 `rail-overlays-view.js`（函数声明 hoist，运行时 rail 初始化 `h` 与协作者后才渲染）；client.js/map 重建 **423,863 bytes**。
-- 浏览器行为回归：未改 smoke 逻辑但全部重新执行；菜单焦点进入→ArrowDown→Home→Escape焦点还原→scrim关闭、图标选择/原生恢复、rail/workspace 取色、workspace 订阅、reload、qoder、master 全部通过。单测 44/44 与静态 14/14 不变（纯搬移无新纯函数）。
+- 浏览器行为回归：未改 smoke 逻辑但全部重新执行；菜单焦点进入→ArrowDown→Home→Escape焦点还原→scrim关闭、图标选择/原生恢复、rail/workspace 取色、workspace 订阅、reload、floating、master 全部通过。单测 44/44 与静态 14/14 不变（纯搬移无新纯函数）。
 
 仍在 `rail.js`：rail 按钮/图标渲染、ghost portal、retract handle、store 写入操作与事件接线。下一步可转 CSS（拆 settings.css/dev.css），或继续抽 rail 本体的纯视图；像素基线/真实 DSH 整页 smoke 仍是未完成项。
 
@@ -658,7 +658,7 @@ smoke 断言（真实浏览器执行，不用 jsdom/字符串模拟行为）：
 ### 2026-12-23 · SidebarRail 第六刀：整块渲染面 `RailSurfaceView`
 
 - 新增 `src/rail-surface-view.js`（161 行）：把 SidebarRail 中 `const children = []` 起始到最终 `return` 的完整渲染组合原样迁出为纯视图组件 `RailSurfaceView(props)`：
-  - 图标列 nav：Qoder grip、home、可见条目按钮（含 data/dnd/拖拽/点击抑制/右键/ref）、settings gear、Qoder collapsed fold 按钮；原 DOM 顺序、className、ARIA、key、style 变量、事件绑定不变。
+  - 图标列 nav：悬浮条握把、home、可见条目按钮（含 data/dnd/拖拽/点击抑制/右键/ref）、settings gear、悬浮条collapsed fold 按钮；原 DOM 顺序、className、ARIA、key、style 变量、事件绑定不变。
   - 保留 portal 组合顺序与互斥：RailContextMenu、IconPicker（entry/workspace）、ColorPicker、drag ghost；折叠 retract handle 提前返回 Fragment(handle, tipNode) 的语义保持。
   - 仅接收 props：几何/布局值、store/visible/ordered/hiddenSet、drag/grip/overlays hooks、tipBind/hideTip 与业务回调；**无 state、无 effect、无 store 写入**。
 - `src/rail.js`：
@@ -729,7 +729,7 @@ smoke 断言（真实浏览器执行，不用 jsdom/字符串模拟行为）：
 - `node build.mjs`：生产 `client.js` **435238 bytes**（含 `conversation.css`，无 dev）；`node --check client.js` 通过。
 - `node scripts/check.mjs`：**17/17** 通过（新增 conversation 领域/纯静态与串线取消不变量，保留原 15 条）；`npm test`：**44/44** 通过。
 - `npm run test:e2e:timeline`：通过；真实构建 `client.js` + React 设置页 + 原生导航 fixture，另验证轻纸浮光 computed style：伪层内光、气泡渐变/内光、冷调代码变量/圆角/边线、顶栏渐变、激活/hover 标签、输入焦点环、主按钮 hover/press 矩阵与布局宽高不变、深色调、总开关撤销、reduced-motion；并断言取消的串线设置不存在。
-- `npm run test:e2e:sidebar`：通过；远端通用侧栏行为网（菜单/图标/拖拽/Qoder/折叠/总开关等）无回退。
+- `npm run test:e2e:sidebar`：通过；远端通用侧栏行为网（菜单/图标/拖拽/悬浮条/折叠/总开关等）无回退。
 - 本段为自动化与 fixture 验证；真实 DSH 窗口的 alpha.2 版本号、深色/长会话视觉与人工手感尚未由本机确认。未创建 tag/Release/npm publish，未改 `main`。
 
 ## 14. 2026-12-23 晚 · SidebarRail 第八刀：动作接线 `rail-actions.js`
@@ -737,7 +737,7 @@ smoke 断言（真实浏览器执行，不用 jsdom/字符串模拟行为）：
 - 版本仍为 **`0.5.7-alpha.2`**，这是合并后的第一笔纯结构还债，无新功能/新 store 字段/文案/CSS/版本变化。
 - 新增 `src/rail-actions.js`（105 行）：`useDshstRailActions({ tip, overlays, dragRef })` 原样承接 `SidebarRail` 剩余动作回调：
   - `select`：保留 `React.useCallback([])`、`tip.hide()`、drawer 的 `toggleSidebar` 分支、`layout.selectPanel`、home 的 `dsh-panel-activate` 事件与 try/catch。
-  - `toggleHidden`、`resetState`：保留 `dshstSetState` 的隐藏数组切换与 rail-local 重置字段（order/hidden/icons/railColors/qoderOffset/railFolded），不扩大到 workspace 自定义或其它设置。
+  - `toggleHidden`、`resetState`：保留 `dshstSetState` 的隐藏数组切换与 rail-local 重置字段（order/hidden/icons/railColors/floatingOffset/railFolded），不扩大到 workspace 自定义或其它设置。
   - `pickIcon`、`pickWorkspaceIcon`、`pickColor`：保留 native 时删除键、颜色 lower-case 规范化/非法早退、工作区选色时 `rainbowFolders==='off'` 自动切 `icons`、结束关闭对应 picker。颜色读取改由 `overlays.colorPicker` 取同一状态。
   - `foldRail`、`unfoldRail`：保留提示隐藏、overlays 关闭与 railFolded 写入。
   - `tipBind(label)`：保留 touch/drag 排除、Enter/Leave/Cancel、focus-visible 的立即显示、Blur 隐藏；`dragRef.current` 仍是原 drag hook 的同一对象。
@@ -745,7 +745,7 @@ smoke 断言（真实浏览器执行，不用 jsdom/字符串模拟行为）：
 - `build.mjs`：PARTS 在 `rail-overlays.js` 后、`rail.js` 前加 `rail-actions.js`；生产 `client.js`/map 重建为 **436369 bytes**（纯搬移增加模块说明与文件边界开销 +1131 bytes，无 runtime 依赖增加）。
 - `tests/browser/sidebar-smoke.mjs`：在现有真实右键菜单流程后补行为断言：
   - 右键「笔记」→ menu 中该 `menuitemcheckbox` 的 `aria-checked` 从 true 点击为 false，store.hidden 含 notes 且 rail 中该按钮消失；再次点击恢复 true、按钮重新出现，Escape 关闭菜单。
-  - 右键 →「恢复默认」→ store.order/hidden/icons/railColors 全空、qoderOffset=0、railFolded=false，files 恢复原生图标并移除 rail 自定义色属性；workspace 自定义与其它字段未被清掉。
+  - 右键 →「恢复默认」→ store.order/hidden/icons/railColors 全空、floatingOffset=0、railFolded=false，files 恢复原生图标并移除 rail 自定义色属性；workspace 自定义与其它字段未被清掉。
 - 验证：`node build.mjs`、`node --check client.js`、`node scripts/check.mjs` **17/17**、`npm test` **44/44**、`npm run test:e2e` **两套全通过**。本轮仍为 fixture/无头浏览器验证，真实 DSH 人工观感/手感与像素基线保持为后续任务。
 
 ## 15. 2026-12-23 · 0.5.7 正式版发布
@@ -776,9 +776,9 @@ smoke 断言（真实浏览器执行，不用 jsdom/字符串模拟行为）：
 - **专用宿主**：默认 `E:/AI/cache/dsh-sidebar-tuner-host-profile`（`DSH_HOST_PROFILE_DIR` 可覆盖），内含 `harness-home`（DSH_HOME）、`electron-userdata`（登录态/Chromium会话）、`pnpm-store`、稳定 staging `plugin-under-test.tgz`、`smoke-first-run-complete.json`。本轮已创建并引导完成；之后的回归只重启这一套，保留登录/user-data，只清 `localStorage['dsh-sidebar-tuner:state']`。绝不读写用户的 desktop profile。每轮真正启动通常仅一次（首轮引导成功后再启动测量一次）；临时 pack/日志/失败工件在 `E:\AI\cache\temp\dshst-realhost-*`，成功即删、失败保留。
 - **真实启动**：用已安装的 `D:\Develop\DSH\DeepSeek Harness.exe`，传自有 `--user-data-dir` 与 loopback `--remote-debugging-port`；必须删除继承的 `ELECTRON_RUN_AS_NODE`，否则 Electron 会被当 Node 报 bad option。Playwright `connectOverCDP` 连接到真实 `dsh-app://app` renderer；实际是 Electron + desktop-host + webserver + profile 插件，不是静态 HTML fixture。
 - **防测旧包**：旧尝试 pnpm `add tgz --force` 在同版本号重建时仍可能复用旧内容；最终每轮先 `pnpm remove dsh-sidebar-tuner` 再 `add` 新的 staging tgz，并断言安装后的 `client.js` SHA-256 等于仓库当前构建。一次红色故障注入也因此先被安装哈希断言发现，修复重装后才进入像素比较。
-- **真实断言**：`electron-userdata` 复用后视口稳定1280×822 CSS @1.5x；真实 rail `data-dshst-ready=1`、40px宽、位于视口内、body带skin/timeline位置、slot条目与齿轮来自插件；实际点击齿轮进入 DSH 原生设置壳内的 sidebar-tuner 页（标题/0.5.8-alpha.0副标题）；实际点「悬浮风格」radio 后持久化 `railStyle=qoder`，`backdrop-filter:none`且有elevation shadow；`page.emulateMedia({colorScheme:'dark'})` 会驱动真实宿主 `data-ds-dark-theme` 和rail token变化；真实鼠标悬停齿轮SVG有transform，模拟 reduced-motion 后 transform/时长/animation均清零。插件相关 pageerror/console error 断言为空；观测到2条非插件host console error仅提示计数不用于失败。
+- **真实断言**：`electron-userdata` 复用后视口稳定1280×822 CSS @1.5x；真实 rail `data-dshst-ready=1`、40px宽、位于视口内、body带skin/timeline位置、slot条目与齿轮来自插件；实际点击齿轮进入 DSH 原生设置壳内的 sidebar-tuner 页（标题/0.5.8-alpha.0副标题）；实际点「悬浮条」radio 后持久化 `railStyle=floating`，`backdrop-filter:none`且有elevation shadow；`page.emulateMedia({colorScheme:'dark'})` 会驱动真实宿主 `data-ds-dark-theme` 和rail token变化；真实鼠标悬停齿轮SVG有transform，模拟 reduced-motion 后 transform/时长/animation均清零。插件相关 pageerror/console error 断言为空；观测到2条非插件host console error仅提示计数不用于失败。
 - **截图**：原生设置打开时 Playwright screenshot wrapper 等字体/动画会卡住；改用真实页面的 CDP `Page.captureScreenshot`（`fromSurface:true`）直接取合成帧，截图前鼠标移到中性点。像素自研工具 `tests/host/png.mjs` 无新增依赖：zlib解码Chromium RGBA PNG、逐像素RGBA差分、红色热图diff+重编码。
-- **四张 golden** 在 `tests/host/baselines/win32-x64-dsh-0.3.0-rc.5-dsf-1.5/`：`01-native-light.png` 480×993、`02-settings-light.png` 864×1062（真实原生设置壳内的 sidebar-tuner 页面区域）、`03-qoder-light.png` 480×993、`04-qoder-dark.png` 480×993；加 `manifest.json`（hostVersion/build、插件版本、DSF、视口、每图region/RGBA SHA-256）。仅保存插件 rail/设置页面区域，裁掉原生账号/底部身份条，避免个人账号、模型选项等登录相关画面进入公开基线；四PNG合计约170KB。基线按 platform/arch/DSH版本/DSF 分键，其它宿主需在本机显式 `test:host:update` 重录并复核，不跨机混用。
+- **四张 golden** 在 `tests/host/baselines/win32-x64-dsh-0.3.0-rc.5-dsf-1.5/`：`01-native-light.png` 480×993、`02-settings-light.png` 864×1062（真实原生设置壳内的 sidebar-tuner 页面区域）、`03-floating-light.png` 480×993、`04-floating-dark.png` 480×993；加 `manifest.json`（hostVersion/build、插件版本、DSF、视口、每图region/RGBA SHA-256）。仅保存插件 rail/设置页面区域，裁掉原生账号/底部身份条，避免个人账号、模型选项等登录相关画面进入公开基线；四PNG合计约170KB。基线按 platform/arch/DSH版本/DSF 分键，其它宿主需在本机显式 `test:host:update` 重录并复核，不跨机混用。
 - **证据**：最终正常 `npm run test:host` 多次连续通过，4张逐像素 identical；故障注入把 `--dshst-accent` 暂时改为红色，网以 exit1 报四张差异 2866 / 3069 / 1666 / 1666 px 并于保留临时目录输出 `*-actual.png`/`*-diff.png`（红色标出活动图标）。恢复源码重建后再次全绿，现专用profile装回正常产物、偏好已清除；自建探测目录和故障工件已清理，仅保留固定profile/基线。
 - **边界**：真机自动网覆盖初始新会话壳、真实设置宿主、真实本地持久化、light/dark token、悬停/减弱动态；未覆盖也不冒充：真实多轮会话的“清透星轨”TurnNavigator预览/滚动/焦点、长历史/流式输出、真实拖拽手感、真实计费卡片高度、屏幕阅读器。时间线/主会话/拖拽等继续由 `tests/browser/*` fixture smoke 做行为回归；真实登录账号内容不做截图基线，后续若要覆盖上述真实数据场景应另建专用会话fixture并保持同样的隐私裁剪。
 
@@ -788,8 +788,8 @@ smoke 断言（真实浏览器执行，不用 jsdom/字符串模拟行为）：
 - **统一请求总线**：`src/picker-controls.js` 新增 `dshstCreatePickerRequestBus()`（构建PARTS在rail-overlays前）。内部一个 `pending Map(kind→request)` + 一个 `listeners Set`；request向现有监听者广播，任何非false返回即清掉该kind pending；若全拒收/抛错/未挂载则按kind排队。subscribe时只把pending交给新订阅者，不重放给已拒收的旧监听者。`rail.js` 删除两套 `dshstPendingWorkspace*` / listener sets，保留 `dshstRequestWorkspacePicker` / `dshstRequestWorkspaceColorPicker` 包装，新增 `dshstSubscribeWorkspaceRequests(listener(kind,request))`；`rail-overlays.js` 一个 effect订阅，icon→setWsPicker，color→tip.hide/menu/picker/wsPicker清理→setColorPicker。`plugin.js` 两个原生工作区菜单调用名不变。
 - **IconPicker / 焦点**：footer只保留一个 `.dshst-pickerFootBtn` 文案 `picker.restore`（恢复默认），点它仍 `onPick('native')` 清该条目的自定义图标；删除8个语言里的 `picker.useNative`（不再有调用）；顶部原生预览按钮保留。`useDshstRailOverlays` 的菜单焦点效果只负责进入菜单；新增 `anyOpen` 变false时归还触发按钮的effect，因此 menu→picker 期间不抢焦点，picker提交/取消后回到原 rail 按钮。菜单Tab关闭仍保留。
 - **ColorPicker**：`dshstColorGridTargetIndex(key,at,length,columns)` 纯函数；Left/Right阅读顺序且末尾不环回，Up/Down±8行且缺行原地，Home首/End尾，其余键null。24枚 `.dshst-swatch` roving tabindex：打开时当前预设聚焦、否则第一枚；全grid单Tab停靠点；onKeyDown只移动焦点并preventDefault，不提前提交；Enter/Space原生click应用，Esc取消；关闭后焦点回rail触发。draft颜色输入、色卡选中/aria-selected与自定义hex行为不变。
-- **实际缺陷：pointercancel被覆盖**：原 `rail-surface-view.js` 写 `Object.assign({握把事件}, tipBind(label))`，而 `tipBind` 含 `onPointerCancel:()=>tip.hide()`，后写覆盖了grip的取消→`onGripEnd(event,false)`。真实触摸取消会清pointer capture但预览state留在最后pointermove位置；存储qoderOffset虽不提交，浮轨却停在被丢弃的预览。修复为先 `Object.assign({}, tipBind(label), {握把自身事件})`，grip的 `onPointerCancel:(event)=>{hideTip();grip.onGripEnd(event,false);}` 同时保留tooltip隐藏和回滚。测试中曾先误用 untrusted synthetic dispatch/直接调内部props绕过，最终用CDP `Emulation.setTouchEmulationEnabled`+`Input.dispatchTouchEvent(touchStart/touchMove/touchCancel)`经真实pointer管线复现；修复后取消前后存储均0且浮轨回锚点，mouse拖拽预览/提交/夹紧仍通过，测试结束后关闭touch emulation。
-- **测试**：新增 `tests/picker-controls.test.mjs` 4项：总线按kind排队、单次接管不重复通知、拒收/抛错容错、未订阅后重新排队；色卡Right/Left上下行边界/Home/End/部分尾行；非法键/非法索引。`tests/rainbow.test.mjs` VM加载rail.js时先注入picker-controls纯源；`tests/i18n.test.mjs`精确键清单去 `picker.useNative`。`tests/browser/sidebar-smoke.mjs`新增：菜单ArrowDown/ArrowUp上回绕/下回绕/End/Home/Tab关闭；IconPicker footer count=1、文本「恢复默认」、点击native还原并焦点归还；ColorPicker打开首枚焦点、全24项仅1 tabindex0/23个-1、Right/Down/Left/Up/End/Right边界/Home/Left边界、Esc取消焦点归还、重开ArrowRight到橙+Enter提交持久`#f97316`并还焦、重开聚焦当前已选橙、再hex覆盖#12ab34并还焦；Qoder握把真实触摸preview→pointercancel→不落盘回锚。原测试选择器/行为语义保持。
+- **实际缺陷：pointercancel被覆盖**：原 `rail-surface-view.js` 写 `Object.assign({握把事件}, tipBind(label))`，而 `tipBind` 含 `onPointerCancel:()=>tip.hide()`，后写覆盖了grip的取消→`onGripEnd(event,false)`。真实触摸取消会清pointer capture但预览state留在最后pointermove位置；存储floatingOffset虽不提交，浮轨却停在被丢弃的预览。修复为先 `Object.assign({}, tipBind(label), {握把自身事件})`，grip的 `onPointerCancel:(event)=>{hideTip();grip.onGripEnd(event,false);}` 同时保留tooltip隐藏和回滚。测试中曾先误用 untrusted synthetic dispatch/直接调内部props绕过，最终用CDP `Emulation.setTouchEmulationEnabled`+`Input.dispatchTouchEvent(touchStart/touchMove/touchCancel)`经真实pointer管线复现；修复后取消前后存储均0且浮轨回锚点，mouse拖拽预览/提交/夹紧仍通过，测试结束后关闭touch emulation。
+- **测试**：新增 `tests/picker-controls.test.mjs` 4项：总线按kind排队、单次接管不重复通知、拒收/抛错容错、未订阅后重新排队；色卡Right/Left上下行边界/Home/End/部分尾行；非法键/非法索引。`tests/rainbow.test.mjs` VM加载rail.js时先注入picker-controls纯源；`tests/i18n.test.mjs`精确键清单去 `picker.useNative`。`tests/browser/sidebar-smoke.mjs`新增：菜单ArrowDown/ArrowUp上回绕/下回绕/End/Home/Tab关闭；IconPicker footer count=1、文本「恢复默认」、点击native还原并焦点归还；ColorPicker打开首枚焦点、全24项仅1 tabindex0/23个-1、Right/Down/Left/Up/End/Right边界/Home/Left边界、Esc取消焦点归还、重开ArrowRight到橙+Enter提交持久`#f97316`并还焦、重开聚焦当前已选橙、再hex覆盖#12ab34并还焦；悬浮条握把真实触摸preview→pointercancel→不落盘回锚。原测试选择器/行为语义保持。
 - **结果**：单测51/51、check18/18、timeline/sidebar fixture smoke全过；最终真实host smoke另跑核对4golden不变。生产client.js **438696 bytes**（本次净增2087，无新依赖）。已备份desktop profile并安装/核对alpha见§19。
 
 ## 19. 2026-12-23 本机 alpha 安装（供用户手测）
@@ -805,7 +805,7 @@ smoke 断言（真实浏览器执行，不用 jsdom/字符串模拟行为）：
 - **用户指令**：手测完成，提交并发布 `0.5.8` 正式版 GitHub Release 与 npm；另明确要求推送 GitHub 时的 changelog 开头写加粗的「修屎山代码」。`CHANGELOG.md` 的 `## 0.5.8 — 2026-12-23` 下与 Release notes 首行均为 `**修屎山代码**`（Release notes 只出现一次）。
 - **范围**：0.5.8 是 0.5.7 之后的稳定维护版，外观与正式版0.5.7一致。包含三组工作：① CSS 层叠还债，全部样式域强制声明136→0，补减弱动态/宿主覆盖 computed 回归（§16）；② 真实 Electron 宿主自动验收与4张插件区域像素基线，复用固定专用profile、不碰用户登录态（§17）；③ 侧栏 P2 交互收口，统一请求总线、单「恢复默认」footer、ColorPicker roving tabindex/全键盘/焦点归还，并在补回滚回归时修复 tipBind 覆盖握把 `onPointerCancel` 的真实缺陷（§18）。性能基线仍由用户安排到0.5.9；真实多轮会话数据由用户自测，不进本机自动网。
 - **正式化**：`package.json` / `package-lock.json` / `src/plugin.js` / `scripts/check.mjs` / 两套 browser smoke mounted 断言统一 `0.5.8`；`CHANGELOG.md` 的 alpha.0 标题改为 `## 0.5.8 — 2026-12-23`，加正式版汇总与用户指定加粗首句；中英文 README 当前版本、v0.5.8 附件直链、Release页、npm包名、离线包名、旧版升级示例统一0.5.8，更高版本示例改0.5.9；用户可见功能文案同步 ColorPicker 键盘、单 footer、菜单键盘回绕/Tab、握把触摸取消回滚；清理已知限制中“底部双按钮”过时文案。
-- **基线重录**：`npm run test:host:update` 在真实专用profile安装正式0.5.8 tgz并重录四图，`manifest.json` pluginVersion `0.5.8`。原生light/Qoder light/Qoder dark三图RGBA SHA-256与0.5.7时完全相同（视觉无漂移）；设置页图因可见副标题 `0.5.8` 替换 alpha 字串而更新。随后 `npm run test:host` 正常核验4/4 identical；实际打包验证哈希一致。
+- **基线重录**：`npm run test:host:update` 在真实专用profile安装正式0.5.8 tgz并重录四图，`manifest.json` pluginVersion `0.5.8`。原生light/floating light/floating dark三图RGBA SHA-256与0.5.7时完全相同（视觉无漂移）；设置页图因可见副标题 `0.5.8` 替换 alpha 字串而更新。随后 `npm run test:host` 正常核验4/4 identical；实际打包验证哈希一致。
 - **终检**：生产 `client.js` **438680 bytes**；`node --check client.js`、静态不变量 **18/18**、`npm test` **51/51**、timeline/sidebar 两套 fixture smoke、真实宿主 smoke四图 identical 全部通过；`git diff --check` 干净、新增文档无禁用硬词；`npm pack --dry-run` 11个公开文件（不含 tests/scripts/HANDOFF/凭据）。
 - **正式发布产物**：`dsh-sidebar-tuner-0.5.8.tgz`，11个公开文件，packed **201941 bytes** / unpacked **666339 bytes**；SHA-256 `364c5c5ed5cbcd3adb486e92d348a4ca51dfecee39b1968d320b992d08fb4add`；npm shasum `6faf90a4323bbd530c28b2a2aae7a07726be5dce`；integrity `sha512-vO7H5iR2F9QtV4x6wyY5Q5pl25fYVJkZ1AZuCUXooMVYTX5v2nJ7ikApOfiDb277O8V1n3UkRELkbLehDmUyWA==`。
 - **发布动作**：release提交从 `refactor/0.5.8-css-cascade` fast-forward 到 `main`，推送 `main` 与附注 tag `v0.5.8`，不改写既有v0.5.7历史；GitHub Release `v0.5.8` 附上述tgz、正式非预发布；npm公共源发布 `dsh-sidebar-tuner@0.5.8` 并核验 latest、integrity、Release资产摘要/URL；发布后本机 desktop profile 由alpha link切回npm在线精确0.5.8并核对安装产物。临时npmrc/tgz/notes目录清理，不提交凭据。
@@ -818,9 +818,9 @@ smoke 断言（真实浏览器执行，不用 jsdom/字符串模拟行为）：
 - **正式化**：package/lock/plugin/check/两套 browser smoke mounted 断言升 `0.5.9`；生产 `client.js` **438680 bytes**；README 双语当前版本/v0.5.9附件直链/Release/npm示例/离线包名/升级示例同步，更高示例改0.5.10；README 环境要求从“只0.3.x，0.4未验证”改为真实兼容 `0.3.x 与 0.4.0-alpha.1` 并贴出新范围；`docs/REQUIREMENTS.md` NFR-7 记载从0.5.9适配0.4.0-alpha.1。行为/样式/设置无改动，沿用0.5.8交互闭环。
 - **官方新宿主验证环境**：从 npm 官方 registry 获取 `@deepseek-ai/dsh@0.4.0-alpha.1`（Node CLI，包目录隔离安装到 E 盘，后移到 `E:\AI\cache\dsh-runtimes\dsh-0.4.0-alpha.1`，`lib/bin.js --version` 返回0.4.0-alpha.1）。本机实际桌面 Electron 仍是0.3.0-rc.5，未替换用户桌面安装；新宿主用官方 web profile 实际运行验证。专用 web home `E:\AI\cache\dsh-sidebar-tuner-web-host-profile-0.4.0-alpha.1` 只归测试，CLI 安装当前 tgz 接受范围；初次搬移 home 导致 pnpm virtual-store 绝对路径不匹配，清掉该专用 home 重新初始化解决，不涉及用户profile/凭据。
 - **新增真实宿主网**：`tests/host/dsh040-web-smoke.mjs`，npm scripts `test:host:web`（build+verify）与 `test:host:web:update`（显式重录）。默认读上述官方 bin；`DSH_040_CLI`、`DSH_040_HOME`、`DSH_040_CHROME`、`DSH_040_TMP` 可覆盖。每轮 pack 当前包，先官方 CLI `plugin --profile web remove` 再 `add staged --save-exact`（防旧包），断言 manifest bundle、版本、exports["./client"]、安装 client SHA256 == repo。启动 `node bin web --no-open --host 127.0.0.1 --port free` 真实服务器和desktop-host web profile，用真实 Chrome159/Playwright打开 stdout 打印的带token本地回环URL（不输出token）；不借用或写入用户浏览器profile。访客首次“预览版说明/开始使用”原生提示自动关闭，不提供登录/API key；必须等待提示挂载后再关，避免过早 count=0 竞态让 app inert。
-- **新宿主自动断言**：rail ready、宽40、视口内；bridge parts/info log mounted `0.5.9 slots=true`；真实点击自绘 rail 的“插件”后原生侧栏切到插件页，再点“对话”回首页（延迟layout服务可用）；0.4 原生工作区右键真实出现插件贡献“更改文件夹图标/更改文件夹颜色”，点击图标项打开≥300项共享选择器；rail右键菜单与方向键可用；齿轮打开原生设置页内标题/版本副标题；点击Qoder radio后localStorage持久并无backdrop-filter且有真实elevation；真实host dark token切换；真实hover glyph transform非none、reduced后transform none/duration0s/animation none。插件相关 pageerror/console.error为空，宿主自身初始404/信息日志单独计数。
-- **0.4像素基线**：`tests/host/baselines/win32-x64-dsh-0.4.0-alpha.1-web-chrome159-dsf-1/`，4张 + manifest(key/hostVersion/Chrome版本/pluginVersion0.5.9/viewport1280x822@1x/zh-CN/RGBA哈希)：`01-native-light.png`320×680、`02-settings-light.png`580×744、`03-qoder-light.png`320×680、`04-qoder-dark.png`320×680。沿用插件区域裁剪，排除原生账号/底部身份区；`DSH_040_UPDATE`/`--update` 仅在确认后重录。Chrome major纳入baseline key/manifest。
-- **旧宿主保护**：本机 Electron0.3.0-rc.5仍用 `npm run test:host` 专用profile回归；四张基线仅设置页显示版本0.5.8→0.5.9导致settings图更新，其余native/Qoder light/dark的RGBA哈希保持，四图逐像素通过。真机旧桌面很快需关闭重开才能看到npm新版。
+- **新宿主自动断言**：rail ready、宽40、视口内；bridge parts/info log mounted `0.5.9 slots=true`；真实点击自绘 rail 的“插件”后原生侧栏切到插件页，再点“对话”回首页（延迟layout服务可用）；0.4 原生工作区右键真实出现插件贡献“更改文件夹图标/更改文件夹颜色”，点击图标项打开≥300项共享选择器；rail右键菜单与方向键可用；齿轮打开原生设置页内标题/版本副标题；点击悬浮条radio后localStorage持久并无backdrop-filter且有真实elevation；真实host dark token切换；真实hover glyph transform非none、reduced后transform none/duration0s/animation none。插件相关 pageerror/console.error为空，宿主自身初始404/信息日志单独计数。
+- **0.4像素基线**：`tests/host/baselines/win32-x64-dsh-0.4.0-alpha.1-web-chrome159-dsf-1/`，4张 + manifest(key/hostVersion/Chrome版本/pluginVersion0.5.9/viewport1280x822@1x/zh-CN/RGBA哈希)：`01-native-light.png`320×680、`02-settings-light.png`580×744、`03-floating-light.png`320×680、`04-floating-dark.png`320×680。沿用插件区域裁剪，排除原生账号/底部身份区；`DSH_040_UPDATE`/`--update` 仅在确认后重录。Chrome major纳入baseline key/manifest。
+- **旧宿主保护**：本机 Electron0.3.0-rc.5仍用 `npm run test:host` 专用profile回归；四张基线仅设置页显示版本0.5.8→0.5.9导致settings图更新，其余native/floating light/dark的RGBA哈希保持，四图逐像素通过。真机旧桌面很快需关闭重开才能看到npm新版。
 - **终检**：`node --check client.js`、check **18/18**、单测 **51/51**、timeline/sidebar两套fixture smoke、Electron0.3四图、DSH0.4.0-alpha.1 web四图全部通过；生产client438680bytes；还须发布前 `git diff --check`/文档禁词检查。官方新宿主网与旧宿主网均无新增npm运行依赖（测试用 playwright-core 原 devDependency）。
 - **正式发布产物**：`dsh-sidebar-tuner-0.5.9.tgz`，11公开文件，packed **202967 bytes** / unpacked **669141 bytes**；SHA-256 `c2daaa992e20bce0e54b04d3ad639c554f2fa538471ff79ac082617a08b732c8`；npm shasum `6904f39c39d50ec2385dfbeea8dd24603ae25ca9`；integrity `sha512-3Rd7XcZhPum391tMsro+kv93lo4aYreh9WIHGcJ8AXqsX4hknzWREaZxPngfxfMzy9uJQk4smm/MP88F3D3pzA==`。临时发布目录 `E:\AI\cache\temp\npm-publish-0.5.9-20261224-222206` 含凭据，发布后整目录删除。
 - **发布动作**：release提交从 `fix/0.5.8.1-dsh-0.4.0-alpha.1` 快进并入 main，推送分支/main、创建并推送附注标签 `v0.5.9`；GitHub Release v0.5.9 附tgz、正文来自CHANGELOG顶部并明确适配 DSH 0.4.0-alpha.1；npm公共源发布 `dsh-sidebar-tuner@0.5.9`、核验 latest/integrity/资产摘要；发布后把本机 desktop profile 从link切回 npm 在线精确0.5.9并核对 installed client 哈希。main/tag之前0.5.8保持历史。
@@ -831,27 +831,27 @@ smoke 断言（真实浏览器执行，不用 jsdom/字符串模拟行为）：
 - **正式化改动**：package/lock/plugin/check/两套 mounted 断言从 `0.5.10-alpha.0` 升 `0.5.10`；CHANGELOG 新增0.5.10正式条目，alpha条目保留为实验里程碑；README双语补全 Quiet Instrument 功能/边界、总开关停用说明、当前版本/直链/npm示例并改更高版本示例0.5.11；package description 加入 Quiet Instrument；HANDOFF 路线图把正式0.5.10标为视觉版、性能优化顺延0.5.11。
 - **关键真实修复（不可回退）**：alpha.0 在浏览器 mock 上通过，但真实 DSH 0.4.0-alpha.1 的模型按钮是 `> span.triggerIcon(> svg) + span.triggerLabel + 可选团队图标(span含svg) + span.triggerCaption + 直接 chevron svg`；alpha 选择器把首 span 当模型名、第二个 span 当推理文字，导致真实页面把模型标签染成小号强调色并当作推理伴随文字，嵌套星标也没命中 hover。正式版 `composer.css` 用 `:first-of-type:has(> svg)` 区分真实结构，同时保留旧夹具 `label包装span + effort span +直接星标` 形状：主标签只施加主墨色/500字重；只有真实第三层以后且不含 svg 的可选文本 caption 和旧夹具第二 span 受小号柔和强调色/圆点/6px内距；团队图标 svg 包裹被排除；真实嵌套星标和旧直接星标都着色/可旋转。不依赖哈希类名。
 - **测试增强**：`tests/browser/sidebar-fixture.html` 增加离屏的 DSH0.4形状 mock（icon wrapper、label wrapper、team icon、effort caption、chevron），不参与拥挤的固定宽度工具条布局；`sidebar-smoke.mjs` 断言现代标签主墨/字重/无推理点、嵌套星标 accent、团队图标不被 padding/opacity/dot 误伤、caption 10.5px/500/0.84/6px/dot；保留旧形状断言。team switch thumb 在首次样式后会滑150ms，正式 smoke 先 `waitForFunction` 等最终 matrix16px 再采样，修复alpha偶发失败（曾读到14.9818px）；不是放宽产品动效。真实宿主网 `dsh040-web-smoke.mjs` 增加真实 composer computed断言（权限/加号同墨同纸底、模型标签主墨/500/20px、嵌套星标 accent/transition、按钮4px gap/flex:none、32px发送、300px菜单16px圆角纯色6px内距）并输出 composer 验收行。
-- **验证终值**：生产 `client.js` **466108 bytes**；check **19/19**、unit **51/51**、timeline/sidebar两套 fixture smoke通过；实际 Electron0.3.0-rc.5四图identical（native RGBA与0.5.9相同；settings随版本字串更新；与旧基线比Qoder light/dark仅1/2像素、最大delta1，重录后多次稳定）；官方DSH0.4.0-alpha.1 web真实Chrome159四图identical（native/Qoder三图hash与0.5.9相同，settings随版本字串），真实0.4 composer实测通过。无新增运行时依赖；测试仍devDependencies playwright-core/react。
+- **验证终值**：生产 `client.js` **466108 bytes**；check **19/19**、unit **51/51**、timeline/sidebar两套 fixture smoke通过；实际 Electron0.3.0-rc.5四图identical（native RGBA与0.5.9相同；settings随版本字串更新；与旧基线比floating light/dark仅1/2像素、最大delta1，重录后多次稳定）；官方DSH0.4.0-alpha.1 web真实Chrome159四图identical（native/floating三图hash与0.5.9相同，settings随版本字串），真实0.4 composer实测通过。无新增运行时依赖；测试仍devDependencies playwright-core/react。
 - **正式产物**：`dsh-sidebar-tuner-0.5.10.tgz`，11公开文件，packed **211630 bytes** / unpacked **710999 bytes**；SHA-256 `0b789377899bbc3945dec0fdfbfbcdf6735efff64796094c6cf9b5e9e3f5b627`；npm shasum `ff9938276794e2fec23e70401f57795f819f7f8a`；integrity `sha512-iGvcyyyXKsodWvKMWtk46yEywCBvtdUhqjLaHm4CWjAD7PrQ/g6pN9NJQ9pfOaxQfWM4lYItSuLbjzi+5pEcxA==`。临时发布目录 `E:\AI\cache\temp\npm-publish-0.5.10-20261225-201141` 含临时npmrc，发布后整目录删除；不输出token。
 - **发布动作**：release提交 → 推 `feat/0.5.10-alpha.0-composer-controls` → main fast-forward → push main → annotated tag `v0.5.10` → GitHub Release latest正式非预发布、notes取自CHANGELOG顶部、附tgz且摘要核验 → npm public publish tag latest，待可读后核验integrity/shasum/fileCount/unpackedSize → 本机 desktop profile备份后 `pnpm add dsh-sidebar-tuner@0.5.10 --save-exact --config.minimum-release-age=0`，核对installed版本、精确依赖、client SHA256==仓库。npm PUT 202后同步可能需几分钟，轮询属正常。
 
 ## 23. 2026-12-26 · 0.5.11 正式版：响应社区 issue #3，深色列表行去卡片化
 
 - **社区调查**：用户要求查社区反馈后，公开检索显示有机讨论稀少：GitHub repo5 stars（含作者）、0 forks、Discussions关闭；npm近30日5375下载/近7日2252/download包括自动流量；第三方页面多为目录镜像或自荐收录（awesome-dsh-plugin PR15930由作者提交、已合并无独立review；多个目录版本陈旧）。唯一明确真实用户反馈是 `jeromekai` 在2026-12-25 11:14+08提交的 [issue #3](https://github.com/tangolee/dsh-sidebar-tuner/issues/3)「系统调深色模式后，样式太难看了，期望调整下」，正文截图、无版本/设置说明、open。截图时间早于0.5.10-alpha首提交，不是Quiet Instrument引起；图中近黑侧栏的工作区/选中会话行呈明显圆角亮边与阴影块。PR#1是外部误提交后自行关闭，不是未解决缺陷。
-- **设计判断**：`0.5.5` 的行静止/悬停 elevation 对明暗共用近黑投影+白色inset高光；暗底上投影像素几乎消失，白色顶缘显著，造成逐行卡片轮廓。建议优先只做暗色去行卡片化，不一次改彩虹色板/Qoder rail/全局opacity以免干扰实测。用户问建议后要求“做一版我实测一下”，因此走本地alpha候选而非直接发版。
-- **alpha实测**：新建 `feat/0.5.11-alpha.0-dark-sidebar`，版本 `0.5.11-alpha.0`；只在 `rail.css` 行elevation后加 `body[data-ds-dark-theme]` 深色规则清除workspace/selected session静止及三种hover的 box-shadow/translate；亮色/Qoder rail外观/新建会话钮/暗色彩虹/呼吸扫光/Quiet Instrument保持。构建467687bytes，全套测试通过，真实旧/新宿主dark goldens随之改变且light三图hash保持。备份在线0.5.10后pnpm链接desktop profile到本repo，用户实机测试后明确回复“可以了，发布一下新版，然后changelog引用一下issue”。
+- **设计判断**：`0.5.5` 的行静止/悬停 elevation 对明暗共用近黑投影+白色inset高光；暗底上投影像素几乎消失，白色顶缘显著，造成逐行卡片轮廓。建议优先只做暗色去行卡片化，不一次改彩虹色板/悬浮条/全局opacity以免干扰实测。用户问建议后要求“做一版我实测一下”，因此走本地alpha候选而非直接发版。
+- **alpha实测**：新建 `feat/0.5.11-alpha.0-dark-sidebar`，版本 `0.5.11-alpha.0`；只在 `rail.css` 行elevation后加 `body[data-ds-dark-theme]` 深色规则清除workspace/selected session静止及三种hover的 box-shadow/translate；亮色/悬浮条外观/新建会话钮/暗色彩虹/呼吸扫光/Quiet Instrument保持。构建467687bytes，全套测试通过，真实旧/新宿主dark goldens随之改变且light三图hash保持。备份在线0.5.10后pnpm链接desktop profile到本repo，用户实机测试后明确回复“可以了，发布一下新版，然后changelog引用一下issue”。
 - **正式化**：版本/锁/plugin/rail.css注释/check/两套mounted断言→`0.5.11`；生产 `client.js` **467663 bytes**（短版本字串在bundle内联多次）。package description和README双语补深色平铺行功能/保留范围/版本/直链/npm示例；CHANGELOG正式条目开头引用issue #3、叙述反馈/原因/深色专用调整/保留/验证，alpha条目改为历史里程碑。HANDOFF路线图0.5.11正式、后续0.5.12性能及其他规划。
-- **验证终值**：check19/19、unit51/51、timeline/sidebar fixture smoke通过（sidebar新增dark rows computed回归）；Electron0.3.0-rc.5与官方DSH0.4.0-alpha.1 web两真实宿主四图全部identical。与0.5.10比两套native light/Qoder light RGBA保持；仅settings版本图与Qoder dark正常更新，最终RGBA哈希：Electron native31ac10f4…/settings15b077e4…/qoder light bf4c23c6…/dark e9ee4625…；web native554f788e…/settings92e65eb8…/qoder light208d591d…/dark4a923b4f…。manifest pluginVersion均0.5.11。文档禁词检查新增0、git diff --check通过。
+- **验证终值**：check19/19、unit51/51、timeline/sidebar fixture smoke通过（sidebar新增dark rows computed回归）；Electron0.3.0-rc.5与官方DSH0.4.0-alpha.1 web两真实宿主四图全部identical。与0.5.10比两套native light/floating light RGBA保持；仅settings版本图与floating dark正常更新，最终RGBA哈希：Electron native31ac10f4…/settings15b077e4…/floating light bf4c23c6…/dark e9ee4625…；web native554f788e…/settings92e65eb8…/floating light208d591d…/dark4a923b4f…。manifest pluginVersion均0.5.11。文档禁词检查新增0、git diff --check通过。
 - **正式产物**：`dsh-sidebar-tuner-0.5.11.tgz`，11公开文件，packed **213854 bytes** / unpacked **718370 bytes**；SHA256 `e273a02a8dc589473f47948d7ee82d0cff1c4c5d2b30854bb44fda47956b9ddf`；npm shasum `7e94558331601bd16a66f06f0300da983d9b6d96`；integrity `sha512-BhOzIwcqwgwUUopF3gGsRwWa7A3DH4demGC73qWWc5H2+ZchwfFk7QIv3a1phBw2doMALEKOsKbQ8BnGLtbzhA==`。临时发布目录 `E:\AI\cache\temp\npm-publish-0.5.11-20261226-175856` 含临时npmrc，发布后整目录删除。
 - **发布动作**：本地候选提交到新分支`feat/0.5.11-alpha.0-dark-sidebar`并推送，切main fast-forward、push main、annotated tag `v0.5.11`并推送；GitHub Release v0.5.11 latest正式非预发布、notes来自CHANGELOG顶部含issue链接、附tgz摘要核验；npm publish public latest，轮询可读后核对integrity/shasum/fileCount/unpackedSize；desktop profile从link切回npm在线精确0.5.11并核对哈希。issue #3交作者验证前不擅自关闭；发布说明已引用它。
 
-## 24. 2026-12-27 · 0.5.12 正式版：适配 DSH 0.4.0-rc.1 + Qoder 折叠锚点/拖动上限修复
+## 24. 2026-12-27 · 0.5.12 正式版：适配 DSH 0.4.0-rc.1 + 悬浮条折叠锚点/拖动上限修复
 
 - **需求链**：用户先要求检查 RC1 适配，实测基础面全通过；随后要求正式适配、仔细过代码并测试、提交 GitHub Release/npm，且在 CHANGELOG 写明适配版本范围。实现期间用户发来实机截图反馈折叠态悬浮条贴边且上拖无限位，立即暂停发布先修该RC1真实缺陷，再完整回归发布。
 - **范围结论**：三处 `engines.dsh` / `dsh.engines.dsh` / `dsh.compatibility.dsh` 仍为 `>=0.3.0-rc.1 <0.4.0 || >=0.4.0-alpha.1 <0.5.0-0`，`engines.node >=20`。该范围已包含 0.4.0-rc.1 及后续0.4预发布/稳定，不改边界、不申请豁免。正式CHANGELOG在首条明确写出范围与实测宿主；README双语更新当前0.5.12、RC1已实测说明、直链/npm示例，保留0.5.11功能沿革文字。
-- **RC1 bug完全根因与修复**：真实 Electron RC1探针显示展开Qoder rail {x8,y140,w40,h166}, root280宽, scroll {x8,y140,w264,h606}, foot top746；点击原生“收起侧边栏”后 root/scroll立即变0宽，rail被置 {x0,y52,w40,h207}, inline left0/top52，qoderOffset0，虽还能下拖到y531却上界变成52而非140。原因：geometry通过bridge异步rAF更新的 `data-dshst-part=sidebar-collapsed` 判折叠，在RC1收起动画首拍读到过渡零宽矩形且part尚未刷新，误走展开测量分支，用0/52/770覆盖expanded geom。修复 `src/rail-geometry.js`：新增纯 `dshstRailHasLocalClass(classes,name)` 识别哈希class最后一段；geometry同步检查 `root.classList` 中 `collapsed`，保留旧part OR兼容。折叠开始即冻结expanded geom与anchor，不写回过渡矩形。无数据迁移；之前保存越界offset仍由effectiveOffset夹回。修复后真实桌面实测折叠保留左8/上140锚点，+72px下拖预览/提交正常，再拖向窗口顶部预览夹回140且不提前落盘，松手提交qoderOffset0并回锚点，展开正常。
+- **RC1 bug完全根因与修复**：真实 Electron RC1探针显示展开悬浮条 {x8,y140,w40,h166}, root280宽, scroll {x8,y140,w264,h606}, foot top746；点击原生“收起侧边栏”后 root/scroll立即变0宽，rail被置 {x0,y52,w40,h207}, inline left0/top52，floatingOffset0，虽还能下拖到y531却上界变成52而非140。原因：geometry通过bridge异步rAF更新的 `data-dshst-part=sidebar-collapsed` 判折叠，在RC1收起动画首拍读到过渡零宽矩形且part尚未刷新，误走展开测量分支，用0/52/770覆盖expanded geom。修复 `src/rail-geometry.js`：新增纯 `dshstRailHasLocalClass(classes,name)` 识别哈希class最后一段；geometry同步检查 `root.classList` 中 `collapsed`，保留旧part OR兼容。折叠开始即冻结expanded geom与anchor，不写回过渡矩形。无数据迁移；之前保存越界offset仍由effectiveOffset夹回。修复后真实桌面实测折叠保留左8/上140锚点，+72px下拖预览/提交正常，再拖向窗口顶部预览夹回140且不提前落盘，松手提交floatingOffset0并回锚点，展开正常。
 - **其他适配审查**：RC1实际桌面已由自动升级为0.4.0-rc.1，build ffc697be…；真实Electron smoke按实际版本生成新目录 `tests/host/baselines/win32-x64-dsh-0.4.0-rc.1-dsf-1.5/`，旧0.3基线保留原样。官方runtime隔离装 `E:\AI\cache\dsh-runtimes\dsh-0.4.0-rc.1`；web smoke默认runtime/EXPECTED/HOME切RC1（alpha.1可env回放）。审计alpha.1→rc.1：Sidebar滚动移交/quietBars移除不影响；InputBar `.model`/`.attachments`是display:contents，Quiet Instrument real computed通过；Workspace仅搜索抽组件，project/session不变；TurnNavigator TSX不变CSS仅重置槽宽度变量；CodeBlock保留md-code-block；Menu仅焦点返回。无其他生产改动。
-- **测试网完善**：`rail-geometry.test.mjs`新增同步class检测用例，unit由51→52；`sidebar-smoke`新增折叠Qoder x>0且x/y保持展开锚点；`real-host-smoke`新增真实原生RC1折叠按钮→Qoder实际指针下拖→上拖到顶夹回anchor→预览不提前持久化→松手归零→原生展开恢复的整链断言；两个host smoke的 packPlugin 都加bundled npm-cli回退，直接node运行无需npm_execpath。宿主日志仍有非插件informational console记录，插件相关error为空。
+- **测试网完善**：`rail-geometry.test.mjs`新增同步class检测用例，unit由51→52；`sidebar-smoke`新增折叠悬浮条x>0且x/y保持展开锚点；`real-host-smoke`新增真实原生RC1折叠按钮→悬浮条实际指针下拖→上拖到顶夹回anchor→预览不提前持久化→松手归零→原生展开恢复的整链断言；两个host smoke的 packPlugin 都加bundled npm-cli回退，直接node运行无需npm_execpath。宿主日志仍有非插件informational console记录，插件相关error为空。
 - **终检**：生产 `client.js` **468430 bytes**（在无生产改动候选467663基础上新增折叠修复与断言相关bundle）。check19/19、unit52/52、timeline/sidebar fixture smoke通过；真实Electron Desktop RC1四图identical且折叠拖动断言通过；官方runtime RC1 web四图identical；alpha.1 web兼容回归四图identical（direct node执行也通过）。与升级前视觉比仅settings版本字串变化；dark row等0.5.11功能保持。
 - **正式产物**：`dsh-sidebar-tuner-0.5.12.tgz`，11公开文件，packed **216482 bytes** / unpacked **726451 bytes**；SHA256 `3e534b95651f0b91f29d9f0a1369eaf2245466985b8f48a98950486ae8cca8e2`；npm shasum `3515409aaa150904630c232fc3cd132427b2c6eb`；integrity `sha512-17yj/+2WivtNjnTa52nj66v/yq/0Zfg2BUvjMD5NxNKHpE453kmRCbL/0uAoGvwHWzLnLXN486AB5IUyEqfTeA==`。临时发布目录 `E:\AI\cache\temp\npm-publish-0.5.12-20261227-114506`含临时npmrc，发布后删除。
 - **发布动作**：分支 `feat/0.5.12-alpha.0-dsh-0.4.0-rc.1` 提交并推送→main快进推送→附注tag `v0.5.12`→GitHub Release v0.5.12 latest正式，notes来自正式CHANGELOG含适配范围/RC1修复，附件摘要核验→npm public latest发布核验integrity/shasum/fileCount/unpacked→desktop profile备份后从link/当前版本切npm在线精确0.5.12并核对installed client哈希。本机桌面已是RC1，最终切换后可直接重开验证。

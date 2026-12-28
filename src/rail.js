@@ -420,24 +420,24 @@ function SidebarRail(props) {
   //       collapse the rail docks to the host's collapsed position at the top
   //       (40px column, 36px buttons, primary ink), still self-drawn so the
   //       right-click menu / icon picking keep working.
-  //   railStyle = 'qoder' (floating capsule) → floating scheme: on collapse
+  //   railStyle = 'floating' (floating capsule) → floating scheme: on collapse
   //       the rail stays exactly where it was during expansion; only the
   //       session area shrinks while the host expands the content area.
-  const qoderStyle = store.railStyle === 'qoder';
-  const nativeCollapsed = collapsed && !qoderStyle;
-  // Collapsed Qoder rail may retract itself when it would cover the timeline:
+  const floatingStyle = store.railStyle === 'floating';
+  const nativeCollapsed = collapsed && !floatingStyle;
+  // Collapsed Floating rail may retract itself when it would cover the timeline:
   // only the slim restore handle at the very left edge stays. Expanding the
   // sidebar shows the full rail again; the retracted preference is remembered
   // for the next collapse.
-  const foldedFloating = qoderStyle && collapsed && store.railFolded === true;
+  const foldedFloating = floatingStyle && collapsed && store.railFolded === true;
   const grip = useDshstRailGripMove({
-    navRef, geom, collapsedBox, nativeCollapsed, qoderStyle,
-    enabled: store.enabled !== false, storedOffset: store.qoderOffset,
+    navRef, geom, collapsedBox, nativeCollapsed, floatingStyle,
+    enabled: store.enabled !== false, storedOffset: store.floatingOffset,
     footerTop, railHeight, hideTip: tip.hide,
   });
   const { railLeftPx, railTopPx, railMaxHeightPx } = grip.placement;
   // Native collapsed scheme reproduces the host rail geometry (40px column,
-  // 36px buttons, 2px gap). Floating/Qoder keeps the width setting and anchor.
+  // 36px buttons, 2px gap). Floating/Floating keeps the width setting and anchor.
   const railWidthPx = nativeCollapsed ? 40 : (DSHST_RAIL_WIDTHS[store.railWidth] || DSHST_RAIL_WIDTHS.comfortable);
   const iconPx = DSHST_ICON_SIZES[store.iconSize] || DSHST_ICON_SIZES.medium;
   useDshstNativeCollapsedFlag(store.enabled !== false, nativeCollapsed);
@@ -448,7 +448,7 @@ function SidebarRail(props) {
   if (store.enabled === false) return null;
 
   return h(RailSurfaceView, {
-    qoderStyle, nativeCollapsed, collapsed, foldedFloating, geom,
+    floatingStyle, nativeCollapsed, collapsed, foldedFloating, geom,
     railLeftPx, railTopPx, railMaxHeightPx, railWidthPx, iconPx,
     store, active, visible: drag.visible, ordered, hiddenSet, homeLabel, navLabel,
     drag, overlays, grip, tipBind, hideTip: tip.hide, select, foldRail, unfoldRail,

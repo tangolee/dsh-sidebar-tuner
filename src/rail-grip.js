@@ -1,5 +1,5 @@
 /* ---------------------------------------------------------------------------
- * Qoder rail vertical-move state machine (extracted from SidebarRail, 0.5.7 debt).
+ * Floating rail vertical-move state machine (extracted from SidebarRail, 0.5.7 debt).
  *
  * Owns only the persisted-offset preview lifecycle for the floating grip:
  *   pointer down captures → move previews a clamped offset → up persists /
@@ -13,7 +13,7 @@ function useDshstRailGripMove(input) {
   const geom = input.geom;
   const collapsedBox = input.collapsedBox;
   const nativeCollapsed = input.nativeCollapsed;
-  const qoderStyle = input.qoderStyle;
+  const floatingStyle = input.floatingStyle;
   const enabled = input.enabled;
   const storedOffset = input.storedOffset;
   const footerTop = input.footerTop;
@@ -30,7 +30,7 @@ function useDshstRailGripMove(input) {
   const anchorTop = geom === null ? 0 : geom.top;
   const bottomLimit = footerTop !== null ? footerTop : window.innerHeight;
   const placement = dshstComputeRailPlacement({
-    geom, collapsedBox, nativeCollapsed, qoderStyle, savedOffset, liveOffset, anchorTop, bottomLimit, railHeight,
+    geom, collapsedBox, nativeCollapsed, floatingStyle, savedOffset, liveOffset, anchorTop, bottomLimit, railHeight,
   });
   const { effectiveOffset } = placement;
   displayOffsetRef.current = effectiveOffset;
@@ -38,11 +38,11 @@ function useDshstRailGripMove(input) {
   // Normalise an out-of-range stored offset (window resized / footer folded /
   // older unlimited drag) back into the allowed range without fighting a drag.
   React.useEffect(() => {
-    if (enabled === false || !qoderStyle || geom === null || moveOffset !== null) return;
+    if (enabled === false || !floatingStyle || geom === null || moveOffset !== null) return;
     if (typeof storedOffset === 'number' && storedOffset !== effectiveOffset) {
-      dshstSetState((s) => { s.qoderOffset = effectiveOffset; return s; });
+      dshstSetState((s) => { s.floatingOffset = effectiveOffset; return s; });
     }
-  }, [qoderStyle, geom, moveOffset, storedOffset, effectiveOffset, railHeight, footerTop]);
+  }, [floatingStyle, geom, moveOffset, storedOffset, effectiveOffset, railHeight, footerTop]);
 
   const gripBounds = (height) => {
     const anchor = Math.round(geom ? geom.top : 0);
@@ -52,7 +52,7 @@ function useDshstRailGripMove(input) {
       const fr = foot.getBoundingClientRect();
       if (fr.height > 0 && fr.width > 0) bottom = fr.top;
     }
-    return dshstQoderTopBounds(anchor, bottom, height);
+    return dshstFloatingTopBounds(anchor, bottom, height);
   };
   const onGripDown = (event) => {
     if (event.button !== 0) return;
@@ -71,7 +71,7 @@ function useDshstRailGripMove(input) {
   const onGripMove = (event) => {
     const d = moveRef.current;
     if (!d || event.pointerId !== d.pointerId) return;
-    const next = dshstQoderDragOffset(d.startOffset, d.startTop, d.startY, event.clientY, d.minTop, d.maxTop);
+    const next = dshstFloatingDragOffset(d.startOffset, d.startTop, d.startY, event.clientY, d.minTop, d.maxTop);
     if (next !== moveOffsetRef.current) { moveOffsetRef.current = next; setMoveOffset(next); }
   };
   const onGripEnd = (event, commit) => {
@@ -81,7 +81,7 @@ function useDshstRailGripMove(input) {
     try { d.node.releasePointerCapture && d.node.releasePointerCapture(d.pointerId); } catch (e) { /* ok */ }
     if (commit) {
       const value = moveOffsetRef.current;
-      dshstSetState((s) => { s.qoderOffset = value; return s; });
+      dshstSetState((s) => { s.floatingOffset = value; return s; });
     }
     setMoveOffset(null);
   };
@@ -93,8 +93,8 @@ function useDshstRailGripMove(input) {
     const rect = nav.getBoundingClientRect();
     const bounds = gripBounds(rect.height);
     const current = displayOffsetRef.current;
-    const next = dshstQoderNudgeOffset(current, rect.top, event.key, bounds.minTop, bounds.maxTop);
-    if (next !== current) dshstSetState((s) => { s.qoderOffset = next; return s; });
+    const next = dshstFloatingNudgeOffset(current, rect.top, event.key, bounds.minTop, bounds.maxTop);
+    if (next !== current) dshstSetState((s) => { s.floatingOffset = next; return s; });
     hideTip();
   };
 

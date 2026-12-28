@@ -392,7 +392,7 @@ async function main() {
     await page.waitForSelector('.dshst-rail[data-dshst-ready="1"]', { timeout: 80000 });
     await page.waitForFunction(() => document.querySelectorAll('.dshst-railBtn').length >= 3, null, { timeout: 30000 });
     // Clear only the plugin's preferences so every run starts from native
-    // defaults even if the previous run switched to Qoder. Renderer reload
+    // defaults even if the previous run switched to Floating. Renderer reload
     // keeps the dedicated profile's authenticated host session intact.
     await page.evaluate(() => localStorage.removeItem('dsh-sidebar-tuner:state'));
     await page.reload({ waitUntil: 'domcontentloaded', timeout: 45000 });
@@ -481,21 +481,21 @@ async function main() {
     await takeShot(page, '02-settings-light.png', settingsRegion, deviceScaleFactor);
 
     // C. Drive the real radio, wait for persisted state, then close native settings.
-    const qoderRadio = page.getByRole('radio', { name: '悬浮风格', exact: true });
-    await qoderRadio.click();
+    const floatingRadio = page.getByRole('radio', { name: '悬浮条', exact: true });
+    await floatingRadio.click();
     await page.waitForFunction(() => {
-      try { return JSON.parse(localStorage.getItem('dsh-sidebar-tuner:state') || '{}').railStyle === 'qoder'; } catch { return false; }
+      try { return JSON.parse(localStorage.getItem('dsh-sidebar-tuner:state') || '{}').railStyle === 'floating'; } catch { return false; }
     }, null, { timeout: 10000 });
     await page.keyboard.press('Escape');
     await page.waitForSelector('.dshst-set', { state: 'detached', timeout: 15000 });
     await page.waitForTimeout(900);
-    const qoderFacts = await readHostFacts(page);
-    assert.equal(qoderFacts.state.railStyle, 'qoder');
-    assert.equal(qoderFacts.rail.backdropFilter, 'none', 'Qoder glass uses gradients/shadows without backdrop blur');
-    assert.notEqual(qoderFacts.rail.boxShadow, 'none', 'floating rail has its real elevation shadow');
-    assert.equal(qoderFacts.rail.rect.width, facts.rail.rect.width, 'skin change keeps the comfortable width');
-    assert.equal(qoderFacts.settingsVisible, false);
-    await takeShot(page, '03-qoder-light.png', sidebarRegion, deviceScaleFactor);
+    const floatingFacts = await readHostFacts(page);
+    assert.equal(floatingFacts.state.railStyle, 'floating');
+    assert.equal(floatingFacts.rail.backdropFilter, 'none', 'Floating glass uses gradients/shadows without backdrop blur');
+    assert.notEqual(floatingFacts.rail.boxShadow, 'none', 'floating rail has its real elevation shadow');
+    assert.equal(floatingFacts.rail.rect.width, facts.rail.rect.width, 'skin change keeps the comfortable width');
+    assert.equal(floatingFacts.settingsVisible, false);
+    await takeShot(page, '03-floating-light.png', sidebarRegion, deviceScaleFactor);
 
     // D. Real host dark theme tokens (host flips data-ds-dark-theme/media).
     await page.emulateMedia({ colorScheme: 'dark', reducedMotion: 'no-preference' });
@@ -503,24 +503,24 @@ async function main() {
     await page.waitForTimeout(700);
     const darkFacts = await readHostFacts(page);
     assert.ok(darkFacts.bodyAttrs.includes('data-ds-dark-theme'), 'dark emulation reaches the real host token layer');
-    assert.notEqual(darkFacts.rail.backgroundColor, qoderFacts.rail.backgroundColor, 'rail glass follows the host dark token');
-    await takeShot(page, '04-qoder-dark.png', sidebarRegion, deviceScaleFactor);
+    assert.notEqual(darkFacts.rail.backgroundColor, floatingFacts.rail.backgroundColor, 'rail glass follows the host dark token');
+    await takeShot(page, '04-floating-dark.png', sidebarRegion, deviceScaleFactor);
 
     // D2. DSH 0.4-rc.1 regression: collapsing the native sidebar must not let
-    // its transient zero-width scroll rect overwrite the Qoder anchor. The
+    // its transient zero-width scroll rect overwrite the Floating anchor. The
     // collapsed pill keeps the expanded left/upper anchors, and dragging far
     // upward clamps back to that anchor instead of escaping to the window top.
     const expandedAnchor = (await readHostFacts(page)).rail.rect;
     const nativeCollapse = page.locator('button[aria-label="收起侧边栏"]:visible');
     assert.equal(await nativeCollapse.count(), 1, 'native RC1 sidebar exposes its collapse button');
     await nativeCollapse.click();
-    await page.waitForSelector('.dshst-rail.dshst-rail--qoder .dshst-railFold', { timeout: 12000 });
+    await page.waitForSelector('.dshst-rail.dshst-rail--floating .dshst-railFold', { timeout: 12000 });
     await page.waitForTimeout(800);
-    const collapsedQoder = await readHostFacts(page);
-    assert.ok(collapsedQoder.rail.rect.x > 0, 'collapsed floating rail keeps a left gap');
-    assert.ok(Math.abs(collapsedQoder.rail.rect.x - expandedAnchor.x) <= 1, 'collapsed floating rail keeps its expanded left anchor');
-    assert.ok(Math.abs(collapsedQoder.rail.rect.y - expandedAnchor.y) <= 1, 'collapsed floating rail keeps its expanded top anchor');
-    assert.equal(collapsedQoder.state.qoderOffset, 0);
+    const collapsedFloating = await readHostFacts(page);
+    assert.ok(collapsedFloating.rail.rect.x > 0, 'collapsed floating rail keeps a left gap');
+    assert.ok(Math.abs(collapsedFloating.rail.rect.x - expandedAnchor.x) <= 1, 'collapsed floating rail keeps its expanded left anchor');
+    assert.ok(Math.abs(collapsedFloating.rail.rect.y - expandedAnchor.y) <= 1, 'collapsed floating rail keeps its expanded top anchor');
+    assert.equal(collapsedFloating.state.floatingOffset, 0);
 
     const collapsedGrip = page.locator('.dshst-railGrip');
     const gripDownBox = await collapsedGrip.boundingBox();
@@ -531,11 +531,11 @@ async function main() {
     await page.mouse.move(gripX, gripY + 72, { steps: 8 });
     await page.waitForTimeout(180);
     const previewDown = await readHostFacts(page);
-    assert.ok(previewDown.rail.rect.y > expandedAnchor.y + 40, 'collapsed Qoder rail still drags downward in RC1');
+    assert.ok(previewDown.rail.rect.y > expandedAnchor.y + 40, 'collapsed Floating rail still drags downward in RC1');
     await page.mouse.up();
     await waitUntil(() => page.evaluate(() => {
-      try { const value = JSON.parse(localStorage.getItem('dsh-sidebar-tuner:state') || '{}').qoderOffset; return typeof value === 'number' && value >= 48; } catch { return false; }
-    }), { timeout: 8000, label: 'collapsed Qoder drag offset to persist' });
+      try { const value = JSON.parse(localStorage.getItem('dsh-sidebar-tuner:state') || '{}').floatingOffset; return typeof value === 'number' && value >= 48; } catch { return false; }
+    }), { timeout: 8000, label: 'collapsed Floating drag offset to persist' });
     await page.waitForTimeout(180);
     const afterDown = await readHostFacts(page);
     assert.ok(afterDown.rail.rect.y > expandedAnchor.y + 40, 'persisted collapsed drag moves the pill');
@@ -549,19 +549,19 @@ async function main() {
     await page.waitForTimeout(180);
     const previewUp = await readHostFacts(page);
     assert.ok(Math.abs(previewUp.rail.rect.y - expandedAnchor.y) <= 1, 'collapsed drag clamps at the expanded upper anchor, not the window top');
-    assert.equal(previewUp.state.qoderOffset, afterDown.state.qoderOffset, 'preview clamp does not commit the pointer preview early');
+    assert.equal(previewUp.state.floatingOffset, afterDown.state.floatingOffset, 'preview clamp does not commit the pointer preview early');
     await page.mouse.up();
     await waitUntil(() => page.evaluate(() => {
-      try { return JSON.parse(localStorage.getItem('dsh-sidebar-tuner:state') || '{}').qoderOffset === 0; } catch { return false; }
-    }), { timeout: 8000, label: 'collapsed Qoder upward drag to commit at anchor' });
+      try { return JSON.parse(localStorage.getItem('dsh-sidebar-tuner:state') || '{}').floatingOffset === 0; } catch { return false; }
+    }), { timeout: 8000, label: 'collapsed Floating upward drag to commit at anchor' });
     await page.waitForTimeout(220);
     const afterUp = await readHostFacts(page);
-    assert.ok(Math.abs(afterUp.rail.rect.x - expandedAnchor.x) <= 1 && Math.abs(afterUp.rail.rect.y - expandedAnchor.y) <= 1, 'collapsed Qoder rail returns to its expanded anchor');
+    assert.ok(Math.abs(afterUp.rail.rect.x - expandedAnchor.x) <= 1 && Math.abs(afterUp.rail.rect.y - expandedAnchor.y) <= 1, 'collapsed Floating rail returns to its expanded anchor');
 
     const nativeExpand = page.locator('button[aria-label="打开侧边栏"]:visible');
     assert.equal(await nativeExpand.count(), 1, 'native RC1 sidebar exposes its expand button');
     await nativeExpand.click();
-    await page.waitForFunction(() => !document.querySelector('.dshst-rail.dshst-rail--qoder .dshst-railFold'), null, { timeout: 12000 });
+    await page.waitForFunction(() => !document.querySelector('.dshst-rail.dshst-rail--floating .dshst-railFold'), null, { timeout: 12000 });
     await page.waitForTimeout(700);
     const expandedAgain = (await readHostFacts(page)).rail.rect;
     assert.ok(Math.abs(expandedAgain.x - expandedAnchor.x) <= 1 && Math.abs(expandedAgain.y - expandedAnchor.y) <= 1, 'expanding restores the original floating anchor');
@@ -601,9 +601,9 @@ async function main() {
     console.log(`Real DSH host smoke: ${outcome} — ${facts.viewport[0]}x${facts.viewport[1]} CSS @${deviceScaleFactor}x, host ${hostVersion}, plugin ${pkg.version}`);
     console.log(`  profile: reused dedicated ${persistentRoot} (login/user-data preserved; only plugin-preferences reset)`);
     console.log('  mount: real Electron renderer + desktop-host + web server; self-drawn rail with slot entries, settings gear and timeline position');
-    console.log('  settings: native DSH settings host opens sidebar-tuner page; radio persists qoder in localStorage');
-    console.log('  themes: real host data-ds-dark-theme/token flip captured; Qoder keeps no backdrop-filter and gains elevation shadow');
-    console.log('  collapsed qoder: native RC1 collapse preserves left/top anchor; real pointer drags clamp at the upper anchor and return cleanly');
+    console.log('  settings: native DSH settings host opens sidebar-tuner page; radio persists floating in localStorage');
+    console.log('  themes: real host data-ds-dark-theme/token flip captured; Floating keeps no backdrop-filter and gains elevation shadow');
+    console.log('  collapsed floating: native RC1 collapse preserves left/top anchor; real pointer drags clamp at the upper anchor and return cleanly');
     console.log('  motion: fine-pointer hover animates glyph; prefers-reduced-motion: reduce clears transform/transition in actual renderer');
     if (UPDATE) for (const item of manifest.images) console.log(`  golden ${item.name}: ${item.width}x${item.height} sha256(RGBA) ${item.sha256RGBA.slice(0, 16)}…`);
     else for (const report of reports) console.log(`  pixel ${report.name}: ${report.identical ? 'identical' : `DIFF ${report.diffPixels}px`} (${report.baseline.width}x${report.baseline.height})`);

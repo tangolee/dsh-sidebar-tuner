@@ -31,15 +31,15 @@ function dshstSameGeometry(a, b) {
 }
 
 /** Bounds for the floating rail: never above its anchor, never covering the footer. */
-function dshstQoderTopBounds(anchorTop, bottomLimit, railHeight) {
+function dshstFloatingTopBounds(anchorTop, bottomLimit, railHeight) {
   return { minTop: anchorTop, maxTop: Math.max(anchorTop, Math.round(bottomLimit - 8 - (railHeight || 0))) };
 }
-function dshstQoderEffectiveOffset(savedOffset, anchorTop, maxTop) {
+function dshstFloatingEffectiveOffset(savedOffset, anchorTop, maxTop) {
   const clampedTop = Math.min(maxTop, Math.max(anchorTop, anchorTop + savedOffset));
   return Math.round(clampedTop - anchorTop);
 }
 /** One ArrowUp/ArrowDown nudge; returns the current offset unchanged at a bound. */
-function dshstQoderNudgeOffset(currentOffset, currentTop, key, minTop, maxTop) {
+function dshstFloatingNudgeOffset(currentOffset, currentTop, key, minTop, maxTop) {
   const delta = key === 'ArrowDown' ? 8 : key === 'ArrowUp' ? -8 : 0;
   if (delta === 0) return currentOffset;
   const top = Math.min(maxTop, Math.max(minTop, currentTop + delta));
@@ -47,7 +47,7 @@ function dshstQoderNudgeOffset(currentOffset, currentTop, key, minTop, maxTop) {
   return next === currentOffset ? currentOffset : next;
 }
 /** Live pointer-move preview: follows raw vertical delta, clamped to the same rail bounds. */
-function dshstQoderDragOffset(startOffset, startTop, startY, clientY, minTop, maxTop) {
+function dshstFloatingDragOffset(startOffset, startTop, startY, clientY, minTop, maxTop) {
   const top = Math.min(maxTop, Math.max(minTop, startTop + (clientY - startY)));
   return Math.round(startOffset + (top - startTop));
 }
@@ -80,16 +80,16 @@ function dshstRailCommitOrder(finalVisible, orderedIds) {
 function dshstComputeRailPlacement(input) {
   const geom = input.geom;
   const nativeCollapsed = input.nativeCollapsed;
-  const qoderStyle = input.qoderStyle;
+  const floatingStyle = input.floatingStyle;
   const savedOffset = input.savedOffset;
   const liveOffset = input.liveOffset;
   const anchorTop = input.anchorTop;
-  const { maxTop } = dshstQoderTopBounds(anchorTop, input.bottomLimit, input.railHeight);
-  const effectiveOffset = qoderStyle ? dshstQoderEffectiveOffset(liveOffset, anchorTop, maxTop) : savedOffset;
+  const { maxTop } = dshstFloatingTopBounds(anchorTop, input.bottomLimit, input.railHeight);
+  const effectiveOffset = floatingStyle ? dshstFloatingEffectiveOffset(liveOffset, anchorTop, maxTop) : savedOffset;
   const railLeftPx = geom === null ? 0 : nativeCollapsed ? 8 : geom.left;
   const railTopPx = geom === null ? 0
     : nativeCollapsed ? (input.collapsedBox ? input.collapsedBox.top : geom.top)
-      : anchorTop + (qoderStyle ? effectiveOffset : 0);
+      : anchorTop + (floatingStyle ? effectiveOffset : 0);
   const railMaxHeightPx = geom === null ? undefined
     : nativeCollapsed && input.collapsedBox ? input.collapsedBox.maxHeight : geom.maxHeight;
   return { effectiveOffset, railLeftPx, railTopPx, railMaxHeightPx };
@@ -137,7 +137,7 @@ function useDshstRailGeometry(navRef, footFolded) {
       // Read the native class synchronously. The bridge's part tag is flushed
       // in a later animation frame; during DSH 0.4-rc.1's collapse animation
       // that lag let a zero-width scroll rect overwrite the expanded anchor,
-      // pinning the Qoder rail to left/top 0 and removing its upper drag bound.
+      // pinning the Floating rail to left/top 0 and removing its upper drag bound.
       const isCollapsed = root !== null && (dshstRailHasLocalClass(root.classList, 'collapsed')
         || (root.getAttribute('data-dshst-part') || '').split(/\s+/).includes('sidebar-collapsed'));
       setCollapsed((prev) => (prev === isCollapsed ? prev : isCollapsed));

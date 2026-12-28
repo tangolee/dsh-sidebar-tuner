@@ -163,7 +163,7 @@ test('locale follows DSH locale service dynamically (not navigator.language)', (
   sandbox.__setLocale('zh-CN');
   assert.equal(api.locale(), 'zh-CN');
   assert.equal(api.isZh(), true);
-  assert.equal(api.t('settings', 'style.floating'), '悬浮风格');
+  assert.equal(api.t('settings', 'style.floating'), '悬浮条');
   sandbox.__setLocale('ja');
   assert.equal(api.isZh(), false);
   assert.equal(api.t('settings', 'style.floating'), 'フローティング');
@@ -171,7 +171,7 @@ test('locale follows DSH locale service dynamically (not navigator.language)', (
   assert.equal(api.t('settings', 'group.typography'), 'Texttypografie');
   assert.equal(api.t('settings', 'terminal.on'), 'An');
   sandbox.__setLocale('en-GB');
-  assert.equal(api.t('settings', 'style.floating'), 'Floating');
+  assert.equal(api.t('settings', 'style.floating'), 'Floating bar');
   sandbox.__setLocale('fr-FR');
   assert.equal(api.t('settings', 'style.floating'), 'Flottant');
   sandbox.__setLocale('pt-BR');
@@ -184,7 +184,7 @@ test('locale follows DSH locale service dynamically (not navigator.language)', (
 
 test('unknown locale falls back to English; placeholders interpolate', () => {
   sandbox.__setLocale('ar-SA');
-  assert.equal(api.t('settings', 'style.floating'), 'Floating');
+  assert.equal(api.t('settings', 'style.floating'), 'Floating bar');
   assert.equal(api.t('settings', 'subtitle', { version: '0.5.0' }), 'Sidebar icon rail · 0.5.0');
   assert.equal(api.t('settings', 'missing.key'), 'missing.key');
 });

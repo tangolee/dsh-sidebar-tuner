@@ -1,17 +1,28 @@
 # Changelog
 
+## 0.5.13-alpha.0 — 2026-12-28
+
+本版本为本地 alpha 验证版，已切到本机 desktop profile 的 link 安装；尚未发布 npm 或 GitHub Release。
+
+### 术语统一：悬浮条
+
+- 用户可见文案、文档、源码注释、CSS 类名/变量与测试统一使用「悬浮条 / floating」；中文设置项由「悬浮风格」改为「悬浮条」。
+- 持久化 schema 升到 v3：规范字段为 `railStyle: 'floating'` 与 `floatingOffset`。读取旧版记录时自动识别并迁移旧样式值与偏移字段，规范化后只写新键，用户无需手动重置偏好。
+- 设置页所有数值滑杆支持**双击恢复该项默认值**：缩放/字距/字重等回到字段初始值，行高回 32px，图标间距回「默认 / 自动」（`railGap: null`），正文行高回原生（`contentLineHeight: 0`）；滑杆补充本地化 `title` / `aria-description` 提示，浏览器 smoke 覆盖普通数值与 Auto/null 特例。
+- 验证：静态门禁 19/19、单测 53/53（新增旧记录迁移用例）、timeline/sidebar 两套浏览器 smoke 通过。
+
 ## 0.5.12 — 2026-12-27
 
 ### 适配 DSH 0.4.0-rc.1：真实桌面与官方 web 宿主双验证
 
-`0.5.12` 将 DSH `0.4.0-rc.1` 的兼容性验证正式化，并修复真实桌面实测中发现的 Qoder 折叠态几何问题。`0.5.11` 的基础行为已经通过 RC1 双宿主回归；本版新增该实测修复，同时更新兼容声明、真实宿主回归网与文档，不新增依赖。
+`0.5.12` 将 DSH `0.4.0-rc.1` 的兼容性验证正式化，并修复真实桌面实测中发现的悬浮条折叠态几何问题。`0.5.11` 的基础行为已经通过 RC1 双宿主回归；本版新增该实测修复，同时更新兼容声明、真实宿主回归网与文档，不新增依赖。
 
 - **适配版本范围**：`engines.dsh`、`dsh.engines.dsh` 与 `dsh.compatibility.dsh` 均为 **`>=0.3.0-rc.1 <0.4.0 || >=0.4.0-alpha.1 <0.5.0-0`**；`engines.node` 为 **`>=20`**。范围覆盖 0.3.0-rc.1 起的 0.3 预发布/正式线，以及 0.4.0-alpha.1 起的 0.4 alpha、RC、正式与后续 0.4.x；不包含 0.5 的任何预发布版本。该范围本就接受 RC1，无需版本豁免或放宽边界。
-- **RC1 桌面实测修复：折叠悬浮条贴边与上拖越界**：真实 RC1 收起侧栏时，宿主先把滚动区缩成零宽；几何 Hook 通过桥接的 `data-dshst-part` 判断折叠，而该属性在下一动画帧才刷新，于是收缩瞬间的 `{left:0, top:52, maxHeight:770}` 覆盖了展开时的锚点。Qoder 悬浮条折叠后因此贴到最左/最上，并把拖动上界误设为接近窗口顶部。现在 `rail-geometry.js` 直接同步读取宿主原生 class 的本地名 `collapsed`（兼容哈希前缀），折叠动画一开始就冻结展开锚点，不再让过渡矩形污染几何。RC1 真实桌面验证折叠后保持左侧留白与展开锚点，向下拖动正常，从下方拖回顶部时严格夹回展开锚点且预览不提前落盘；展开后恢复原位置。该修复增加 1 项几何单测与真实桌面指针拖动回归，不依赖持久状态迁移。
-- **真实桌面宿主**：本机 DSH Desktop 已为 `0.4.0-rc.1`（build `ffc697be…`）。真实 exe + desktop profile + 实际渲染器验收通过：rail ready、Slots/原生设置、Qoder 持久化、native light/dark、hover 与 reduced-motion；新增 RC1 桌面基线 `tests/host/baselines/win32-x64-dsh-0.4.0-rc.1-dsf-1.5/`。原生 light、Qoder light、Qoder dark 的 RGBA 哈希与在 Electron `0.3.0-rc.5` 上一致，仅设置页显示新版本字串，升级 RC1 未造成已测桌面视觉回归。
-- **官方 npm runtime web 宿主**：隔离安装官方 `@deepseek-ai/dsh@0.4.0-rc.1`，用专用 RC1 web profile 安装当前包并启动真实 `dsh web`。`tests/host/dsh040-web-smoke.mjs` 默认改为 RC1 runtime/期望版本/home，仍可通过 `DSH_040_CLI/EXPECT/HOME` 回归 `0.4.0-alpha.1`；直接运行脚本也补齐了 npm CLI 查找。RC1 下真实 Chrome 验收通过：稳定侧栏桥接节点、layout 面板切换、原生工作区右键两项贡献与共享图标选择器、rail 菜单键盘、原生设置宿主、Qoder、明暗 token、减弱动态、Quiet Instrument real composer computed 与 300px 模型菜单。四张 RC1 web 基线与 `0.4.0-alpha.1` 的 RGBA 哈希完全相同。
+- **RC1 桌面实测修复：折叠悬浮条贴边与上拖越界**：真实 RC1 收起侧栏时，宿主先把滚动区缩成零宽；几何 Hook 通过桥接的 `data-dshst-part` 判断折叠，而该属性在下一动画帧才刷新，于是收缩瞬间的 `{left:0, top:52, maxHeight:770}` 覆盖了展开时的锚点。悬浮条折叠后因此贴到最左/最上，并把拖动上界误设为接近窗口顶部。现在 `rail-geometry.js` 直接同步读取宿主原生 class 的本地名 `collapsed`（兼容哈希前缀），折叠动画一开始就冻结展开锚点，不再让过渡矩形污染几何。RC1 真实桌面验证折叠后保持左侧留白与展开锚点，向下拖动正常，从下方拖回顶部时严格夹回展开锚点且预览不提前落盘；展开后恢复原位置。该修复增加 1 项几何单测与真实桌面指针拖动回归，不依赖持久状态迁移。
+- **真实桌面宿主**：本机 DSH Desktop 已为 `0.4.0-rc.1`（build `ffc697be…`）。真实 exe + desktop profile + 实际渲染器验收通过：rail ready、Slots/原生设置、悬浮条持久化、native light/dark、hover 与 reduced-motion；新增 RC1 桌面基线 `tests/host/baselines/win32-x64-dsh-0.4.0-rc.1-dsf-1.5/`。原生 light、floating light、floating dark 的 RGBA 哈希与在 Electron `0.3.0-rc.5` 上一致，仅设置页显示新版本字串，升级 RC1 未造成已测桌面视觉回归。
+- **官方 npm runtime web 宿主**：隔离安装官方 `@deepseek-ai/dsh@0.4.0-rc.1`，用专用 RC1 web profile 安装当前包并启动真实 `dsh web`。`tests/host/dsh040-web-smoke.mjs` 默认改为 RC1 runtime/期望版本/home，仍可通过 `DSH_040_CLI/EXPECT/HOME` 回归 `0.4.0-alpha.1`；直接运行脚本也补齐了 npm CLI 查找。RC1 下真实 Chrome 验收通过：稳定侧栏桥接节点、layout 面板切换、原生工作区右键两项贡献与共享图标选择器、rail 菜单键盘、原生设置宿主、悬浮条、明暗 token、减弱动态、Quiet Instrument real composer computed 与 300px 模型菜单。四张 RC1 web 基线与 `0.4.0-alpha.1` 的 RGBA 哈希完全相同。
 - **RC1 变化核对**：官方包升级指南列到 alpha.3，无独立 rc.1 指南。已核对 alpha.1→rc.1 的客户端变化：Sidebar 滚动管理收进 scrollHandoff（插件不使用已移除的 quietBars）；Workspace 搜索结果拆组件，工作区/会话行结构不变；InputBar 用 `display:contents` 包裹附件/模型槽并增加 `data-composer-session`；TurnNavigator DOM 不变，仅增加槽宽度变量重置；CodeBlock 增加引用注册但保留 `md-code-block`；Menu 仅修焦点返回。未发现与插件选择器、槽或服务冲突，无生产 CSS/JS 修复项。
-- **验证**：生产 `client.js` **468430 bytes**。静态门禁 **19/19**、单测 **52/52**、timeline/sidebar 两套 fixture smoke 通过；真实 Electron Desktop RC1（含原生折叠/Qoder 真实指针拖动锚点断言）、官方 npm runtime RC1 web、alpha.1 兼容回归全部逐像素通过。RC1 桌面四图 RGBA 前缀：native `31ac10f4…`、settings `e0d327cc…`、Qoder light `bf4c23c6…`、Qoder dark `e9ee4625…`；RC1 web 四图：native `554f788e…`、settings `b06515a4…`、Qoder light `208d591d…`、Qoder dark `4a923b4f…`。
+- **验证**：生产 `client.js` **468430 bytes**。静态门禁 **19/19**、单测 **52/52**、timeline/sidebar 两套 fixture smoke 通过；真实 Electron Desktop RC1（含原生折叠/悬浮条真实指针拖动锚点断言）、官方 npm runtime RC1 web、alpha.1 兼容回归全部逐像素通过。RC1 桌面四图 RGBA 前缀：native `31ac10f4…`、settings `e0d327cc…`、floating light `bf4c23c6…`、floating dark `e9ee4625…`；RC1 web 四图：native `554f788e…`、settings `b06515a4…`、floating light `208d591d…`、floating dark `4a923b4f…`。
 
 ## 0.5.12-alpha.0 — 2026-12-27
 
@@ -20,8 +31,8 @@
 `0.5.12-alpha.0` 是 DSH `0.4.0-rc.1` 的兼容性适配候选，仅进入本机候选版本，尚未发布 npm 或 GitHub Release。`0.5.11` 的正式产物已经通过下述 RC1 验证；本轮没有为兼容性修改生产行为 CSS/JS、新增依赖或扩大版本范围。
 
 - **依赖声明已覆盖 RC1**：npm `@deepseek-ai/dsh` 当前 `next` 指向 `0.4.0-rc.1`。插件现有的 `>=0.3.0-rc.1 <0.4.0 || >=0.4.0-alpha.1 <0.5.0-0` 经 semver 实测接受 `0.4.0-rc.1`，三处清单字段保持一致，无需版本豁免。`engines.node >=20` 未改。
-- **真实 Electron Desktop 通过**：本机安装的 DSH Desktop 已为 `0.4.0-rc.1`（build `ffc697be…`）。`npm run test:host` 启动真实桌面 exe，确认 rail ready、Slots/设置页、Qoder 持久化、native light/dark、hover/reduced-motion 全部通过；新基线目录 `tests/host/baselines/win32-x64-dsh-0.4.0-rc.1-dsf-1.5/` 已生成。原生 light/Qoder light/Qoder dark 的 RGBA 哈希与本插件在 Electron 0.3.0-rc.5 上的最终基线一致，仅设置页显示新版本字串，说明桌面宿主升级未造成插件区域视觉回归。
-- **官方 npm runtime web 宿主通过**：隔离安装官方 `@deepseek-ai/dsh@0.4.0-rc.1`，使用独立 RC1 web profile 安装当前打包插件并启动真实 `dsh web`。`tests/host/dsh040-web-smoke.mjs` 现在默认使用 RC1 runtime、期望版本和专用 home；仍可用 `DSH_040_CLI/EXPECT/HOME` 回归 alpha.1。完整真实 Chrome 验收通过：侧栏桥接节点、layout 面板切换、原生工作区右键两项贡献与共享图标选择器、rail 菜单键盘、原生设置宿主、Qoder、明暗 token、减弱动态、Quiet Instrument real composer computed 与 300px 模型菜单。四张 RC1 web 基线与 alpha.1 的 RGBA 哈希完全一致（native `554f788e…`、settings `92e65eb8…`、Qoder light `208d591d…`、Qoder dark `4a923b4f…`）。
+- **真实 Electron Desktop 通过**：本机安装的 DSH Desktop 已为 `0.4.0-rc.1`（build `ffc697be…`）。`npm run test:host` 启动真实桌面 exe，确认 rail ready、Slots/设置页、悬浮条持久化、native light/dark、hover/reduced-motion 全部通过；新基线目录 `tests/host/baselines/win32-x64-dsh-0.4.0-rc.1-dsf-1.5/` 已生成。原生 light/floating light/floating dark 的 RGBA 哈希与本插件在 Electron 0.3.0-rc.5 上的最终基线一致，仅设置页显示新版本字串，说明桌面宿主升级未造成插件区域视觉回归。
+- **官方 npm runtime web 宿主通过**：隔离安装官方 `@deepseek-ai/dsh@0.4.0-rc.1`，使用独立 RC1 web profile 安装当前打包插件并启动真实 `dsh web`。`tests/host/dsh040-web-smoke.mjs` 现在默认使用 RC1 runtime、期望版本和专用 home；仍可用 `DSH_040_CLI/EXPECT/HOME` 回归 alpha.1。完整真实 Chrome 验收通过：侧栏桥接节点、layout 面板切换、原生工作区右键两项贡献与共享图标选择器、rail 菜单键盘、原生设置宿主、悬浮条、明暗 token、减弱动态、Quiet Instrument real composer computed 与 300px 模型菜单。四张 RC1 web 基线与 alpha.1 的 RGBA 哈希完全一致（native `554f788e…`、settings `92e65eb8…`、floating light `208d591d…`、floating dark `4a923b4f…`）。
 - **RC1 变化核对**：官方 RC1 包内升级指南列到 alpha.3，无独立 rc.1 指南；涉及客户端的主要变化是 SidebarRoot 滚动管理收进 scrollHandoff（插件不依赖已移除的 quietBars）、Workspace 搜索结果拆组件而工作区/会话行不变、InputBar 用 `display:contents` 包裹模型槽并增加 `data-composer-session`、TurnNavigator DOM 未变仅添加槽宽度变量重置、CodeBlock 仅增加引用注册、Menu 仅修正焦点回退。以上或由真实宿主 computed/交互断言覆盖，或明确不属于插件使用面，未发现需要修改生产样式的冲突。
 - **实验起点**：`0.5.12-alpha.0` 先作为本机适配候选完成默认测试切换、RC1 桌面/web 基线生成与文档核对，随后正式化为 **0.5.12**；本段保留 alpha 验证记录，安装请使用上方正式版。
 
@@ -34,8 +45,8 @@
 - **问题背景**：issue #3 的截图里，近黑背景上每个工作区/选中会话行都有明显的圆角浅边和投影，列表看起来像一张张分立的卡片。该反馈早于 Quiet Instrument，不是对话底部控件的问题。
 - **原因**：`0.5.5` 引入的行静止/悬停 elevation 对明暗主题共用同一套近黑投影 + 白色 `inset` 顶边。亮色下这是轻微纸面层次；暗底上黑色投影几乎消失，白色内高光反而沿圆角显形，形成抢眼的轮廓。
 - **深色专用调整**：在 `rail.css` 以 `body[data-ds-dark-theme]` 作用域覆盖。深色下工作区行、选中会话行，以及工作区/普通会话/选中会话的 hover 状态不再应用插件绘制的 `box-shadow` 和 `translate`；保留宿主自己的底色、选中背景、间距与 hover wash。深色列表回到平面层次，不再逐行描边。
-- **保留不变**：亮色主题的全部 elevation 与微位移保持原样；Qoder 仅沿用同一套更干净的深色列表行，悬浮 rail 本身不改；键盘焦点、拖拽插入指示、运行中会话的呼吸光晕与羽毛扫光、暗色彩虹色板、新建会话按钮与 Quiet Instrument 均未改动。无需新增设置或迁移数据。
-- **验证**：生产 `client.js` **467663 bytes**，无新增运行时依赖。静态门禁 **19/19**、单测 **51/51**、两套浏览器 fixture smoke 通过；新增回归覆盖亮色投影保留、暗色工作区/选中会话/三类 hover 均为 `box-shadow:none`、`translate:none`，以及移除深色标记后恢复亮色样式。真实 Electron 0.3.0-rc.5 与官方 DSH 0.4.0-alpha.1 web 四图回归：两套的 native light、Qoder light RGBA 保持不变，设置页只更新版本字串，Qoder dark 按预期变为无阴影列表行。候选版本已经用户本机实测确认。
+- **保留不变**：亮色主题的全部 elevation 与微位移保持原样；悬浮条仅沿用同一套更干净的深色列表行，悬浮 rail 本身不改；键盘焦点、拖拽插入指示、运行中会话的呼吸光晕与羽毛扫光、暗色彩虹色板、新建会话按钮与 Quiet Instrument 均未改动。无需新增设置或迁移数据。
+- **验证**：生产 `client.js` **467663 bytes**，无新增运行时依赖。静态门禁 **19/19**、单测 **51/51**、两套浏览器 fixture smoke 通过；新增回归覆盖亮色投影保留、暗色工作区/选中会话/三类 hover 均为 `box-shadow:none`、`translate:none`，以及移除深色标记后恢复亮色样式。真实 Electron 0.3.0-rc.5 与官方 DSH 0.4.0-alpha.1 web 四图回归：两套的 native light、floating light RGBA 保持不变，设置页只更新版本字串，floating dark 按预期变为无阴影列表行。候选版本已经用户本机实测确认。
 
 ## 0.5.11-alpha.0 — 2026-12-26
 
@@ -43,8 +54,8 @@
 
 - **反馈来源**：GitHub issue #3（`jeromekai`，2026-12-25）反馈系统切深色后侧栏样式难看，附图为近黑背景上每个工作区/选中会话带明显圆角浅边和投影。帖子早于 Quiet Instrument，不是对话底部控件问题。
 - **根因判断**：`0.5.5` 引入的行静止/悬停 elevation 对亮暗主题共用一套近黑投影 + 白色 `inset` 顶边。暗底上黑色投影几乎消失，白色内高光沿圆角显形，形成一格格卡片轮廓；这只是对截图与样式的判断，仍等实测确认具体配置。
-- **改动范围（仅深色）**：`rail.css` 新增 `body[data-ds-dark-theme]` 作用域覆盖。深色下工作区行、选中会话行以及工作区/普通会话/选中会话的 hover 状态取消插件绘制的 `box-shadow` 和 `translate`，保留宿主底色、选中背景、间距、键盘焦点、拖拽插入指示与运行中会话的呼吸/扫光层。亮色主题完全保持原样；Qoder 仅沿用同一套无阴影列表行，不修改其悬浮 rail 外观；暗色彩虹色板、Quiet Instrument 与新建会话按钮本版不改。
-- **自查**：生产 `client.js` **467687 bytes**；静态门禁 **19/19**、单测 **51/51**、两套 fixture smoke 通过。sidebar smoke 新增亮色 elevation 仍存在、暗色工作区/选中行静止与三类 hover 的 `shadow:none`/`translate:none`、撤销暗色标记后恢复亮色规则。真实 Electron 0.3.0-rc.5 与官方 DSH 0.4.0-alpha.1 web 四图重录：两套的 native light、Qoder light RGBA 哈希保持，仅设置页版本字串与 Qoder dark 行外观改变。
+- **改动范围（仅深色）**：`rail.css` 新增 `body[data-ds-dark-theme]` 作用域覆盖。深色下工作区行、选中会话行以及工作区/普通会话/选中会话的 hover 状态取消插件绘制的 `box-shadow` 和 `translate`，保留宿主底色、选中背景、间距、键盘焦点、拖拽插入指示与运行中会话的呼吸/扫光层。亮色主题完全保持原样；悬浮条仅沿用同一套无阴影列表行，不修改其悬浮 rail 外观；暗色彩虹色板、Quiet Instrument 与新建会话按钮本版不改。
+- **自查**：生产 `client.js` **467687 bytes**；静态门禁 **19/19**、单测 **51/51**、两套 fixture smoke 通过。sidebar smoke 新增亮色 elevation 仍存在、暗色工作区/选中行静止与三类 hover 的 `shadow:none`/`translate:none`、撤销暗色标记后恢复亮色规则。真实 Electron 0.3.0-rc.5 与官方 DSH 0.4.0-alpha.1 web 四图重录：两套的 native light、floating light RGBA 哈希保持，仅设置页版本字串与 floating dark 行外观改变。
 - **实验起点**：`0.5.11-alpha.0` 作为本机实测候选完成暗色行去卡片化，用户实装确认后正式化为 **0.5.11**；本段保留 alpha 验证记录，安装请使用上方正式版。
 
 ## 0.5.10 — 2026-12-25
@@ -82,8 +93,8 @@
 ### 适配 DSH 0.4.0-alpha.1
 
 - **真实新宿主适配**：插件清单的 `engines.dsh`、`dsh.engines.dsh` 与 `dsh.compatibility.dsh` 统一为 `>=0.3.0-rc.1 <0.4.0 || >=0.4.0-alpha.1 <0.5.0-0`。显式双分支是因为 SemVer 的预发布规则不会让普通的 `<0.5.0` 范围自动接受 `0.4.0-alpha.1`；0.3 稳定/候选线继续保留，0.4 从 alpha.1 起按实际验证放行，`engines.node` 保持 `>=20`。
-- **实测兼容面**：在隔离目录安装 npm 官方 `@deepseek-ai/dsh@0.4.0-alpha.1`，通过 `dsh plugin --profile web add` 安装本包并启动真实 `dsh web`。新宿主下桥接仍能识别侧栏本地类（`sidebar-root`、`panel-list`、`region-area`、`workspace-list`、`scroll-fade`、`foot-area` 等），延迟 `layout` 服务可驱动原生面板，`contextMenus` 原生工作区右键仍显示「更改文件夹图标」「更改文件夹颜色」并打开共享图标选择器，自绘 rail 菜单/原生设置页/Qoder 持久化/明暗 token/减弱动态均实际通过。既有 0.3.x Electron 路径未回退。
-- **新增真实宿主网**：`tests/host/dsh040-web-smoke.mjs`（`npm run test:host:web` / `:update`）把当前打包产物装进专用 0.4 web profile，由官方 runtime 启动真实 web 宿主，以真实 Chrome 走带 token 的本地回环入口；自动关闭访客首次预览/登录提示但不提供凭据。除上述交互断言外，保存 4 张只含插件 rail/设置页区域的像素基线到 `tests/host/baselines/win32-x64-dsh-0.4.0-alpha.1-web-chrome159-dsf-1/`，原生 light 320×680、settings light 580×744、Qoder light 320×680、Qoder dark 320×680。旧 Electron 0.3 的四张基线仅同步设置页可见版本字串。
+- **实测兼容面**：在隔离目录安装 npm 官方 `@deepseek-ai/dsh@0.4.0-alpha.1`，通过 `dsh plugin --profile web add` 安装本包并启动真实 `dsh web`。新宿主下桥接仍能识别侧栏本地类（`sidebar-root`、`panel-list`、`region-area`、`workspace-list`、`scroll-fade`、`foot-area` 等），延迟 `layout` 服务可驱动原生面板，`contextMenus` 原生工作区右键仍显示「更改文件夹图标」「更改文件夹颜色」并打开共享图标选择器，自绘 rail 菜单/原生设置页/悬浮条持久化/明暗 token/减弱动态均实际通过。既有 0.3.x Electron 路径未回退。
+- **新增真实宿主网**：`tests/host/dsh040-web-smoke.mjs`（`npm run test:host:web` / `:update`）把当前打包产物装进专用 0.4 web profile，由官方 runtime 启动真实 web 宿主，以真实 Chrome 走带 token 的本地回环入口；自动关闭访客首次预览/登录提示但不提供凭据。除上述交互断言外，保存 4 张只含插件 rail/设置页区域的像素基线到 `tests/host/baselines/win32-x64-dsh-0.4.0-alpha.1-web-chrome159-dsf-1/`，原生 light 320×680、settings light 580×744、floating light 320×680、floating dark 320×680。旧 Electron 0.3 的四张基线仅同步设置页可见版本字串。
 - **版本号**：请求中的四段式 `0.5.8.1` 不是合法 SemVer，不能作为 npm 版本或正式标签；按确认改用下一个有效的稳定版本 **0.5.9**。原定 0.5.9 的性能基线顺延到后续版本，本次不宣称性能优化。
 - **验证**：生产 `client.js` **438680 bytes**；包入口/兼容范围一致性纳入既有静态门禁（18/18）；`npm test` **51/51**；两套 fixture smoke、真实 Electron 0.3.0-rc.5 四图与真实 DSH 0.4.0-alpha.1 四图均逐像素通过。无新增运行时依赖，无既有交互/外观行为改动。
 
@@ -107,7 +118,7 @@
 - **新增 `npm run test:host`**：`tests/host/real-host-smoke.mjs` 启动已安装的真实 `DeepSeek Harness.exe`（Electron + desktop-host + 真实热壳），通过 loopback DevTools 调试端口驱动实际渲染器，不再只测浏览器 fixture。`npm run test:host:update` 仅用于有意识地重录该宿主环境的基线。
 - **专用宿主 profile 跨轮保留**：在 E 盘缓存建立独立于用户 desktop profile 的测试目录（可用 `DSH_HOST_PROFILE_DIR` 覆盖）。首次只做一次初始化/引导；以后每轮只替换其中的插件包并清掉 `dsh-sidebar-tuner:state`、重载渲染器，登录态、Electron user-data 与宿主数据保留，不需要每次重新登录。每轮通常只启动一次该专用实例。
 - **不测到旧构建**：每轮 `npm pack` 当前 `client.js`，在专用 profile 中先移除旧插件再安装新 tgz，并比对安装后的 `client.js` SHA-256 与仓库产物。这样同版本号下改源码重建也能被实际加载。
-- **真实集成断言**：Electron 页面 `dsh-app://app`、1280×822 CSS @1.5x；实际 rail ready、40px 宽、在视口内、真实 slot 条目替换、settings gear；点击齿轮打开 DSH 原生设置宿主里的 sidebar-tuner 页并核对版本字串；真实点击「悬浮风格」后 localStorage 持久为 `qoder`、rail elevation shadow 生效且 `backdrop-filter: none`；通过真实宿主 token 层切到 `data-ds-dark-theme` 再切回；真实鼠标悬停时齿轮 SVG 有 transform，`prefers-reduced-motion: reduce` 后 transform/transition/animation 清零。
+- **真实集成断言**：Electron 页面 `dsh-app://app`、1280×822 CSS @1.5x；实际 rail ready、40px 宽、在视口内、真实 slot 条目替换、settings gear；点击齿轮打开 DSH 原生设置宿主里的 sidebar-tuner 页并核对版本字串；真实点击「悬浮条」后 localStorage 持久为 `floating`、rail elevation shadow 生效且 `backdrop-filter: none`；通过真实宿主 token 层切到 `data-ds-dark-theme` 再切回；真实鼠标悬停时齿轮 SVG 有 transform，`prefers-reduced-motion: reduce` 后 transform/transition/animation 清零。
 - **四张像素基线**（`tests/host/baselines/win32-x64-dsh-0.3.0-rc.5-dsf-1.5/`）：原生 light（480×993）、原生设置页 light（864×1062）、悬浮 light（480×993）、悬浮 dark（480×993）+ `manifest.json`（宿主版本/构建号、插件版本、DSF、视口、区域、RGBA SHA-256）。只保存插件自有 rail/设置页面区域，刻意裁掉原生账号/底部身份区，避免把个人账号或登录相关原生界面写进公开基线；四张合计约170 KB。
 - **无新增运行依赖**：`tests/host/png.mjs` 用 `node:zlib` 实现 Chromium RGBA PNG 解码、差分渲染与编码；`tests/png.test.mjs` 3 项自测覆盖往返、单像素差异、维度不等、diff 热图和阈值。加入真实宿主 PNG 自测后为 **47/47**，P2 交互收口后最终 **51/51**。
 - **可重复 + 会失败**：连续多轮真实宿主验证 4/4 像素 identical；曾临时把 rail accent 改红作为故障注入，宿主网以非零退出并报告四张分别差 2866 / 3069 / 1666 / 1666 像素，同时在保留的临时目录写 `*-actual.png` / `*-diff.png`（diff 用红色标出活动图标区域）。源码恢复重建后再次 4/4 全绿，说明不仅会打印通过，也能抓出真实回归。测试期曾发现并修正：新实例每次丢 profile 麻烦、同版本 pnpm `--force` 仍可能复用旧 tgz、原生设置打开时 Playwright 截图等待字体/动画卡住（改为 CDP `Page.captureScreenshot` 直接取真实合成帧）。
@@ -118,7 +129,7 @@
 - **统一请求总线**：新增纯函数模块 `src/picker-controls.js`，原来 `rail.js` 里两套几乎复制的 workspace icon / workspace color pending 队列与两个订阅 effect 收敛为一个 `dshstCreatePickerRequestBus()`、一个订阅入口 `dshstSubscribeWorkspaceRequests`。总线按 kind 保存未送达请求、只向当前监听者广播；新订阅者挂载时只接管自己尚未处理的请求，不会重复通知先前已拒收的监听者。`dshstRequestWorkspacePicker` / `dshstRequestWorkspaceColorPicker` 调用名保留，原生工作区右键入口不变。
 - **IconPicker footer 精简**：顶部已有完整的「原生图标（默认）」选项，底部不再放两个都执行 native reset 的按钮，只保留一个「恢复默认」动作；移除八套语言里已无调用的 `picker.useNative`，保留 `picker.restore` 及其余全部翻译。菜单 → 图标/颜色选择器 → 关闭的焦点归还统一到 overlay hook：打开子选择器时不由菜单提前抢回焦点，全部关闭后才把焦点还给原 rail 触发按钮。
 - **ColorPicker 真正可键盘操作**：24 个色卡采用 roving tabindex，对话框打开时聚焦当前已选预设（自定义或未选时聚焦第一枚）；整组色卡在 Tab 顺序里只有一个停靠点。左右键按阅读顺序移动、上下键移动一整行（8列，不存在的下一行保持不动）、Home/End 到首尾；Enter/Space 用原生按钮语义应用颜色，Esc 取消。方向键只移动焦点、不提前提交，应用或取消后焦点回到原 rail 按钮。规则抽为纯函数 `dshstColorGridTargetIndex`。
-- **pointercancel 顺带修出真实缺陷**：补写此前缺失的 Qoder 握把取消手势回归时，发现 `rail-surface-view.js` 中 grip 的 `onPointerCancel` 被后展开的 `tipBind()` 同名处理器覆盖，只剩隐藏 tooltip，导致真实触摸取消后存储虽未提交但浮轨停在被丢弃的预览位置。现在先展开 tooltip 绑定再覆盖握把自身事件，取消时同时 `hideTip()` 与 `onGripEnd(event, false)`；用 CDP 真实触摸输入触发浏览器 `pointercancel` 后确认 `qoderOffset` 仍为0且浮轨回到已提交锚点。原有鼠标拖拽预览/提交/越界夹紧路径继续通过。
+- **pointercancel 顺带修出真实缺陷**：补写此前缺失的 悬浮条握把取消手势回归时，发现 `rail-surface-view.js` 中 grip 的 `onPointerCancel` 被后展开的 `tipBind()` 同名处理器覆盖，只剩隐藏 tooltip，导致真实触摸取消后存储虽未提交但浮轨停在被丢弃的预览位置。现在先展开 tooltip 绑定再覆盖握把自身事件，取消时同时 `hideTip()` 与 `onGripEnd(event, false)`；用 CDP 真实触摸输入触发浏览器 `pointercancel` 后确认 `floatingOffset` 仍为0且浮轨回到已提交锚点。原有鼠标拖拽预览/提交/越界夹紧路径继续通过。
 - **回归与体积**：新增 `tests/picker-controls.test.mjs` 4 项（总线按 kind 排队/单次接管/拒收或抛错容错、24色卡全方向与边界、非法键/索引）；`tests/i18n.test.mjs` 同步删除已废弃键的精确清单；sidebar smoke 增加菜单 ArrowUp/ArrowDown 回绕、End/Home、Tab 关闭，单一 footer 恢复并还焦点，ColorPicker 初始/方向/边界/Enter提交/Esc取消/焦点归还，真实触摸 pointercancel 回滚。单测 **51/51**、静态不变量18/18、两套 fixture smoke 全过；正式版生产 `client.js` 438680 bytes（较 alpha 阶段少16 bytes，来自更短的正式版本字串；较 0.5.7 正式版 +2327 bytes，无运行依赖增加）。
 
 ## 0.5.7 — 2026-12-23
@@ -147,10 +158,10 @@
 - **边界与顺滑度修正**：主会话 `.scroller` 的 `overflow-y:auto` 会同时裁切横向溢出，因此把刻度锚点从轨道外缘内收 8px（左右模式对称），并收紧悬停/当前光晕半径，确保焦点环、当前胶囊柔光与悬停圆点都落在容器内；圆点从 6px 收到 5px、悬停放大从 8px 改为 `scale(1.3)`（6.5px），在保留原生 10px 步距/虚拟滚动定位的前提下把视觉净距由 4px 增到 5px；悬停动画从 `width/height` 布局过渡改为 `transform/opacity/color` 合成友好过渡，预览卡阴影缩小重绘范围，右侧预览与轨道间距收到 4px。
 - **位置与样式解耦修正**：`原生` 只撤销清透星轨刻度皮肤，不再吞掉左右位置偏好。`原生 + 右侧` 会镜像 DSH 原始刻度（保持原尺寸/scaleX 状态/焦点环），并把原生预览卡镜像到左侧展开；`原生 + 左侧` 即完全保持宿主原始布局。位置属性现在只在插件总开关关闭时移除。
 - **新模块边界**：时间线外观与设置独立到 `src/timeline.js` 和 `src/styles/timeline.css`，由构建脚本一并内联；不再继续往 `SidebarRail` 和 `rail.css` 堆叠。Store 的 schema version 升到 2（读取旧记录时补 `timelineStyle: 'native'`、`timelinePosition: 'right'`，不破坏旧数据；旧记录若已显式保存 `studio` 则保留用户实验选择）；设置页八个语言新增对应文案，「全部恢复默认」把实验皮肤关回原生。
-- **开发测试 / 还债**：状态字段统一到 `DSHST_STATE_FIELDS` 声明式表（默认、清洗、clone、重置、自定义检测单一来源）；`rail-geometry.js` 抽离 rail 测量/折叠框/Qoder offset 边界/拖拽落点排序/placement 纯函数与 `useDshstRailGeometry` hook，`rail-drag.js` 抽离条目拖拽状态机 `useDshstRailDrag`（4px 阈值、预览排序、边缘自动滚动、ghost/click suppression），`rail-grip.js` 抽离 Qoder 握把移动状态机 `useDshstRailGripMove`（指针预览/提交/取消恢复已保存值、越界 offset 归一化、键盘微调），`rail-overlays.js` 抽离 `useDshstRailOverlays`（菜单/picker/取色状态、焦点进入与回收、方向键/Home/End/Tab、四路 Esc、scrim 关闭、workspace 请求订阅、互斥打开 transition），`rail-overlays-view.js` 收纳 `IconPicker` / `ColorPicker` / `RailContextMenu` 纯渲染（193行，DOM/aria/文案不变）；`rail.js` 1344→837 行，`SidebarRail` 约 420 行；`npm run test:e2e` 串联两套 Playwright smoke：时间线（默认关闭/实验皮肤/左右位置/预览/hover/持久化/恢复默认）与通用侧栏（原生/Qoder/折叠、overlay 焦点/Esc/scrim、真实鼠标拖拽排序与点击抑制、Qoder grip 真实指针拖动预览与边界归零、图标菜单/取色/恢复 native、工作区自定义色与彩虹、底部折叠、reload 持久化、总开关与偏好保留）；静态门禁 `check.mjs` 从 75 条超长源码子串收敛为 14 条发布/架构不变量。测试依赖仅在 devDependencies，不随 npm 包发布。
+- **开发测试 / 还债**：状态字段统一到 `DSHST_STATE_FIELDS` 声明式表（默认、清洗、clone、重置、自定义检测单一来源）；`rail-geometry.js` 抽离 rail 测量/折叠框/悬浮条偏移 边界/拖拽落点排序/placement 纯函数与 `useDshstRailGeometry` hook，`rail-drag.js` 抽离条目拖拽状态机 `useDshstRailDrag`（4px 阈值、预览排序、边缘自动滚动、ghost/click suppression），`rail-grip.js` 抽离 悬浮条握把移动状态机 `useDshstRailGripMove`（指针预览/提交/取消恢复已保存值、越界 offset 归一化、键盘微调），`rail-overlays.js` 抽离 `useDshstRailOverlays`（菜单/picker/取色状态、焦点进入与回收、方向键/Home/End/Tab、四路 Esc、scrim 关闭、workspace 请求订阅、互斥打开 transition），`rail-overlays-view.js` 收纳 `IconPicker` / `ColorPicker` / `RailContextMenu` 纯渲染（193行，DOM/aria/文案不变）；`rail.js` 1344→837 行，`SidebarRail` 约 420 行；`npm run test:e2e` 串联两套 Playwright smoke：时间线（默认关闭/实验皮肤/左右位置/预览/hover/持久化/恢复默认）与通用侧栏（原生/悬浮条/折叠、overlay 焦点/Esc/scrim、真实鼠标拖拽排序与点击抑制、悬浮条握把 真实指针拖动预览与边界归零、图标菜单/取色/恢复 native、工作区自定义色与彩虹、底部折叠、reload 持久化、总开关与偏好保留）；静态门禁 `check.mjs` 从 75 条超长源码子串收敛为 14 条发布/架构不变量。测试依赖仅在 devDependencies，不随 npm 包发布。
 
 - **CSS 领域拆分（还债）**：`rail.css` 中的设置页控件样式拆入 `settings.css`（生产加载），调试按钮样式拆入 `dev.css`（仅 DEV 构建包含，不进入生产 `client.js`）；保留原选择器/声明、switch 与 railTip 的 reduced-motion 归属。`rail.css` 1484→1240 行，生产 CSS payload 减少 1,079 bytes；静态门禁新增第 15 条覆盖 CSS 领域与 dev-only 隔离，浏览器 smoke 新增设置控件 computed-style 断言。
-- **SidebarRail 渲染面抽离（还债）**：新增 `rail-surface-view.js` 纯视图 `RailSurfaceView`，原样迁出 nav / Qoder grip / home 与条目按钮 / gear / fold / picker/menu/color portal / ghost / retract handle；`rail.js` 837→708 行，`SidebarRail` 约 420→291 行，hooks 与回调接线保留，DOM/ARIA/事件顺序不变。
+- **SidebarRail 渲染面抽离（还债）**：新增 `rail-surface-view.js` 纯视图 `RailSurfaceView`，原样迁出 nav / 悬浮条握把 / home 与条目按钮 / gear / fold / picker/menu/color portal / ghost / retract handle；`rail.js` 837→708 行，`SidebarRail` 约 420→291 行，hooks 与回调接线保留，DOM/ARIA/事件顺序不变。
 - **SidebarRail host 协调抽离（还债）**：新增 `rail-host.js`，收拢 `useDshstRailStore`、`useDshstRailEntries`、`useDshstRailBodyPublishers`、`useDshstNativeCollapsedFlag`（store/官方槽订阅与全部 body 属性/CSS 变量发布 effects）；`rail.js` 708→566 行，`SidebarRail` 约 291→149 行且组件自身无 state/effect（仅 navRef）；浏览器 smoke 新增 rail 宽度发布与动态槽条目刷新断言。
 
 ### 运行中会话的双层羽毛扫光
@@ -176,7 +187,7 @@
 
 - **连接处悬浮分层**：主会话区变成一张悬浮卡片，与侧栏之间默认 0px 间隙（去掉留白条，直接从侧栏边缘开始），顶部/右侧/底部保留 10px 呼吸边距，四角 18px 圆角、1px 清晰描边（主题 `label-primary` 9% 混色）加两层柔和投影。悬浮感来自圆角、边缘和投影层次而不是间隙；不使用 blur 滤镜。
 - **CSS 变量驱动**：悬浮卡片的间隙（左/顶/底/右）、圆角、描边宽度/强度、投影 Y/模糊/扩散/浓度全部改为 `--dshst-float-*` 自定义属性，带原默认值，便于实时调参与回归。
-- **展开/折叠左间隙分开设置**：展开态 `--dshst-float-gap-start` 默认 `0px`（紧贴侧栏无留白）；折叠态单独使用 `--dshst-float-gap-collapsed` 默认 `10px`，避免展开间隙为 0 时主会话区折叠后贴死视口左缘。悬浮风格折叠时卡片从 10px 处开始、图标列叠在左缘上方；紧凑原生折叠时左边距为 `calc(48px + var(--dshst-float-gap-collapsed, 10px))`（默认 58px = 48px rail + 10px 间隙），仍不遮挡标题与标签页。窄窗 drawer 模式保持宿主原生布局。
+- **展开/折叠左间隙分开设置**：展开态 `--dshst-float-gap-start` 默认 `0px`（紧贴侧栏无留白）；折叠态单独使用 `--dshst-float-gap-collapsed` 默认 `10px`，避免展开间隙为 0 时主会话区折叠后贴死视口左缘。悬浮条折叠时卡片从 10px 处开始、图标列叠在左缘上方；紧凑原生折叠时左边距为 `calc(48px + var(--dshst-float-gap-collapsed, 10px))`（默认 58px = 48px rail + 10px 间隙），仍不遮挡标题与标签页。窄窗 drawer 模式保持宿主原生布局。
 - **主题与性能**：描边随主题前景色自动适配明暗；投影为静态 box-shadow，无新增 observer、动画或网络请求。
 - **开发调试面板（仅 dev）**：`src/dev.js` 新增可拖动/折叠的「sidebar-tuner · Dev Lab」浮层，仅在 `node build.mjs --dev` / `--watch` 构建中内联，生产包不包含。提供 12 项悬浮卡片变量实时滑块+数值输入（含独立的展开左间隙/折叠左间隙）、重置外观、复制当前变量 CSS、自由自定义 CSS 即时预览、`localStorage` 记住上次调参；`plugin.js` 仅在函数存在时挂载并在卸载时清理。
 - **设置页「开启调试面板」按钮（仅 dev）**：dev 构建在原生设置页 `sidebar-tuner` 标题区右上（红框位置）显示按钮；默认面板隐藏，点击后变为「关闭调试面板」并即时显示 Dev Lab。面板标题栏新增 `×` 关闭按钮，与设置页按钮状态双向同步；开关状态随调参值一起存入 `localStorage['dshst:dev-lab:v1']`。按钮文案按设置页 8 语言字典 key `devPanel.open` / `devPanel.close` 本地化；生产构建不渲染按钮也不包含面板代码。
@@ -219,7 +230,7 @@
 
 ### 修复与安全
 
-- 修正悬浮风格与紧凑折叠态下图标列自定义颜色不生效的问题：此前自定义色规则写在两段较晚的变体规则之前，被同特异性规则覆盖；现在所有按钮状态都正确使用自定义色。
+- 修正悬浮条与紧凑折叠态下图标列自定义颜色不生效的问题：此前自定义色规则写在两段较晚的变体规则之前，被同特异性规则覆盖；现在所有按钮状态都正确使用自定义色。
 - 宿主端旧配置迁移与开发 revision 两条可选只读 HTTP 路由移除显式匿名设置，改为沿用 DSH 默认的登录鉴权与路由准入；路由仍只在对应文件存在时注册，正常发布包不注册开发路由。
 
 ## 0.5.2 — 2026-12-18
@@ -236,7 +247,7 @@
 ### README 素材高清重拍（实机，虚拟头像 Ada）
 
 - 全部截图在本机 DSH + 最终 0.5.2 构建上实拍，账户头像与昵称替换为合成的紫蓝渐变字母头像与化名 **Ada**；其余为真实界面。
-- 更新 `hero-1280x640.png`、`sidebar.png`（四态：原生插件关闭 / 紧凑原生 / 悬浮条 / 折叠态）、`settings.png`（840×2628 完整长页，含总开关、底部操作区/账号入口缩放）。
+- 更新 `hero-1280x640.png`、`sidebar.png`（四态：原生插件关闭 / 紧凑原生 / 悬浮条/ 折叠态）、`settings.png`（840×2628 完整长页，含总开关、底部操作区/账号入口缩放）。
 - 新增独立素材：`native-off.png`、`compact-native.png`、`floating-bar.png`、`collapsed.png`、`rail-menu.png`、`workspace-icon-menu.png`、`icon-library.png`、`rail-drag.png`、`rail-reorder.png`。
 - 中英文 README 顶部重写：视觉画廊、素材说明、侧栏管理总开关、底部操作区与账号入口、I18N 范围、0.5.2 安装/升级/FAQ/边界同步更新。
 
@@ -251,8 +262,8 @@
 ### 图标列右键菜单
 
 - 显隐标记从 `✓` 文本改成 Lucide `pin` 图钉图标（`dshstGlyph('pin', 14)`）：显示中的条目右侧是一枚强调蓝图钉，隐藏的条目留空；`.dshst-menuCheck` 改为固定 16×18 的居中网格。
-- 用户可见文案里的「Qoder」全部改成「悬浮条」/ 各语言的 floating bar 说法：菜单最后一项为「恢复默认（顺序 / 显隐 / 图标 / 悬浮条位置）」，英文为 “Reset to defaults (order / visibility / icons / floating bar position)”。
-- 设置页底部说明同步改写：八种语言不再出现 Qoder 字样，中文为「悬浮风格即圆角胶囊状的悬浮条。」；折叠条提示改为通用的「展开 / 收起底部操作区」。
+- 用户可见文案统一使用「悬浮条」/ 各语言的 floating bar 说法：菜单最后一项为「恢复默认（顺序 / 显隐 / 图标 / 悬浮条位置）」，英文为 “Reset to defaults (order / visibility / icons / floating bar position)”。
+- 设置页底部说明同步改写：八种语言统一使用各自的浮动条说法，中文为「悬浮条是圆角胶囊状的浮动图标列。」；折叠条提示改为通用的「展开 / 收起底部操作区」。
 
 ### 新功能：底部操作区与账号入口独立缩放
 
@@ -311,7 +322,7 @@
 
 ### 正式版
 
-- 0.5 纯客户端插件重写版正式发布：紧凑原生与悬浮风格图标列、图标库与工作区文件夹换图标、折叠收起与拖动、会话树缩放/行高/图标间距、正文排版、终端连字、计费卡折叠、原生设置页与恢复默认。
+- 0.5 纯客户端插件重写版正式发布：紧凑原生与悬浮条图标列、图标库与工作区文件夹换图标、折叠收起与拖动、会话树缩放/行高/图标间距、正文排版、终端连字、计费卡折叠、原生设置页与恢复默认。
 - 正式版版本号 `0.5.0`，支持在 DSH 插件管理页按包名 `dsh-sidebar-tuner@0.5.0` 安装；后续正式版由原生插件管理页显示更新。
 
 ### 设置页 I18N
@@ -326,7 +337,7 @@
 ### 文档与截图
 
 - 中英文 README 改写为面向用户的正式版文档：npm 包名安装、GitHub Release、多语言支持说明、升级与已知边界；移除本地 `link:` 安装方式。
-- 截图重制：`sidebar.png` 改为「无插件原始状态 / 紧凑原生 / 悬浮风格」三栏并排对照；`hero-1280x640.png` 使用 HarmonyOS Sans SC 重新渲染；`settings.png` 为 0.5.0 完整设置页单图（图标列/会话树/正文排版/终端连字/恢复默认），替代旧的 `panel.png` 与 `settings-typography.png` 两张分段截图。
+- 截图重制：`sidebar.png` 改为「无插件原始状态 / 紧凑原生 / 悬浮条」三栏并排对照；`hero-1280x640.png` 使用 HarmonyOS Sans SC 重新渲染；`settings.png` 为 0.5.0 完整设置页单图（图标列/会话树/正文排版/终端连字/恢复默认），替代旧的 `panel.png` 与 `settings-typography.png` 两张分段截图。
 - 截图只替换底部账户头像与昵称为中性占位 `demo-user`，其余为真实界面。
 
 ## 0.5.0-alpha.10
@@ -339,20 +350,20 @@
 
 ### 热修复：紧凑原生折叠态 rail 重叠会话标题/标签
 
-- **根因**：宿主紧凑折叠时会把原生侧栏列收为 0，主内容列从 x=0 开始；自绘原生折叠 rail 仍按几何固定在 left=8、宽 40（x=8..48），于是压住会话标题与标签页。悬浮风格的折叠重叠此前用“收起把手”规避，紧凑原生方案没有让位。
-- **修复**：`SidebarRail` 在 `nativeCollapsed = collapsed && !qoderStyle` 为真时给 body 加 `data-dshst-native-collapsed`（退出折叠/卸载清理）；CSS 对非 drawer 的中心列 `[data-dshst-part~="center-col"]` 加 `margin-left: 48px`，由宿主 frame 的侧栏底色填出这个折叠栏，rail 留在栏内，会话标题/标签/正文整体右移不再被覆盖。Qoder 悬浮风格、展开态、drawer 原生布局均不受此规则影响。
+- **根因**：宿主紧凑折叠时会把原生侧栏列收为 0，主内容列从 x=0 开始；自绘原生折叠 rail 仍按几何固定在 left=8、宽 40（x=8..48），于是压住会话标题与标签页。悬浮条的折叠重叠此前用“收起把手”规避，紧凑原生方案没有让位。
+- **修复**：`SidebarRail` 在 `nativeCollapsed = collapsed && !floatingStyle` 为真时给 body 加 `data-dshst-native-collapsed`（退出折叠/卸载清理）；CSS 对非 drawer 的中心列 `[data-dshst-part~="center-col"]` 加 `margin-left: 48px`，由宿主 frame 的侧栏底色填出这个折叠栏，rail 留在栏内，会话标题/标签/正文整体右移不再被覆盖。悬浮条、展开态、drawer 原生布局均不受此规则影响。
 - 实机（当前紧凑原生 + 侧栏折叠）：重载后 rail 在 x≈10–48；会话标题与标签页从约 x=68 起显示，完整可见、不与任何图标重叠；rail 按钮仍可点击，右上文件面板布局正常。
 
-### 热修复：悬浮风格下「图标间距」无效
+### 热修复：悬浮条下「图标间距」无效
 
-- **根因**：基础规则已改成 `gap: var(--dshst-user-gap, var(--dshst-gap))`，但悬浮风格选择器 `body[data-dshst-ui] .dshst-rail.dshst-rail--qoder[data-dshst-ready]` 的优先级更高，仍写着固定 `gap: 4px`，把内联 `--dshst-user-gap` 覆盖掉；紧凑原生样式不受影响。
-- **修复**：该规则改为 `gap: var(--dshst-user-gap, 4px)`——未设置时仍为悬浮默认 4px，设置后 0–12px 立即生效。静态检查新增 Qoder 分支必须使用该变量的断言。
+- **根因**：基础规则已改成 `gap: var(--dshst-user-gap, var(--dshst-gap))`，但悬浮条选择器 `body[data-dshst-ui] .dshst-rail.dshst-rail--floating[data-dshst-ready]` 的优先级更高，仍写着固定 `gap: 4px`，把内联 `--dshst-user-gap` 覆盖掉；紧凑原生样式不受影响。
+- **修复**：该规则改为 `gap: var(--dshst-user-gap, 4px)`——未设置时仍为悬浮默认 4px，设置后 0–12px 立即生效。静态检查新增 悬浮条分支必须使用该变量的断言。
 - 实机重载后：默认状态 `railGap=null`、`--dshst-user-gap` 为空、计算 `gap: 4px`（与原来一致）；临时写入 `railGap=10` 重载可见 rail 行间距明显变松；验证后已恢复原始 `railGap=null` 状态并关闭 DevTools。
 
 ### P0：会话树 rowHeight 与图标间距
 
 - `store.rowHeight` 24–40px（默认 32，步长 1），设置页「会话树」新增滑块「会话树行高」；仅覆盖展开态 `region-area` 内 `[data-row-key^="workspace:"]`、`[data-row-key^="session:"]` 的行高，搜索卡片/底部计费卡不受影响。body `--dshst-row-height` + `data-dshst-row-height` 门控；实机把 32px 调到约 29px 后工作区/会话行明显变紧，再恢复 32px。
-- `store.railGap` 0–12px（整数）或 `null`=跟随样式（紧凑原生 2px / 悬浮风格 4px）；rail 内联 `--dshst-user-gap`，CSS `gap: var(--dshst-user-gap, var(--dshst-gap))`；设置页「图标间距」滑块 + 值显示 +「默认」按钮，拖动保存显式值、点默认回到 null；全部恢复默认同步复位行高 32 / 间距 null。
+- `store.railGap` 0–12px（整数）或 `null`=跟随样式（紧凑原生 2px / 悬浮条4px）；rail 内联 `--dshst-user-gap`，CSS `gap: var(--dshst-user-gap, var(--dshst-gap))`；设置页「图标间距」滑块 + 值显示 +「默认」按钮，拖动保存显式值、点默认回到 null；全部恢复默认同步复位行高 32 / 间距 null。
 
 ### NFR-3/4：观察器收敛到侧栏槽与中心列壳
 
@@ -379,11 +390,11 @@
 
 - 「更改文件夹图标…」动作增加 `icon: { key: 'sidebar-tuner.workspaceIcon' }`；通过 `ctx.slots.inject('contextMenu.icon')` 注册同名 React 字形组件，渲染内置 Lucide `palette`（16px、currentColor），与图标列右键「更改图标…」的调色板图标一致，在原生菜单中随主题着色/对齐。
 
-### 文案调整：设置页统一称呼「悬浮风格」
+### 文案调整：设置页统一称呼「悬浮条」
 
-- 样式分段按钮 `Qoder` → **悬浮风格**（英文 `Floating`）；Qoder 样式启用时的说明开头 `Qoder 风格（悬浮方案）：…` → `悬浮风格：…`。
-- 设置页底部小字最后一句由「Qoder 样式参考本机 Qoder CN 的 sidebar dock。」改为 **「悬浮风格参考 Qoder 样式。」**；英文同步改为 `The floating style is based on Qoder's design.`。
-- 仅改界面文案；内部 `railStyle='qoder'` 键、CSS 类名与既有用户设置保持不变，无需迁移。
+- 样式分段按钮统一为 **悬浮条**（英文 `Floating bar`）；悬浮条启用时的说明开头统一为 `悬浮条：…`。
+- 设置页底部小字统一为 **「悬浮条是圆角胶囊状的浮动图标列。」**；英文同步说明 floating bar 是圆角胶囊图标列。
+- 内部 `railStyle='floating'` 键、CSS 类名与既有用户设置保持兼容。
 
 ### 热修复：会话树缩放时右侧被裁剪
 
@@ -418,8 +429,8 @@
 ### 设置页「恢复默认」
 
 - 新增独立「恢复默认」分组：
-  - **全部恢复默认**：一键重置 railStyle/default、railWidth/comfortable、iconSize/medium、qoderOffset/0、footFolded/railFolded=false、listScale/1、contentLineHeight/letterSpacing/fontWeight=0、fontFeatures=[]、workspaceIcons/icons={}、order/hidden=[]；随后自动重新计算并保存所有变量/CSS 状态。
-  - 原「自定义」区保留，改名「仅恢复自定义默认」：只清 order/hidden/icons/workspaceIcons/qoderOffset/railFolded，不动外观与缩放/排版；`customized` 现在也计入 workspaceIcons 与 railFolded。
+  - **全部恢复默认**：一键重置 railStyle/default、railWidth/comfortable、iconSize/medium、floatingOffset/0、footFolded/railFolded=false、listScale/1、contentLineHeight/letterSpacing/fontWeight=0、fontFeatures=[]、workspaceIcons/icons={}、order/hidden=[]；随后自动重新计算并保存所有变量/CSS 状态。
+  - 原「自定义」区保留，改名「仅恢复自定义默认」：只清 order/hidden/icons/workspaceIcons/floatingOffset/railFolded，不动外观与缩放/排版；`customized` 现在也计入 workspaceIcons 与 railFolded。
 - 实机：设置模态滚动可见 OpenType 五个 chips、「全部恢复默认」按钮与说明、以及「仅恢复自定义默认」按钮。
 
 ## 0.5.0-alpha.8
@@ -427,7 +438,7 @@
 **选中的图标使用 DSH 主题色高亮**
 
 - 新增 `--dshst-accent: var(--dsw-alias-state-business-primary, #4176e6)`（宿主主题业务主色，亮/暗主题自动切换）。
-- 活动面板的 rail 图标：颜色改为主题色，底为 14% 主题色透明叠层；hover 仍保持 18% 主题色叠层与主题色图标。覆盖默认紧凑展开、原生外观折叠、Qoder 玻璃胶囊展开/折叠四种外观（各样式专属的灰色/墨色 active 规则均已改为主题色分支）。
+- 活动面板的 rail 图标：颜色改为主题色，底为 14% 主题色透明叠层；hover 仍保持 18% 主题色叠层与主题色图标。覆盖默认紧凑展开、原生外观折叠、悬浮条玻璃胶囊展开/折叠四种外观（各样式专属的灰色/墨色 active 规则均已改为主题色分支）。
 - `activePanelId === null`（对话/首页）时主页按钮也带 `is-active` 与 `aria-current="page"`，同样以主题色高亮；切换到其它面板时高亮转移到对应条目。
 - 图标选择器：当前生效的图标卡片 / 格子用主题色着色 + 13% 主题色底 + 主题色内描边；`✓` 检查标保持主题色。
 - 实机：重载 alpha.8 后当前对话首页图标（house）以 DeepSeek 蓝 + 浅蓝圆底高亮显示，其余图标仍为墨色/65% 淡墨；静态检查新增主题色高亮断言全部通过。
@@ -436,8 +447,8 @@
 
 ### 悬浮条拖动上下限
 
-- Qoder 悬浮 rail 的纵向可拖动范围收紧为：**上限 = 默认锚点 `geom.top`**（不能再向上盖住品牌/新会话区）；**下限 = 计费卡区域 `foot-area` 顶部 − 8px − rail 实际高度**（整条 rail 始终停在计费卡上方）。握把拖动、方向键 ↑/↓ 使用同一 `gripBounds()`。
-- `railHeight` 由 ResizeObserver 跟踪；`footerTop` 在每次测量（resize / MutationObserver，含 `data-dshst-foot-folded` 变化）时从可见的 `footArea` 更新，折叠 sidebar 后保留上次值。窗口缩放、计费卡折叠/展开、条目数量变化导致越界时，渲染用 `effectiveOffset` 夹紧并通过归一化 effect 把 `store.qoderOffset` 回写为夹紧后的值；拖动过程中不回写。旧版无限制拖出的过大偏移在加载后自动收进新范围。
+- 悬浮条悬浮 rail 的纵向可拖动范围收紧为：**上限 = 默认锚点 `geom.top`**（不能再向上盖住品牌/新会话区）；**下限 = 计费卡区域 `foot-area` 顶部 − 8px − rail 实际高度**（整条 rail 始终停在计费卡上方）。握把拖动、方向键 ↑/↓ 使用同一 `gripBounds()`。
+- `railHeight` 由 ResizeObserver 跟踪；`footerTop` 在每次测量（resize / MutationObserver，含 `data-dshst-foot-folded` 变化）时从可见的 `footArea` 更新，折叠 sidebar 后保留上次值。窗口缩放、计费卡折叠/展开、条目数量变化导致越界时，渲染用 `effectiveOffset` 夹紧并通过归一化 effect 把 `store.floatingOffset` 回写为夹紧后的值；拖动过程中不回写。旧版无限制拖出的过大偏移在加载后自动收进新范围。
 
 ### 计费卡区域折叠按钮（FR-5）
 
@@ -446,35 +457,35 @@
 - 注入器同时监听 `childList`（React 重建 footer 时补插）与 `data-dshst-part` 属性变化（冷启动时 bridge 后打标签也能插入）；卸载清理 observer/rAF/按钮。
 - 实机：首次重载因本机旧 `dst-foot-folded=1` 自动进入折叠态——计费卡全部隐藏、头像保留、左缘细条显示朝上箭头；点击细条后计费卡全部展开、箭头翻为朝下；再次收起/展开正常。
 
-### 折叠态 Qoder 悬浮条可收起（避免遮挡会话时间线）
+### 折叠态 悬浮条可收起（避免遮挡会话时间线）
 
-- 折叠态 Qoder rail 底部（齿轮下方）新增 `chevron-left` 按钮「收起图标列」；点击后 `store.railFolded=true`，整条胶囊隐藏，只在窗口左缘（x=0..14）留下一个 14×44px 的玻璃恢复把手 `.dshst-railUnfold`（右半圆角、`chevron-right`，hover/focus 提亮）；点击把手 `railFolded=false` 完整 rail 立即恢复。把手尽量贴左缘，不再遮住时间线圆点/引导线。
-- `railFolded` 只在「Qoder 样式 + sidebar 折叠态」生效；展开 sidebar 时自动显示完整 rail（偏好保留，下次折叠仍收起，直到点把手或恢复默认）；原生紧凑折叠方案不渲染该按钮与把手。
-- 实机：折叠态 Qoder rail 底部出现 `<` 按钮；点击后 rail 消失、左缘仅剩 14px 玻璃恢复把手、时间线完整可见；点击把手完整 rail 恢复；全程无右键菜单/换图标能力丢失（展开 rail 时）。
+- 折叠态 悬浮条 底部（齿轮下方）新增 `chevron-left` 按钮「收起图标列」；点击后 `store.railFolded=true`，整条胶囊隐藏，只在窗口左缘（x=0..14）留下一个 14×44px 的玻璃恢复把手 `.dshst-railUnfold`（右半圆角、`chevron-right`，hover/focus 提亮）；点击把手 `railFolded=false` 完整 rail 立即恢复。把手尽量贴左缘，不再遮住时间线圆点/引导线。
+- `railFolded` 只在「悬浮条样式 + sidebar 折叠态」生效；展开 sidebar 时自动显示完整 rail（偏好保留，下次折叠仍收起，直到点把手或恢复默认）；原生紧凑折叠方案不渲染该按钮与把手。
+- 实机：折叠态 悬浮条 底部出现 `<` 按钮；点击后 rail 消失、左缘仅剩 14px 玻璃恢复把手、时间线完整可见；点击把手完整 rail 恢复；全程无右键菜单/换图标能力丢失（展开 rail 时）。
 
 ## 0.5.0-alpha.6
 
 ### 热修复：冷启动后原生样式图标列与会话树重叠 / 折叠按钮恢复原始状态
 
-- **根因**：冷启动时宿主 `regionArea` 从侧栏自身内边距起排（约 x=8，行内文字 x≈20），并不自带给自绘 rail 的左侧留位；此前误以为宿主已缩进而删掉了让位规则，导致展开态原生样式 rail（或 Qoder 默认锚点）压在「工作区」标题与会话树上。只有旧会话中某些临时布局看起来正常。
-- **修复**：SidebarRail 在 `store.railWidth` 变化时把选定宽度写入 `document.body.style['--dshst-rail-w']`；CSS 在展开态、非 drawer 时给 `[data-dshst-part~="region-area"]` 加 `margin-left: var(--dshst-rail-w, 40px)`。rail 占 `left=rect.left` 到 `left+W`，会话区从 `rect.left+W` 起、叠加宿主行内边距后文字约 `W+20px`，与 rail 右缘保留约 12px 间隙；紧凑 36 / 舒适 40 / 宽松 48 三档都会让位，原生与 Qoder 样式共用。折叠态原生方案隐藏 regionArea、Qoder 方案悬浮覆盖左侧条，均不需要额外偏移；窄窗 drawer 不加此 margin。
+- **根因**：冷启动时宿主 `regionArea` 从侧栏自身内边距起排（约 x=8，行内文字 x≈20），并不自带给自绘 rail 的左侧留位；此前误以为宿主已缩进而删掉了让位规则，导致展开态原生样式 rail（或 悬浮条默认锚点）压在「工作区」标题与会话树上。只有旧会话中某些临时布局看起来正常。
+- **修复**：SidebarRail 在 `store.railWidth` 变化时把选定宽度写入 `document.body.style['--dshst-rail-w']`；CSS 在展开态、非 drawer 时给 `[data-dshst-part~="region-area"]` 加 `margin-left: var(--dshst-rail-w, 40px)`。rail 占 `left=rect.left` 到 `left+W`，会话区从 `rect.left+W` 起、叠加宿主行内边距后文字约 `W+20px`，与 rail 右缘保留约 12px 间隙；紧凑 36 / 舒适 40 / 宽松 48 三档都会让位，原生与 悬浮条样式共用。折叠态原生方案隐藏 regionArea、悬浮条方案悬浮覆盖左侧条，均不需要额外偏移；窄窗 drawer 不加此 margin。
 - **左上角折叠按钮恢复原始状态**：删除之前为对齐菜单文字而加的 `html[data-windows-titlebar] body[data-dshst-ui] [data-sidebar-toggle] > svg { translate: 0 2px; }`，不再对原生折叠按钮或其图标注入任何位移/样式，按钮完全由宿主绘制（此前 alpha.4 记录的「对齐 2px」已回退）。
-- 实机：冷启动重启 DSH（窗口 1920×1032，Qoder 状态保留了用户拖动的纵向偏移）→ Ctrl+R 重新加载新生产包（窗口 1282×821）→ 「工作区」及会话列表相对 rail 明显右移，文字从约 x=20 变为约 x=61，rail 位于 x≈10–52，不再重叠；三个宽度档共用同一变量。静态检查改为断言「不注入 data-sidebar-toggle 样式」与「region-area 显式 margin-left + 运行时写入 --dshst-rail-w」。
+- 实机：冷启动重启 DSH（窗口 1920×1032，悬浮条状态保留了用户拖动的纵向偏移）→ Ctrl+R 重新加载新生产包（窗口 1282×821）→ 「工作区」及会话列表相对 rail 明显右移，文字从约 x=20 变为约 x=61，rail 位于 x≈10–52，不再重叠；三个宽度档共用同一变量。静态检查改为断言「不注入 data-sidebar-toggle 样式」与「region-area 显式 margin-left + 运行时写入 --dshst-rail-w」。
 
-**Qoder 悬浮模式图标列支持上下拖动定位（并记住位置）**
+**悬浮条纵向定位图标列支持上下拖动定位（并记住位置）**
 
-- Qoder 样式下胶囊顶部新增握把 `.dshst-railGrip`（三点 `ellipsis` 图标，`cursor: ns-resize`，仅 Qoder 风格渲染；原生样式/原生折叠方案不显示）。
-- 拖动握把：pointer capture 实时预览 `top`（8px 粒度），范围夹在标题栏下方（`titlebarHeight + 8`）到视口底部上方 8px；`pointerup` 把相对锚点的偏移 `qoderOffset` 写入 `dsh-sidebar-tuner:state`；`pointercancel` 回滚到拖动前值。松开后不触发条目点击或排序。
+- 悬浮条样式下胶囊顶部新增握把 `.dshst-railGrip`（三点 `ellipsis` 图标，`cursor: ns-resize`，仅 悬浮条渲染；原生样式/原生折叠方案不显示）。
+- 拖动握把：pointer capture 实时预览 `top`（8px 粒度），范围夹在标题栏下方（`titlebarHeight + 8`）到视口底部上方 8px；`pointerup` 把相对锚点的偏移 `floatingOffset` 写入 `dsh-sidebar-tuner:state`；`pointercancel` 回滚到拖动前值。松开后不触发条目点击或排序。
 - 键盘：握把可聚焦（`role="button" tabIndex=0`），`ArrowUp / ArrowDown` 每次移动 8px 并立即持久化；悬停/聚焦显示提示「上下拖动调整图标列位置（方向键微调）」。
-- 持久化与重置：state 新增 `qoderOffset: 0`（px，清洗为非有限值以外的 ±4000 夹紧）；「恢复默认」（右键菜单与设置页）同时把 Qoder 位置复位为 0；Qoder 位置非零时设置页「恢复默认」按钮视为可用。
-- 与折叠解耦：Qoder 折叠方案继承同一偏移，悬浮 rail 折叠前后仍停在用户设定的位置；原生方案忽略该偏移。
-- 实机：热重载到 alpha.6 后 Qoder 胶囊顶部出现三点握把；DevTools 派发真实 PointerEvent 序列（pointerdown → 10×pointermove → pointerup，偏移 +160px）→ rail 整体下移到新位置并写入 state（CUA 的 window-message drag 不产生真实 pointer 事件，故用页面内 PointerEvent 验证同一处理链）；随后在握把上派发 20 次 ArrowUp → 偏移逐次 −8px 回到 0，rail 回到默认锚点，证明键盘路径与持久化复位正常。静态检查新增 alpha.6 断言全部通过。
+- 持久化与重置：state 新增 `floatingOffset: 0`（px，清洗为非有限值以外的 ±4000 夹紧）；「恢复默认」（右键菜单与设置页）同时把 悬浮条位置复位为 0；悬浮条位置非零时设置页「恢复默认」按钮视为可用。
+- 与折叠解耦：悬浮条折叠方案继承同一偏移，悬浮 rail 折叠前后仍停在用户设定的位置；原生方案忽略该偏移。
+- 实机：热重载到 alpha.6 后 悬浮条胶囊顶部出现三点握把；DevTools 派发真实 PointerEvent 序列（pointerdown → 10×pointermove → pointerup，偏移 +160px）→ rail 整体下移到新位置并写入 state（CUA 的 window-message drag 不产生真实 pointer 事件，故用页面内 PointerEvent 验证同一处理链）；随后在握把上派发 20 次 ArrowUp → 偏移逐次 −8px 回到 0，rail 回到默认锚点，证明键盘路径与持久化复位正常。静态检查新增 alpha.6 断言全部通过。
 
 > 注：本机 DSH 的 CUA 窗口级 `drag` 只发送鼠标消息，不会触发 React `onPointerDown`，因此条目拖拽排序与握把拖动均需真实鼠标或页面内 PointerEvent 才能驱动；真实鼠标会产生 pointer 事件。此前「拖拽排序已验证」的结论应以此更正：排序代码路径与此处握把一样仅由 PointerEvent 验证，尚未用真实硬件鼠标完整实测。
 
 ## 0.5.0-alpha.5
 
-折叠态由自绘 rail 接管并直接继承展开态样式；消除 Qoder 悬浮 rail 在折叠动画中的额外负担；完成折叠卡顿与帧间隔实测。
+折叠态由自绘 rail 接管并直接继承展开态样式；消除 悬浮条悬浮 rail 在折叠动画中的额外负担；完成折叠卡顿与帧间隔实测。
 
 ### 折叠态接管、继承展开态样式、折叠卡顿治理与帧间隔实测
 
@@ -486,7 +497,7 @@
 **折叠态直接继承展开态样式（一个 `railStyle` 驱动两态，无独立折叠样式设置）**
 
 - `railStyle=default`（紧凑原生）→ **原生图标列折叠方案**：折叠时 rail 回到侧栏顶部原生折叠位置；几何取原生折叠值（40px 列、36px 圆角按钮 `--dsw-radius-md`、2px 间距、主文字色、透明底），首图标字形中心 y≈64、中心 x≈28，与原生折叠 rail 像素位置一致；仍是自绘 rail，所以右键/换图标照常可用。
-- `railStyle=qoder`（悬浮）→ **悬浮方案**：rail 与折叠动画彻底解耦，折叠全程停在展开时位置（left=8, top≈136/实测 scrollRegion.top）完全不动，外观延续 80% 半透明玻璃胶囊 + 内描边/柔影；折叠只收起会话区，主内容区由宿主向左扩展。实测折叠前后 rail 坐标不变（对齐截图像素：首图标中心仍在 y≈155）。
+- `railStyle=floating`（悬浮）→ **悬浮方案**：rail 与折叠动画彻底解耦，折叠全程停在展开时位置（left=8, top≈136/实测 scrollRegion.top）完全不动，外观延续 80% 半透明玻璃胶囊 + 内描边/柔影；折叠只收起会话区，主内容区由宿主向左扩展。实测折叠前后 rail 坐标不变（对齐截图像素：首图标中心仍在 y≈155）。
 - 移除了试验中的 `collapsedStyle` 字段与设置项；旧存储里即使带有也被忽略。最终状态字段：`railWidth / iconSize / railStyle / order / hidden / icons`。
 
 **折叠卡顿的原因与处理**
@@ -497,7 +508,7 @@
 
 **rAF 帧间隔对比（DSH 0.3.0-rc.3，本机 1505×917，单会话，每阶段约 1.2s）**
 
-测试方法：DevTools Console 注入 rAF 采样，点击原生 `[data-sidebar-toggle]`，统计点击后的帧间隔（ms）。`rail-active` = 当前 Qoder 悬浮 rail 生效；`native` = 临时移除 `body[data-dshst-ui]` 恢复原生 panelList/rail（rail 的 React 子树仍挂载但不可见）。
+测试方法：DevTools Console 注入 rAF 采样，点击原生 `[data-sidebar-toggle]`，统计点击后的帧间隔（ms）。`rail-active` = 当前 悬浮条悬浮 rail 生效；`native` = 临时移除 `body[data-dshst-ui]` 恢复原生 panelList/rail（rail 的 React 子树仍挂载但不可见）。
 
 | 阶段 | frames | avg | p95 | max | >33ms | >50ms |
 |---|---|---|---|---|---|---|
@@ -508,27 +519,27 @@
 
 解读（单轮、有噪声，不能当精确 A/B）：去掉 blur、固定悬浮坐标后，自绘 rail 的折叠帧表现与原生持平（avg 9.7 vs 10.5，p95 几乎相同，max 相同）；展开 p95/max 甚至略好。**两边都有 5–6 帧 >33ms、最大尖峰 132–222ms**，说明折叠/展开的主要掉帧来自宿主侧栏栅格轨道重算 + 会话树/内容区整体 reflow，而不是自绘 rail。把图标列剥离能避免 rail 自身成为额外负担（以及原生 rail 的淡入/滑入竞争），但不会自动消掉宿主那几帧尖峰；要显著降低会话列/内容区负担还需要后续在宿主 grid/会话树层面处理（如冻结轨道、减少会话树节点或 content-visibility 等），这留作后续研究，不在本次改动内。
 
-实机：折叠态两种方案均截图验证；原生方案图标列停靠侧栏顶部；Qoder 方案折叠前后胶囊位置不变、内容区向左铺开；折叠态右键菜单正常；恢复展开态后状态为 `railStyle:'qoder', railWidth:'comfortable'(40px), iconSize:'medium'(16px)`；设置页只剩「样式 / 图标列宽度 / 图标大小 / 自定义」，无折叠态单独设置。
+实机：折叠态两种方案均截图验证；原生方案图标列停靠侧栏顶部；悬浮条方案折叠前后胶囊位置不变、内容区向左铺开；折叠态右键菜单正常；恢复展开态后状态为 `railStyle:'floating', railWidth:'comfortable'(40px), iconSize:'medium'(16px)`；设置页只剩「样式 / 图标列宽度 / 图标大小 / 自定义」，无折叠态单独设置。
 
 
-## 0.5.0-alpha.4（首个切片：Qoder 样式图标列）
+## 0.5.0-alpha.4（首个切片：悬浮条样式图标列）
 
-### 调研：本机 Qoder CN 的 sidebar dock 实现
-从 `D:/Develop/Qoder CN/resources/app.asar` 解包读取（`tmp/qoder-files.json` 索引；`Dw6vfA-_.js` 组件代码；`onboardingImportDetectionService-YzcmV9ZH.css` 主题/动画规则）：
-- **尺寸**：宽度可拖 36–48px（`localStorage['qoder.workbench.sidebarDockWidth']`，默认 36，`Math.min(48, Math.max(36, w))`）；dock 表面类 `sidebar-navigation-dock-surface flex w-9 flex-col items-center gap-1 squircle-full p-1` → 36px 宽、4px 内边距、4px 间距、全圆角 squircle；按钮 `sidebar-navigation-dock-button … size-7 shrink-0 justify-center squircle-full` → **28px 圆形**；图标 16px 级，随 `currentColor`。 - **颜色**：`--qcb1a8a` 为 dock ink（浅色/深色取反色）；按钮常态 `color-mix(in srgb, ink 65%, transparent)`，hover / focus-visible / `aria-pressed=true` / `aria-current=page` 时全色；激活指示 `sidebar-navigation-dock-indicator` 是同尺寸 28px `squircle-full` 的 `color-mix(in srgb, ink 14%, transparent)`；分隔线 `sidebar-navigation-dock-divider` ink 15%；普通按钮无 hover 背景，仅变色。 - **材质**：表面 `background: color-mix(in srgb, surface 75%, transparent)` + `backdrop-filter: blur(12px)`，box-shadow 令牌叠加细内描边 + 柔和投影；`prefers-reduced-motion` 之外过渡只做 `color .15s, background-color .15s`。 - **交互逻辑（Qoder 原生）**：点击按钮有 Web Animations 的 440ms 弹性缩放（`scale 1→1.04→1`）；激活指示器由 JS 插到当前按钮内并用弹簧跟随（`[data-sidebar-dock-indicator]`）；autoHide 时可收成 12px 小胶囊，只显示 4px 圆点列（代表各入口 + 当前项 + 更新提示），hover/focus 展开；另有 glass / liquid-glass / frosted 多种材质分支与拖拽调宽把手。这些属于 Qoder 的导航模型，我们的宿主已有原生折叠态和布局，先只移植视觉与几何。
+### 调研：外部悬浮条参考实现的 sidebar dock
+从 `D:/Develop/<外部悬浮条参考实现>/resources/app.asar` 解包读取（`tmp/floating-files.json` 索引；`Dw6vfA-_.js` 组件代码；`onboardingImportDetectionService-YzcmV9ZH.css` 主题/动画规则）：
+- **尺寸**：宽度可拖 36–48px（原实现的 `sidebarDockWidth` 持久化键，默认 36，`Math.min(48, Math.max(36, w))`）；dock 表面类 `sidebar-navigation-dock-surface flex w-9 flex-col items-center gap-1 squircle-full p-1` → 36px 宽、4px 内边距、4px 间距、全圆角 squircle；按钮 `sidebar-navigation-dock-button … size-7 shrink-0 justify-center squircle-full` → **28px 圆形**；图标 16px 级，随 `currentColor`。 - **颜色**：`--qcb1a8a` 为 dock ink（浅色/深色取反色）；按钮常态 `color-mix(in srgb, ink 65%, transparent)`，hover / focus-visible / `aria-pressed=true` / `aria-current=page` 时全色；激活指示 `sidebar-navigation-dock-indicator` 是同尺寸 28px `squircle-full` 的 `color-mix(in srgb, ink 14%, transparent)`；分隔线 `sidebar-navigation-dock-divider` ink 15%；普通按钮无 hover 背景，仅变色。 - **材质**：表面 `background: color-mix(in srgb, surface 75%, transparent)` + `backdrop-filter: blur(12px)`，box-shadow 令牌叠加细内描边 + 柔和投影；`prefers-reduced-motion` 之外过渡只做 `color .15s, background-color .15s`。 - **交互逻辑（悬浮条原生）**：点击按钮有 Web Animations 的 440ms 弹性缩放（`scale 1→1.04→1`）；激活指示器由 JS 插到当前按钮内并用弹簧跟随（`[data-sidebar-dock-indicator]`）；autoHide 时可收成 12px 小胶囊，只显示 4px 圆点列（代表各入口 + 当前项 + 更新提示），hover/focus 展开；另有 glass / liquid-glass / frosted 多种材质分支与拖拽调宽把手。这些属于悬浮条的导航模型，我们的宿主已有原生折叠态和布局，先只移植视觉与几何。
 
 ### 实现（可选档，默认不变）
-- state 新增 `railStyle: 'default' | 'qoder'`（默认 `default`，清洗只认这两个值）；`resetRail` 不重置样式偏好 - `.dshst-rail--qoder`：胶囊 dock 宽度 = 36/40 档（映射 Qoder 宽度范围），`padding:4px; gap:4px; border-radius:999px; corner-shape:squircle`，表面 75% 背景色 + `backdrop-filter: blur(12px) saturate(1.15)`（含 `-webkit-`；不支持时回退 94% 不透明填充）+ 内描边/柔和投影，`prefers-reduced-motion` 由既有规则关闭过渡 - Qoder 档按钮 28×28 圆形；常态 ink 65%，hover 全色且无底色，active 14% 同色圆底 + 全色，按压缩放不做（避免引入原生外的动画）；focus-visible 内描边 ink 70%；分隔线 16px 宽、ink 15% - 默认紧凑样式所有规则保持不变；齿轮/右键菜单/图标选择器/拖拽在两种样式下通用 - 同时修正：`--dshst-rail-w` 之前只定义在 body，切到 40px 时内联 `--dshst-btn` 不会重算继承值 → 现在随 `--dshst-btn` 一并内联，40px 时默认档列宽正确为 44px - 原生设置页「图标列 → 样式」新增分段控件：**紧凑原生 / Qoder**，并随选项更新说明文案；按钮尺寸在 Qoder 档解释为胶囊宽度（36/40px，按钮固定 28px） - 版本 0.5.0-alpha.4；静态检查新增 Qoder 可选档断言
+- state 新增 `railStyle: 'default' | 'floating'`（默认 `default`，清洗只认这两个值）；`resetRail` 不重置样式偏好 - `.dshst-rail--floating`：胶囊 dock 宽度 = 36/40 档（映射 悬浮条宽度范围），`padding:4px; gap:4px; border-radius:999px; corner-shape:squircle`，表面 75% 背景色 + `backdrop-filter: blur(12px) saturate(1.15)`（含 `-webkit-`；不支持时回退 94% 不透明填充）+ 内描边/柔和投影，`prefers-reduced-motion` 由既有规则关闭过渡 - 悬浮条档按钮 28×28 圆形；常态 ink 65%，hover 全色且无底色，active 14% 同色圆底 + 全色，按压缩放不做（避免引入原生外的动画）；focus-visible 内描边 ink 70%；分隔线 16px 宽、ink 15% - 默认紧凑样式所有规则保持不变；齿轮/右键菜单/图标选择器/拖拽在两种样式下通用 - 同时修正：`--dshst-rail-w` 之前只定义在 body，切到 40px 时内联 `--dshst-btn` 不会重算继承值 → 现在随 `--dshst-btn` 一并内联，40px 时默认档列宽正确为 44px - 原生设置页「图标列 → 样式」新增分段控件：**紧凑原生 / 悬浮条**，并随选项更新说明文案；按钮尺寸在 悬浮条档解释为胶囊宽度（36/40px，按钮固定 28px） - 版本 0.5.0-alpha.4；静态检查新增 悬浮条可选档断言
 
 ### 实机验证（DSH 0.3.0-rc.3）
-- 热重载到 alpha.4，默认仍为紧凑原生；设置页出现「样式 紧凑原生 | Qoder」 - 选 Qoder → 图标列立即变为带细边与柔影的玻璃胶囊 dock（36px 宽），图标为 28px 圆形按钮、常态变淡；放大截图确认胶囊圆角、内描边与原生图标都正常，会话列位置不变 - Qoder 档下把尺寸切到 40px → 胶囊可见变宽，按钮保持 28px 居中；再切回 36px → 胶囊收窄 - 验证中途窗口曾被最小化，按规则暂停 UI 操作；重新打开后已改为新的三档设置，最终本机状态：`railStyle:'qoder', railWidth:'comfortable'(40), iconSize:'medium'(16)`（Qoder 档为当时界面已选项，保留；默认安装/清空存储为紧凑原生 + 舒适 + 中） - 未移植：点击弹性缩放、指示器弹簧跟随、autoHide 圆点胶囊、拖拽调宽把手、liquid/frosted 材质分支；未在深色主题下实机查看 Qoder 档（颜色全部走 DSH token + `color-mix`，理论上随主题）
+- 热重载到 alpha.4，默认仍为紧凑原生；设置页出现「样式 紧凑原生 | 悬浮条」 - 选 悬浮条→ 图标列立即变为带细边与柔影的玻璃胶囊 dock（36px 宽），图标为 28px 圆形按钮、常态变淡；放大截图确认胶囊圆角、内描边与原生图标都正常，会话列位置不变 - 悬浮条档下把尺寸切到 40px → 胶囊可见变宽，按钮保持 28px 居中；再切回 36px → 胶囊收窄 - 验证中途窗口曾被最小化，按规则暂停 UI 操作；重新打开后已改为新的三档设置，最终本机状态：`railStyle:'floating', railWidth:'comfortable'(40), iconSize:'medium'(16)`（悬浮条档为当时界面已选项，保留；默认安装/清空存储为紧凑原生 + 舒适 + 中） - 未移植：点击弹性缩放、指示器弹簧跟随、autoHide 圆点胶囊、拖拽调宽把手、liquid/frosted 材质分支；未在深色主题下实机查看 悬浮条档（颜色全部走 DSH token + `color-mix`，理论上随主题）
 
 ### 追加：标题栏对齐 / 设置拆分为宽度×图标大小 / Lucide 图标库
 - **Windows 标题栏折叠图标对齐**：实测字形暗像素范围——折叠图标 y12..24（中心 18），「应用 / 编辑」y14..26（中心 20），高出 2px。新增 CSS `html[data-windows-titlebar] body[data-dshst-ui] [data-sidebar-toggle] > svg { translate: 0 2px; }`：只下移 16px 图标字形，按钮 28px 框 / hover 底 / 点击区保持原生；展开与折叠态都生效，其它平台不受影响。复测：图标 y14..26（中心 20），文字中心 20.5，肉眼同轴。 - **设置拆分**：移除旧的「按钮尺寸 36/40」单旋钮，改为两个独立三维选项：
 - 图标列宽度：紧凑 36px / 舒适 40px（默认）/ 宽松 48px（`DSHST_RAIL_WIDTHS`）
 - 图标大小：小 14px / 中 16px（默认）/ 大 20px（`DSHST_ICON_SIZES`）
-- 默认紧凑样式：按钮区 = 列宽 − 4px（32/36/44），图标居中；Qoder 样式：胶囊宽度取列宽，内部圆形按钮固定 28px 居中。两者都通过内联 `--dshst-rail-w` / `--dshst-btn` / `--dshst-icon` 驱动，图标尺寸同时作用于原生图标组件（`size` prop）、Lucide 字形、home/gear 与拖拽 ghost。
-- 旧 `buttonSize` 记录读取时自动迁移：Qoder 档 36→compact、40→comfortable（保持原像素宽度）；默认档 36→comfortable（原 40px 列宽）、40→wide。本机旧 `qoder+40` 迁移为 `qoder+comfortable+medium`，实测与迁移前像素宽度一致。 - **图标库改为 Lucide（开源现代）**：`lucide-static@1.94.0`（ISC，官方 npm 包），生成脚本 `scripts/import-lucide.mjs` 从官方 SVG 抽取几何并内联；共 **326 个图标**（109 个旧 key 全部映射到对应 Lucide 源图标，已存的自定义图标不失效；另新增 217 个），覆盖导航/布局、文件、开发数据、通信、成员、时间、状态自然、媒体创作、商业办公生活、安全电力、AI 等类别，每个带中文名 + 中英文搜索关键词。渲染遵循 Lucide 官方规格：24 网格、`fill:none`、`currentColor`、`stroke-width:2`、round cap/join；数据内联无网络请求；完整 ISC + Feather MIT 许可与版权登记在 `THIRD_PARTY_NOTICES.md`。`dshstGlyph` 支持 path/circle/rect/line/polyline/polygon/ellipse 描述节点。 - 实机：设置页出现「图标列宽度 紧凑/舒适/宽松」与「图标大小 小/中/大」两组分段控件；切「宽松 + 大」后胶囊明显变宽、图标字形变大；恢复「舒适 + 中」后选中态与尺寸一致。右键「自动化任务」→ 更改图标 → 选择器显示 Lucide 线框图标（首页/对话/文件夹/…/筛选等），布局与名称正常，全部由新描述节点渲染；Esc 关闭、页面无异常。 - 静态检查：图标数 ≥300 且校验 Lucide 版本与许可文件；新增宽度/图标尺寸常量与旧字段迁移断言。 
+- 默认紧凑样式：按钮区 = 列宽 − 4px（32/36/44），图标居中；悬浮条样式：胶囊宽度取列宽，内部圆形按钮固定 28px 居中。两者都通过内联 `--dshst-rail-w` / `--dshst-btn` / `--dshst-icon` 驱动，图标尺寸同时作用于原生图标组件（`size` prop）、Lucide 字形、home/gear 与拖拽 ghost。
+- 旧 `buttonSize` 记录读取时自动迁移：悬浮条档 36→compact、40→comfortable（保持原像素宽度）；默认档 36→comfortable（原 40px 列宽）、40→wide。本机旧 `floating+40` 迁移为 `floating+comfortable+medium`，实测与迁移前像素宽度一致。 - **图标库改为 Lucide（开源现代）**：`lucide-static@1.94.0`（ISC，官方 npm 包），生成脚本 `scripts/import-lucide.mjs` 从官方 SVG 抽取几何并内联；共 **326 个图标**（109 个旧 key 全部映射到对应 Lucide 源图标，已存的自定义图标不失效；另新增 217 个），覆盖导航/布局、文件、开发数据、通信、成员、时间、状态自然、媒体创作、商业办公生活、安全电力、AI 等类别，每个带中文名 + 中英文搜索关键词。渲染遵循 Lucide 官方规格：24 网格、`fill:none`、`currentColor`、`stroke-width:2`、round cap/join；数据内联无网络请求；完整 ISC + Feather MIT 许可与版权登记在 `THIRD_PARTY_NOTICES.md`。`dshstGlyph` 支持 path/circle/rect/line/polyline/polygon/ellipse 描述节点。 - 实机：设置页出现「图标列宽度 紧凑/舒适/宽松」与「图标大小 小/中/大」两组分段控件；切「宽松 + 大」后胶囊明显变宽、图标字形变大；恢复「舒适 + 中」后选中态与尺寸一致。右键「自动化任务」→ 更改图标 → 选择器显示 Lucide 线框图标（首页/对话/文件夹/…/筛选等），布局与名称正常，全部由新描述节点渲染；Esc 关闭、页面无异常。 - 静态检查：图标数 ≥300 且校验 Lucide 版本与许可文件；新增宽度/图标尺寸常量与旧字段迁移断言。
 ## 0.5.0-alpha.3
 
 图标列从「能渲染」进入「可管理」：悬停提示、36/40 两档、右键管理、逐个换图标、拖拽排序、本地持久化、原生设置页。

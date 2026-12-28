@@ -8,7 +8,7 @@
  * ------------------------------------------------------------------------- */
 function RailSurfaceView(props) {
   const {
-    qoderStyle, nativeCollapsed, collapsed, foldedFloating, geom,
+    floatingStyle, nativeCollapsed, collapsed, foldedFloating, geom,
     railLeftPx, railTopPx, railMaxHeightPx, railWidthPx, iconPx,
     store, active, visible, ordered, hiddenSet, homeLabel, navLabel,
     drag, overlays, grip, tipBind, hideTip, select, foldRail, unfoldRail,
@@ -21,7 +21,7 @@ function RailSurfaceView(props) {
   const itemRefs = drag.itemRefs;
 
   const children = [];
-  if (qoderStyle) {
+  if (floatingStyle) {
     const gripLabel = dshstUI('grip');
     // Tooltip handlers go first: tipBind also owns onPointerCancel, which must
     // not replace the grip's own cancel path. The grip hides the tip and rolls
@@ -73,7 +73,7 @@ function RailSurfaceView(props) {
     onClick: () => { hideTip(); dshstOpenSettings(); },
   }, tipBind(gearLabel)), dshstGlyph('settings', iconPx)));
 
-  if (qoderStyle && collapsed) {
+  if (floatingStyle && collapsed) {
     const foldLabel = dshstUI('fold');
     children.push(h('div', { key: 'sepFold', className: 'dshst-railSep', 'aria-hidden': 'true' }));
     children.push(h('button', Object.assign({
@@ -85,7 +85,7 @@ function RailSurfaceView(props) {
   const railNode = h('nav', {
     ref: navRef,
     className: 'dshst-rail'
-      + (qoderStyle ? ' dshst-rail--qoder' : '')
+      + (floatingStyle ? ' dshst-rail--floating' : '')
       + (nativeCollapsed ? ' dshst-rail--collapsed-native' : '')
       + (dragId === null ? '' : ' is-dragging'),
     'aria-label': navLabel,
@@ -97,8 +97,8 @@ function RailSurfaceView(props) {
       //   rail width: compact 36 / comfortable 40 / wide 48
       //   icon size : small 14 / medium 16 / large 20
       // Default style: button box fills the rail minus its 2px side paddings.
-      // Qoder style: --dshst-btn is the capsule width; inner buttons stay 28px (CSS).
-      { '--dshst-btn': (qoderStyle ? railWidthPx : railWidthPx - 4) + 'px', '--dshst-rail-w': railWidthPx + 'px', '--dshst-icon': iconPx + 'px', '--dshst-user-gap': store.railGap === null ? undefined : store.railGap + 'px' },
+      // Floating style: --dshst-btn is the capsule width; inner buttons stay 28px (CSS).
+      { '--dshst-btn': (floatingStyle ? railWidthPx : railWidthPx - 4) + 'px', '--dshst-rail-w': railWidthPx + 'px', '--dshst-icon': iconPx + 'px', '--dshst-user-gap': store.railGap === null ? undefined : store.railGap + 'px' },
     ),
     onContextMenu: (event) => {
       event.preventDefault();

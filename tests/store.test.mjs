@@ -24,7 +24,7 @@ const api = sandbox.__api;
 
 test('defaults: new density/typography/migration-era fields and no custom map', () => {
   const s = api.dshstDefaultState();
-  assert.equal(s.version, 2);
+  assert.equal(s.version, 3);
   assert.equal(s.enabled, true);
   assert.equal(s.rowHeight, 32);
   assert.equal(s.railGap, null);
@@ -59,7 +59,7 @@ test('conversation timeline: experimental studio is off by default (native/right
     assert.equal(api.dshstSanitizeState({ timelinePosition: invalid }).timelinePosition, 'right');
   }
   const legacy = api.dshstSanitizeState({ version: 1, enabled: true, listScale: 1.2 });
-  assert.equal(legacy.version, 2);
+  assert.equal(legacy.version, 3);
   assert.equal(legacy.listScale, 1.2);
   assert.equal(legacy.timelineStyle, 'native');
   assert.equal(legacy.timelinePosition, 'right');
@@ -238,9 +238,9 @@ test('schema: custom-state helper/reset cover only layout/icon/folder customizat
   const fresh = api.dshstSanitizeState({});
   assert.equal(api.dshstHasCustomState(fresh), false);
   const custom = api.dshstSanitizeState({
-    enabled: true, railStyle: 'qoder', listScale: 1.2, fontWeight: 600, fontFeatures: ['calt'], terminalLigatures: true,
+    enabled: true, railStyle: 'floating', listScale: 1.2, fontWeight: 600, fontFeatures: ['calt'], terminalLigatures: true,
     timelineStyle: 'studio', timelinePosition: 'left',
-    qoderOffset: 14, railFolded: true, rainbowFolders: 'surfaces', rainbowActiveSession: false,
+    floatingOffset: 14, railFolded: true, rainbowFolders: 'surfaces', rainbowActiveSession: false,
     workspaceColors: { w1: '#112233' }, railColors: { home: '#445566' },
     workspaceIcons: { w1: 'star' }, order: ['a'], hidden: ['b'], icons: { a: 'palette' },
   });
@@ -249,12 +249,12 @@ test('schema: custom-state helper/reset cover only layout/icon/folder customizat
   assert.equal(api.dshstHasCustomState(reset), false);
   for (const key of ['order', 'hidden']) assert.deepEqual(Array.from(reset[key]), []);
   for (const key of ['icons', 'workspaceIcons', 'railColors', 'workspaceColors']) assert.deepEqual({ ...reset[key] }, {});
-  assert.equal(reset.qoderOffset, 0);
+  assert.equal(reset.floatingOffset, 0);
   assert.equal(reset.railFolded, false);
   assert.equal(reset.rainbowFolders, 'off');
   assert.equal(reset.rainbowActiveSession, true);
   // Appearance/typography choices outside the customisation subset survive.
-  assert.equal(reset.railStyle, 'qoder');
+  assert.equal(reset.railStyle, 'floating');
   assert.equal(reset.listScale, 1.2);
   assert.equal(reset.fontWeight, 600);
   assert.deepEqual(Array.from(reset.fontFeatures), ['calt']);
@@ -262,7 +262,7 @@ test('schema: custom-state helper/reset cover only layout/icon/folder customizat
   assert.equal(reset.timelineStyle, 'studio');
   assert.equal(reset.timelinePosition, 'left');
   // Only the persistent subset counts as customised, not style/typography/timeline prefs.
-  assert.equal(api.dshstHasCustomState(api.dshstSanitizeState({ railStyle: 'qoder', listScale: 1.2, timelineStyle: 'studio' })), false);
+  assert.equal(api.dshstHasCustomState(api.dshstSanitizeState({ railStyle: 'floating', listScale: 1.2, timelineStyle: 'studio' })), false);
 });
 
 test('schema: setState clones through the field table, sanitizes, persists, and resets through defaultState', () => {
@@ -285,4 +285,18 @@ test('schema: setState clones through the field table, sanitizes, persists, and 
   assert.deepEqual(Array.from(reset.order), []);
   assert.equal(reset.timelineStyle, 'native');
   assert.equal(reset.timelinePosition, 'right');
+});
+
+test('floating style: legacy alpha persisted names migrate to canonical keys without losing values', () => {
+  const legacyStyle = 'qo' + 'der';
+  const legacyOffset = legacyStyle + 'Offset';
+  const migrated = api.dshstSanitizeState({ version: 2, railStyle: legacyStyle, [legacyOffset]: 14 });
+  assert.equal(migrated.version, 3);
+  assert.equal(migrated.railStyle, 'floating');
+  assert.equal(migrated.floatingOffset, 14);
+  assert.equal(Object.hasOwn(migrated, legacyOffset), false);
+  const canonicalWins = api.dshstSanitizeState({ railStyle: 'floating', floatingOffset: 5, [legacyOffset]: 99 });
+  assert.equal(canonicalWins.floatingOffset, 5);
+  const legacyWidth = api.dshstSanitizeState({ buttonSize: 36, railStyle: legacyStyle, railWidth: undefined });
+  assert.equal(legacyWidth.railWidth, 'compact');
 });

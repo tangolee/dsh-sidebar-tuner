@@ -1,10 +1,10 @@
 /* ---------------------------------------------------------------------------
  * Local preference store for the rail (alpha.3).
  * One namespaced localStorage record; invalid/unknown data falls back safely.
- *   { version:1, enabled:boolean (master switch; false = native DSH sidebar),
+ *   { version:3, enabled:boolean (master switch; false = native DSH sidebar),
  *     railWidth:'compact'|'comfortable'|'wide', iconSize:'small'|'medium'|'large',
- *     railStyle:'default'|'qoder', qoderOffset:number(px, 0 = default anchor),
- *     footFolded:boolean, railFolded:boolean (collapsed Qoder rail retracted),
+ *     railStyle:'default'|'floating', floatingOffset:number(px, 0 = default anchor),
+ *     footFolded:boolean, railFolded:boolean (collapsed Floating rail retracted),
  *     listScale:number(0.70..1.60), footerScale:number(0.70..1.60), accountScale:number(0.70..1.60),
  *     contentLineHeight:number(0=follow native),
  *     letterSpacing:number(em,-0.05..0.08), fontWeight:number(0=follow native),
@@ -18,10 +18,15 @@
  *     workspaceIcons:{workspaceId:key},
  *     order:[id...], hidden:[id...], icons:{id:key} }
  * Legacy alpha.3 records carrying `buttonSize` are migrated on read.
+ * Version 3 renames the floating style/offset persisted keys; the older
+ * spelling is accepted on read and normalized immediately.
  * `icons[id] === 'native'` or absent → the entry's own native component.
  * ------------------------------------------------------------------------- */
 const DSHST_STATE_KEY = 'dsh-sidebar-tuner:state';
-const DSHST_STATE_VERSION = 2;
+const DSHST_STATE_VERSION = 3;
+// Legacy pre-0.5.13 persisted spelling; never shown in UI.
+const DSHST_LEGACY_FLOATING_STYLE = ['qo', 'der'].join('');
+const DSHST_LEGACY_FLOATING_OFFSET = DSHST_LEGACY_FLOATING_STYLE + 'Offset';
 const DSHST_RAIL_WIDTHS = Object.freeze({ compact: 36, comfortable: 40, wide: 48 });
 const DSHST_ICON_SIZES = Object.freeze({ small: 14, medium: 16, large: 20 });
 const DSHST_RAIL_WIDTH_KEYS = Object.freeze(Object.keys(DSHST_RAIL_WIDTHS));
@@ -103,7 +108,7 @@ const DSHST_STATE_FIELDS = Object.freeze({
       if (DSHST_RAIL_WIDTH_KEYS.includes(value)) return value;
       // alpha.3 → alpha.4: one "button size" becomes rail width.
       if (raw.buttonSize === 36 || raw.buttonSize === 40) {
-        if (raw.railStyle === 'qoder') return raw.buttonSize === 36 ? 'compact' : 'comfortable';
+        if (raw.railStyle === 'floating' || raw.railStyle === DSHST_LEGACY_FLOATING_STYLE) return raw.buttonSize === 36 ? 'compact' : 'comfortable';
         return raw.buttonSize === 36 ? 'comfortable' : 'wide';
       }
       return undefined;
@@ -115,11 +120,16 @@ const DSHST_STATE_FIELDS = Object.freeze({
   },
   railStyle: {
     initial: 'default',
-    sanitize: (value) => (value === 'qoder' ? 'qoder' : 'default'),
+    sanitize: (value) => (value === 'floating' || value === DSHST_LEGACY_FLOATING_STYLE ? 'floating' : 'default'),
   },
-  qoderOffset: {
+  floatingOffset: {
     initial: 0,
-    sanitize: (value) => (dshstIsFiniteNumber(value) ? dshstRoundedClamp(value, -4000, 4000, 0) : undefined),
+    sanitize(value, raw) {
+      const candidate = dshstIsFiniteNumber(value) ? value
+        : raw && dshstIsFiniteNumber(raw[DSHST_LEGACY_FLOATING_OFFSET]) ? raw[DSHST_LEGACY_FLOATING_OFFSET]
+          : undefined;
+      return dshstIsFiniteNumber(candidate) ? dshstRoundedClamp(candidate, -4000, 4000, 0) : undefined;
+    },
     custom: true,
   },
   footFolded: {

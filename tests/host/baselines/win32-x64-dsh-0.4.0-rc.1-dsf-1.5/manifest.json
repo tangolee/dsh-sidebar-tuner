@@ -39,7 +39,7 @@
       }
     },
     {
-      "name": "03-qoder-light.png",
+      "name": "03-floating-light.png",
       "sha256RGBA": "bf4c23c650c946b3402ef4f4f423ae110980dc4674b032dc46b96e7d6305ef77",
       "width": 480,
       "height": 993,
@@ -51,7 +51,7 @@
       }
     },
     {
-      "name": "04-qoder-dark.png",
+      "name": "04-floating-dark.png",
       "sha256RGBA": "e9ee46259f07c902663dc248b768af459c2b8da53bbe2e5d5db9db88b834de69",
       "width": 480,
       "height": 993,

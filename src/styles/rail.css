@@ -122,7 +122,7 @@ body[data-dshst-ui]:not([data-dshst-off]):not(:has([data-sidebar-drawer])) [data
  * so without this the self-drawn rail overlaps the tree. --dshst-rail-w is
  * published by the rail (36/40/48px from the width setting); extra margin =
  * rail width leaves a ~12px ink gap after the native row padding. Collapsed
- * state does not need it (native scheme hides regionArea; Qoder floats over
+ * state does not need it (native scheme hides regionArea; Floating floats over
  * the collapsed strip). Drawer keeps the shipped native layout. */
 body[data-dshst-ui]:not([data-dshst-off]):not(:has([data-sidebar-drawer])) [data-dshst-part~="sidebar-root"]:not([data-dshst-part~="sidebar-collapsed"]) [data-dshst-part~="region-area"] {
   margin-left: var(--dshst-rail-w, 40px);
@@ -388,8 +388,8 @@ body[data-dshst-ui] .dshst-pickerCellName { font-size: 11px; line-height: 14px; 
 }
 
 /* ---------------------------------------------------------------------------
- * alpha.4 — optional Qoder-style dock.
- * Geometry and colours measured from the local Qoder CN app (sidebar dock):
+ * alpha.4 — optional Floating-style dock.
+ * Geometry and colours measured from the local Floating CN app (sidebar dock):
  *   surface .sidebar-navigation-dock-surface: w-9 (36px) p-1 (4px) gap-1 (4px)
  *           squircle-full, translucent fill + inner rim / soft shadow
  *   button  .sidebar-navigation-dock-button: size-7 (28px) squircle-full,
@@ -397,64 +397,64 @@ body[data-dshst-ui] .dshst-pickerCellName { font-size: 11px; line-height: 14px; 
  *   active  .sidebar-navigation-dock-indicator: same ink at 14% as the pill
  *   divider .sidebar-navigation-dock-divider: ink at 15%
  * Width follows our 36/40/48 setting; buttons stay 28px.
- * Default style is untouched; this only applies with [data railStyle=qoder].
+ * Default style is untouched; this only applies with [data railStyle=floating].
  * Performance note: the host's backdrop blur(12px) is intentionally NOT used.
  * The rail floats over the flat sidebar fill, so blur adds no visible detail
  * but forces a blur pass over the animated sidebar on every collapse frame;
  * an 80% translucent fill + rim + shadow keeps the glass look without it.
  * ------------------------------------------------------------------------- */
-body[data-dshst-ui] .dshst-rail.dshst-rail--qoder[data-dshst-ready] {
-  --dshst-qoder-ink: var(--dsw-alias-label-primary, #222222);
-  --dshst-qoder-fill: var(--dsw-alias-bg-layer-2, #ffffff);
+body[data-dshst-ui] .dshst-rail.dshst-rail--floating[data-dshst-ready] {
+  --dshst-floating-ink: var(--dsw-alias-label-primary, #222222);
+  --dshst-floating-fill: var(--dsw-alias-bg-layer-2, #ffffff);
   width: var(--dshst-btn);
   padding: 4px;
   gap: var(--dshst-user-gap, 4px);
   border-radius: 999px;
   corner-shape: squircle;
-  background: color-mix(in srgb, var(--dshst-qoder-fill) 80%, transparent);
+  background: color-mix(in srgb, var(--dshst-floating-fill) 80%, transparent);
   box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--dshst-qoder-ink) 8%, transparent),
+    inset 0 0 0 1px color-mix(in srgb, var(--dshst-floating-ink) 8%, transparent),
     0 6px 18px -8px rgba(0, 0, 0, 0.22),
     0 1px 2px rgba(0, 0, 0, 0.06);
 }
 
-body[data-dshst-ui] .dshst-rail--qoder .dshst-railBtn {
+body[data-dshst-ui] .dshst-rail--floating .dshst-railBtn {
   width: 28px;
   height: 28px;
   border-radius: 999px;
   corner-shape: squircle;
-  color: color-mix(in srgb, var(--dshst-qoder-ink) 65%, transparent);
+  color: color-mix(in srgb, var(--dshst-floating-ink) 65%, transparent);
   transition:
     color 0.15s var(--ds-ease-in-out, ease),
     background-color 0.15s var(--ds-ease-in-out, ease);
 }
 
-body[data-dshst-ui] .dshst-rail--qoder .dshst-railBtn:hover {
-  background: color-mix(in srgb, var(--dshst-qoder-ink) 8%, transparent);
-  color: var(--dshst-qoder-ink);
+body[data-dshst-ui] .dshst-rail--floating .dshst-railBtn:hover {
+  background: color-mix(in srgb, var(--dshst-floating-ink) 8%, transparent);
+  color: var(--dshst-floating-ink);
 }
 
-body[data-dshst-ui] .dshst-rail--qoder .dshst-railBtn:active {
-  background: color-mix(in srgb, var(--dshst-qoder-ink) 10%, transparent);
-  color: var(--dshst-qoder-ink);
+body[data-dshst-ui] .dshst-rail--floating .dshst-railBtn:active {
+  background: color-mix(in srgb, var(--dshst-floating-ink) 10%, transparent);
+  color: var(--dshst-floating-ink);
 }
 
-body[data-dshst-ui] .dshst-rail--qoder .dshst-railBtn.is-active,
-body[data-dshst-ui] .dshst-rail--qoder .dshst-railBtn.is-active:hover {
+body[data-dshst-ui] .dshst-rail--floating .dshst-railBtn.is-active,
+body[data-dshst-ui] .dshst-rail--floating .dshst-railBtn.is-active:hover {
   background: color-mix(in srgb, var(--dshst-accent) 15%, transparent);
   color: var(--dshst-accent);
 }
 
-body[data-dshst-ui] .dshst-rail--qoder .dshst-railBtn:focus-visible {
+body[data-dshst-ui] .dshst-rail--floating .dshst-railBtn:focus-visible {
   outline: none;
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dshst-qoder-ink) 70%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dshst-floating-ink) 70%, transparent);
 }
 
-body[data-dshst-ui] .dshst-rail--qoder .dshst-railSep {
+body[data-dshst-ui] .dshst-rail--floating .dshst-railSep {
   width: 16px;
   height: 1px;
   margin: 2px 0;
-  background: color-mix(in srgb, var(--dshst-qoder-ink) 15%, transparent);
+  background: color-mix(in srgb, var(--dshst-floating-ink) 15%, transparent);
 }
 
 /* Collapsed rail, native-look mode: same self-drawn DOM (so right-click,
@@ -475,7 +475,7 @@ body[data-dshst-ui] .dshst-rail--collapsed-native .dshst-railBtn.is-active:hover
 }
 
 /* 0.5.3-alpha.1 — per-icon colours chosen from the rail's right-click swatch
- * card. These rules follow the base, floating (qoder) and collapsed-native
+ * card. These rules follow the base, floating (floating) and collapsed-native
  * variants on purpose: those later theme rules share the same specificity and
  * used to win over custom ink. --dshst-rail-color is written inline only when
  * a custom hex exists; automatic icons keep the shipped theme rules. */
@@ -497,7 +497,7 @@ body[data-dshst-ui] .dshst-railBtn[data-dshst-color]:not(.is-active):not(.is-dra
   background: color-mix(in srgb, var(--dshst-rail-color) 10%, transparent);
 }
 
-/* alpha.6 — Qoder rail vertical move grip. Only rendered in Qoder style. */
+/* alpha.6 — Floating rail vertical move grip. Only rendered in Floating style. */
 body[data-dshst-ui] .dshst-railGrip {
   box-sizing: border-box;
   display: grid;
@@ -508,7 +508,7 @@ body[data-dshst-ui] .dshst-railGrip {
   margin: 0;
   padding: 0;
   border-radius: 999px;
-  color: color-mix(in srgb, var(--dshst-qoder-ink) 42%, transparent);
+  color: color-mix(in srgb, var(--dshst-floating-ink) 42%, transparent);
   cursor: ns-resize;
   touch-action: none;
   user-select: none;
@@ -519,11 +519,11 @@ body[data-dshst-ui] .dshst-railGrip {
 }
 body[data-dshst-ui] .dshst-railGrip:hover,
 body[data-dshst-ui] .dshst-railGrip:focus-visible {
-  background: color-mix(in srgb, var(--dshst-qoder-ink) 8%, transparent);
-  color: var(--dshst-qoder-ink);
+  background: color-mix(in srgb, var(--dshst-floating-ink) 8%, transparent);
+  color: var(--dshst-floating-ink);
 }
 body[data-dshst-ui] .dshst-railGrip:focus-visible {
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dshst-qoder-ink) 70%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dshst-floating-ink) 70%, transparent);
 }
 
 /* Footer billing-card fold bar. Injected as the first child of the native
@@ -603,7 +603,7 @@ body[data-dshst-ui]:not([data-dshst-off]) [data-dshst-part~="region-area"] [data
 body[data-dshst-ui][data-dshst-off] .dshst-footToggle,
 body[data-dshst-ui][data-dshst-off] .dshst-wsGlyphNode { display: none; }
 
-/* Collapsed Qoder rail folded away: only a slim glass restore tab attached to
+/* Collapsed Floating rail folded away: only a slim glass restore tab attached to
  * the very left window edge remains, so the conversation timeline is clear. */
 body[data-dshst-ui] .dshst-railUnfold {
   position: fixed;
@@ -1054,7 +1054,7 @@ body[data-dshst-ui]:not([data-dshst-off]) [data-rightbar-col] [data-sidebar-righ
 }
 /* Collapsed states get their own left gap: a 0px expanded seam must not glue
  * the floating card to the viewport edge once the sidebar tree is hidden.
- * Qoder/Floating keeps the card inset by this gap under the floating rail;
+ * Floating/Floating keeps the card inset by this gap under the floating rail;
  * native compact adds its docked 48px rail column in the rule below. */
 body[data-dshst-ui]:not([data-dshst-off]):not(:has([data-sidebar-drawer])):has([data-dshst-part~="sidebar-root"][data-dshst-part~="sidebar-collapsed"]) [data-dshst-part~="center-col"] {
   margin-left: var(--dshst-float-gap-collapsed, 10px);

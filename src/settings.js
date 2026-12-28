@@ -24,13 +24,25 @@ function SidebarTunerSettingsPage() {
   const version = typeof DSHST_VERSION === 'string' ? DSHST_VERSION : '';
   const setWidth = (name) => dshstSetState((s) => { if (DSHST_RAIL_WIDTH_KEYS.includes(name)) s.railWidth = name; return s; });
   const setIconSize = (name) => dshstSetState((s) => { if (DSHST_ICON_SIZE_KEYS.includes(name)) s.iconSize = name; return s; });
-  const setStyle = (name) => dshstSetState((s) => { s.railStyle = name === 'qoder' ? 'qoder' : 'default'; return s; });
+  const setStyle = (name) => dshstSetState((s) => { s.railStyle = name === 'floating' ? 'floating' : 'default'; return s; });
   const setRainbow = (name) => dshstSetState((s) => { if (DSHST_RAINBOW_MODES.includes(name)) s.rainbowFolders = name; return s; });
   const setNum = (key, min, max, raw) => {
     const n = Number(raw);
     if (!Number.isFinite(n)) return;
     dshstSetState((s) => { s[key] = Math.max(min, Math.min(max, n)); return s; });
   };
+  const resetHint = S('slider.resetHint');
+  const resetSlider = (key) => {
+    const defaults = dshstDefaultState();
+    if (!Object.prototype.hasOwnProperty.call(defaults, key)) return;
+    dshstSetState((s) => { s[key] = defaults[key]; return s; });
+  };
+  const sliderResetProps = (key) => ({
+    'data-dshst-key': key,
+    title: resetHint,
+    'aria-description': resetHint,
+    onDoubleClick: (event) => { event.preventDefault(); resetSlider(key); },
+  });
   const toggleFeature = (name) => dshstSetState((s) => {
     const current = Array.isArray(s.fontFeatures) ? s.fontFeatures : [];
     s.fontFeatures = current.includes(name) ? current.filter((x) => x !== name) : current.concat(name);
@@ -41,8 +53,8 @@ function SidebarTunerSettingsPage() {
   const customized = dshstHasCustomState(state);
   const fmtWeight = (v) => (v > 0 ? dshstFmtNumber(v, { maximumFractionDigits: 0 }) : S('native'));
   const fmtLh = (v) => (v > 0 ? dshstFmtTimes(v) : S('native'));
-  const styleKey = state.railStyle === 'qoder' ? 'qoder' : 'default';
-  const effectiveGap = state.railGap === null ? (styleKey === 'qoder' ? 4 : 2) : state.railGap;
+  const styleKey = state.railStyle === 'floating' ? 'floating' : 'default';
+  const effectiveGap = state.railGap === null ? (styleKey === 'floating' ? 4 : 2) : state.railGap;
 
   const sliderRow = (key, labelKey, descKey, min, max, step, display) => {
     const label = S(labelKey);
@@ -56,6 +68,7 @@ function SidebarTunerSettingsPage() {
           type: 'range', className: 'dshst-slider', min, max, step, value: state[key],
           'aria-label': label,
           onChange: (event) => setNum(key, min, max, event.target.value),
+          ...sliderResetProps(key),
         }),
         h('span', { className: 'dshst-sliderVal' }, display(state[key])),
       ),
@@ -97,10 +110,10 @@ function SidebarTunerSettingsPage() {
       h('div', { className: 'dshst-setRow' },
         h('div', { className: 'dshst-setRowText' },
           h('div', { className: 'dshst-setRowLabel' }, S('style.label')),
-          h('div', { className: 'dshst-setRowDesc' }, S(styleKey === 'qoder' ? 'style.desc.floating' : 'style.desc.compact')),
+          h('div', { className: 'dshst-setRowDesc' }, S(styleKey === 'floating' ? 'style.desc.floating' : 'style.desc.compact')),
         ),
         h('div', { className: 'dshst-seg', role: 'radiogroup', 'aria-label': S('aria.railStyle') },
-          [['default', S('style.compact')], ['qoder', S('style.floating')]].map(([name, label]) => h('button', {
+          [['default', S('style.compact')], ['floating', S('style.floating')]].map(([name, label]) => h('button', {
             key: name, type: 'button', role: 'radio', 'aria-checked': styleKey === name ? 'true' : 'false',
             className: 'dshst-segBtn' + (styleKey === name ? ' is-active' : ''),
             onClick: () => setStyle(name),
@@ -110,7 +123,7 @@ function SidebarTunerSettingsPage() {
       h('div', { className: 'dshst-setRow' },
         h('div', { className: 'dshst-setRowText' },
           h('div', { className: 'dshst-setRowLabel' }, S('width.label')),
-          h('div', { className: 'dshst-setRowDesc' }, S(styleKey === 'qoder' ? 'width.desc.floating' : 'width.desc.compact')),
+          h('div', { className: 'dshst-setRowDesc' }, S(styleKey === 'floating' ? 'width.desc.floating' : 'width.desc.compact')),
         ),
         h('div', { className: 'dshst-seg', role: 'radiogroup', 'aria-label': S('aria.railWidth') },
           DSHST_RAIL_WIDTH_KEYS.map((name) => h('button', {
@@ -179,6 +192,7 @@ function SidebarTunerSettingsPage() {
             type: 'range', className: 'dshst-slider', min: 0, max: 12, step: 1,
             value: effectiveGap, 'aria-label': S('aria.iconGap'),
             onChange: (event) => setNum('railGap', 0, 12, event.target.value),
+            ...sliderResetProps('railGap'),
           }),
           h('span', { className: 'dshst-sliderVal' }, state.railGap === null ? S('iconGap.auto') : dshstFmtPx(state.railGap)),
           h('button', { type: 'button', className: 'dshst-miniBtn', disabled: state.railGap === null, onClick: () => dshstSetState((s) => { s.railGap = null; return s; }) }, S('iconGap.auto')),
@@ -198,7 +212,7 @@ function SidebarTunerSettingsPage() {
             h('button', { type: 'button', role: 'radio', 'aria-checked': state.contentLineHeight > 0 ? 'true' : 'false', className: 'dshst-segBtn' + (state.contentLineHeight > 0 ? ' is-active' : ''), onClick: () => { if (!(state.contentLineHeight > 0)) setNum('contentLineHeight', 1.1, 2.4, 1.5); } }, S('custom')),
           ),
           state.contentLineHeight > 0 ? h('div', { className: 'dshst-sliderWrap' },
-            h('input', { type: 'range', className: 'dshst-slider', min: 1.1, max: 2.4, step: 0.05, value: state.contentLineHeight, 'aria-label': S('aria.lineHeightValue'), onChange: (event) => setNum('contentLineHeight', 1.1, 2.4, event.target.value) }),
+            h('input', { type: 'range', className: 'dshst-slider', min: 1.1, max: 2.4, step: 0.05, value: state.contentLineHeight, 'aria-label': S('aria.lineHeightValue'), onChange: (event) => setNum('contentLineHeight', 1.1, 2.4, event.target.value), ...sliderResetProps('contentLineHeight') }),
             h('span', { className: 'dshst-sliderVal' }, fmtLh(state.contentLineHeight)),
           ) : null,
         ),

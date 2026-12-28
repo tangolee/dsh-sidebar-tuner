@@ -100,13 +100,13 @@ try {
   for (const id of ['files', 'automation', 'notes']) {
     assert.equal(await rail.locator(`[data-dshst-id="${id}"] [data-native-entry="${id}"]`).count(), 1, `${id} starts with its native entry icon`);
   }
-  assert.equal(await rail.evaluate((node) => node.classList.contains('dshst-rail--qoder')), false);
+  assert.equal(await rail.evaluate((node) => node.classList.contains('dshst-rail--floating')), false);
   assert.equal(await rail.evaluate((node) => node.classList.contains('dshst-rail--collapsed-native')), false);
   assert.equal(await page.locator('#hostSidebarRoot').getAttribute('data-dshst-part'), 'sidebar-root');
   assert.match(await page.locator('#hostScrollRegion').getAttribute('data-dshst-part'), /scroll-region/);
   assert.equal(await page.locator('.dshst-footToggle').count(), 1);
   assert.equal(await page.locator('.dshst-footToggle').getAttribute('aria-expanded'), 'true');
-  assert.equal(await page.locator('.dshst-railGrip').count(), 0, 'native style has no Qoder move grip');
+  assert.equal(await page.locator('.dshst-railGrip').count(), 0, 'native style has no Floating move grip');
   const settingsCssProbe = await page.evaluate(() => {
     const read = (selector) => getComputedStyle(document.querySelector(selector));
     return {
@@ -532,24 +532,48 @@ try {
   await page.waitForSelector('.dshst-picker', { state: 'detached' });
   await waitStored('s.icons.files === arg', repickedKey);
 
-  // Qoder floating style: real settings radio, grip keyboard nudge, collapse/fold/unfold lifecycle.
-  await settings.getByRole('radio', { name: '悬浮风格' }).click();
-  await page.waitForFunction(() => document.querySelector('.dshst-rail')?.classList.contains('dshst-rail--qoder'));
-  await waitStored("s.railStyle === 'qoder'");
+  // Slider double-click: each range restores its schema default, including Auto/null.
+  const setSlider = async (key, value) => {
+    await page.evaluate(({ key, value }) => {
+      const input = document.querySelector('#settingsRoot input.dshst-slider[data-dshst-key="' + key + '"]');
+      if (!input) throw new Error('missing slider ' + key);
+      const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+      setter.call(input, String(value));
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+    }, { key, value });
+  };
+  await setSlider('listScale', 1.4);
+  await waitStored('s.listScale === 1.4');
+  const listSlider = page.locator('#settingsRoot input.dshst-slider[data-dshst-key="listScale"]');
+  assert.equal(await listSlider.getAttribute('title'), '双击滑杆恢复默认值');
+  assert.equal(await listSlider.getAttribute('aria-description'), '双击滑杆恢复默认值');
+  await listSlider.dispatchEvent('dblclick');
+  await waitStored('s.listScale === 1');
+  assert.equal(await listSlider.inputValue(), '1');
+  await setSlider('railGap', 7);
+  await waitStored('s.railGap === 7');
+  await page.locator('#settingsRoot input.dshst-slider[data-dshst-key="railGap"]').dispatchEvent('dblclick');
+  await waitStored('s.railGap === null');
+
+  // Floating style: real settings radio, grip keyboard nudge, collapse/fold/unfold lifecycle.
+  await settings.getByRole('radio', { name: '悬浮条' }).click();
+  await page.waitForFunction(() => document.querySelector('.dshst-rail')?.classList.contains('dshst-rail--floating'));
+  await waitStored("s.railStyle === 'floating'");
   assert.equal(await rail.locator('.dshst-railGrip').count(), 1);
   assert.equal(await rail.evaluate((node) => getComputedStyle(node).backdropFilter), 'none');
   assert.equal(await rail.evaluate((node) => node.classList.contains('dshst-rail--collapsed-native')), false);
-  await capture(page, 'sidebar-02-qoder-expanded.png');
-  const qoderTop = (await rail.boundingBox()).y;
+  await capture(page, 'sidebar-02-floating-expanded.png');
+  const floatingTop = (await rail.boundingBox()).y;
   const grip = rail.locator('.dshst-railGrip');
   await grip.focus();
   await page.keyboard.press('ArrowDown');
-  await waitStored('s.qoderOffset > 0');
-  const movedOffset = (await stored()).qoderOffset;
+  await waitStored('s.floatingOffset > 0');
+  const movedOffset = (await stored()).floatingOffset;
   await page.waitForTimeout(100);
-  assert.ok((await rail.boundingBox()).y > qoderTop, 'ArrowDown moves the floating rail down');
+  assert.ok((await rail.boundingBox()).y > floatingTop, 'ArrowDown moves the floating rail down');
   await page.keyboard.press('ArrowUp');
-  await waitStored('s.qoderOffset === 0');
+  await waitStored('s.floatingOffset === 0');
   assert.ok(movedOffset >= 8);
 
   // Real pointer drag on the grip: live preview moves before pointerup; up persists and cancel-safe clamp returns to anchor.
@@ -560,20 +584,20 @@ try {
   await page.mouse.down();
   await page.mouse.move(gripX, gripY + 24, { steps: 6 });
   await page.waitForTimeout(80);
-  assert.ok((await rail.boundingBox()).y > qoderTop + 8, 'pointer move previews the floating rail offset before pointerup');
+  assert.ok((await rail.boundingBox()).y > floatingTop + 8, 'pointer move previews the floating rail offset before pointerup');
   await page.mouse.up();
-  await waitStored('s.qoderOffset >= 16 && s.qoderOffset <= 32');
-  const pointerOffset = (await stored()).qoderOffset;
+  await waitStored('s.floatingOffset >= 16 && s.floatingOffset <= 32');
+  const pointerOffset = (await stored()).floatingOffset;
   await page.waitForTimeout(80);
-  assert.ok((await rail.boundingBox()).y > qoderTop + 8);
+  assert.ok((await rail.boundingBox()).y > floatingTop + 8);
   const movedGripBox = await grip.boundingBox();
   await page.mouse.move(movedGripBox.x + movedGripBox.width / 2, movedGripBox.y + movedGripBox.height / 2);
   await page.mouse.down();
   await page.mouse.move(movedGripBox.x + movedGripBox.width / 2, movedGripBox.y + movedGripBox.height / 2 - pointerOffset - 8, { steps: 6 });
   await page.mouse.up();
-  await waitStored('s.qoderOffset === 0');
+  await waitStored('s.floatingOffset === 0');
   await page.waitForTimeout(80);
-  assert.ok(Math.abs((await rail.boundingBox()).y - qoderTop) < 1, 'dragging above the anchor clamps the persisted offset back to zero');
+  assert.ok(Math.abs((await rail.boundingBox()).y - floatingTop) < 1, 'dragging above the anchor clamps the persisted offset back to zero');
 
   // A browser-trusted touch cancel emits pointercancel. The live preview
   // drops without writing the previewed offset; the rail returns to its last
@@ -590,35 +614,35 @@ try {
     await touchCdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: point(cancelY) });
     for (let step = 1; step <= 6; step += 1) await touchCdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: point(cancelY + step * 4) });
     await page.waitForTimeout(100);
-    assert.ok((await rail.boundingBox()).y > qoderTop + 8, 'touch drag previews the rail before cancel');
-    assert.equal((await stored()).qoderOffset, 0, 'uncommitted preview never writes the stored offset');
+    assert.ok((await rail.boundingBox()).y > floatingTop + 8, 'touch drag previews the rail before cancel');
+    assert.equal((await stored()).floatingOffset, 0, 'uncommitted preview never writes the stored offset');
     await touchCdp.send('Input.dispatchTouchEvent', { type: 'touchCancel', touchPoints: [] });
     await page.waitForTimeout(160);
-    assert.equal((await stored()).qoderOffset, 0, 'trusted pointercancel does not persist the previewed offset');
-    assert.ok(Math.abs((await rail.boundingBox()).y - qoderTop) < 1, 'trusted pointercancel returns the floating rail to its committed anchor');
+    assert.equal((await stored()).floatingOffset, 0, 'trusted pointercancel does not persist the previewed offset');
+    assert.ok(Math.abs((await rail.boundingBox()).y - floatingTop) < 1, 'trusted pointercancel returns the floating rail to its committed anchor');
   } finally {
     await touchCdp.send('Emulation.setTouchEmulationEnabled', { enabled: false }).catch(() => {});
     await touchCdp.detach().catch(() => {});
   }
 
-  const qoderExpandedBox = await rail.boundingBox();
+  const floatingExpandedBox = await rail.boundingBox();
   await page.locator('#hostSidebarRoot').evaluate((node) => node.classList.add('abc123_collapsed'));
-  await page.waitForFunction(() => Boolean(document.querySelector('.dshst-rail.dshst-rail--qoder .dshst-railFold')));
+  await page.waitForFunction(() => Boolean(document.querySelector('.dshst-rail.dshst-rail--floating .dshst-railFold')));
   assert.equal(await page.locator('body').getAttribute('data-dshst-native-collapsed'), null);
   assert.equal(await rail.evaluate((node) => node.classList.contains('dshst-rail--collapsed-native')), false);
   await page.waitForTimeout(120);
-  const qoderCollapsedBox = await rail.boundingBox();
-  assert.ok(qoderCollapsedBox.x > 0, 'collapsed floating rail keeps a left gap');
-  assert.ok(Math.abs(qoderCollapsedBox.x - qoderExpandedBox.x) < 1, 'collapse keeps the expanded left anchor');
-  assert.ok(Math.abs(qoderCollapsedBox.y - qoderExpandedBox.y) < 1, 'collapse keeps the expanded top anchor');
-  await capture(page, 'sidebar-03-qoder-collapsed.png');
+  const floatingCollapsedBox = await rail.boundingBox();
+  assert.ok(floatingCollapsedBox.x > 0, 'collapsed floating rail keeps a left gap');
+  assert.ok(Math.abs(floatingCollapsedBox.x - floatingExpandedBox.x) < 1, 'collapse keeps the expanded left anchor');
+  assert.ok(Math.abs(floatingCollapsedBox.y - floatingExpandedBox.y) < 1, 'collapse keeps the expanded top anchor');
+  await capture(page, 'sidebar-03-floating-collapsed.png');
   await rail.locator('.dshst-railFold').click();
   await page.waitForSelector('.dshst-railUnfold');
   await waitStored('s.railFolded === true');
   assert.equal(await page.locator('.dshst-rail').count(), 0);
-  await capture(page, 'sidebar-04-qoder-retracted.png');
+  await capture(page, 'sidebar-04-floating-retracted.png');
   await page.locator('.dshst-railUnfold').click();
-  await page.waitForFunction(() => Boolean(document.querySelector('.dshst-rail.dshst-rail--qoder')));
+  await page.waitForFunction(() => Boolean(document.querySelector('.dshst-rail.dshst-rail--floating')));
   await waitStored('s.railFolded === false');
   assert.equal(await page.locator('.dshst-railUnfold').count(), 0);
 
@@ -683,7 +707,7 @@ try {
   await page.waitForSelector('.dshst-menu[role="menu"]');
   await page.locator('.dshst-menu [role="menuitem"]').filter({ hasText: '恢复默认' }).click();
   await page.waitForSelector('.dshst-menu', { state: 'detached' });
-  await waitStored("s.order.length === 0 && s.hidden.length === 0 && Object.keys(s.icons).length === 0 && Object.keys(s.railColors).length === 0 && s.qoderOffset === 0 && s.railFolded === false");
+  await waitStored("s.order.length === 0 && s.hidden.length === 0 && Object.keys(s.icons).length === 0 && Object.keys(s.railColors).length === 0 && s.floatingOffset === 0 && s.railFolded === false");
   assert.equal(await rail.locator('[data-dshst-id="files"] [data-native-entry="files"]').count(), 1);
   assert.equal(await rail.locator('[data-dshst-id="files"]').getAttribute('data-dshst-color'), null);
   const afterRailReset = await stored();
@@ -889,12 +913,12 @@ try {
 
   assert.deepEqual(pageErrors, [], 'browser page errors');
   assert.deepEqual(consoleErrors, [], 'browser console errors');
-  assert.equal(infoLogs.filter((line) => line.includes('mounted 0.5.12')).length, 2, 'plugin booted on first load and reload');
+  assert.equal(infoLogs.filter((line) => line.includes('mounted 0.5.13-alpha.0')).length, 2, 'plugin booted on first load and reload');
   console.log('sidebar browser smoke: passed');
   console.log('  native expanded: ready geometry, real slot entries/native icons, layout.selectPanel delegation, footer toggle');
   console.log('  menus: full menu arrows/wrap/Tab, single restore-default footer, icon replacement, keyboard colour grid + focus return, workspace pickers + rainbow');
   console.log('  drag: real mouse reorder persisted; reload restores order/icons/colors/rainbow/folded footer');
-  console.log('  qoder: floating style, backdrop-filter none, grip keyboard/pointer drag/pointercancel rollback, collapsed retract/unfold; native collapse geometry');
+  console.log('  floating: floating style, backdrop-filter none, grip keyboard/pointer drag/pointercancel rollback, collapsed retract/unfold; native collapse geometry');
   console.log('  master switch: overlays unmount, footer hides, timeline attrs removed, preferences retained and restored');
   console.log('  actions: context-menu visibility toggle and rail-only reset update store and rendered entries');
   console.log('  css cascade: owned overrides, rainbow/typography/row-height/off states and reduced-motion win without !important');

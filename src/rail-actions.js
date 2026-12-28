@@ -32,7 +32,7 @@ function useDshstRailActions({ tip, overlays, dragRef }) {
   const resetState = () => {
     dshstSetState((s) => {
       s.order = []; s.hidden = []; s.icons = {}; s.railColors = {};
-      s.qoderOffset = 0; s.railFolded = false;
+      s.floatingOffset = 0; s.railFolded = false;
       return s;
     });
   };

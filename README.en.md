@@ -94,7 +94,7 @@ The settings page is registered inside DSH's **native Settings** modal. Full lon
 From `0.5.11`, this follows DSH's `data-ds-dark-theme` automatically. No setting or plugin restart is needed:
 
 - In the dark theme, workspace rows and the selected session no longer carry a plugin-painted shadow or white inner highlight, and hover no longer adds lift or elevation. Native surfaces, selected background and hover feedback remain.
-- Qoder style uses the same flat dark list rows; the floating rail itself keeps its existing appearance.
+- The floating bar uses the same flat dark list rows; the rail itself keeps its existing appearance.
 - Light-theme paper depth and micro-motion stay unchanged. Running-session breathing halo/feather sheen, keyboard focus, drag indicators, the dark rainbow palette, the new-session button and Quiet Instrument composer controls are untouched.
 
 ### Collapse, retract and drag
