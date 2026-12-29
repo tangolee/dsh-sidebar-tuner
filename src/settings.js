@@ -26,6 +26,7 @@ function SidebarTunerSettingsPage() {
   const setIconSize = (name) => dshstSetState((s) => { if (DSHST_ICON_SIZE_KEYS.includes(name)) s.iconSize = name; return s; });
   const setStyle = (name) => dshstSetState((s) => { s.railStyle = name === 'floating' ? 'floating' : 'default'; return s; });
   const setRainbow = (name) => dshstSetState((s) => { if (DSHST_RAINBOW_MODES.includes(name)) s.rainbowFolders = name; return s; });
+  const setSurfaceDepth = (name) => dshstSetState((s) => { if (DSHST_SURFACE_DEPTHS.includes(name)) s.surfaceDepth = name; return s; });
   const setNum = (key, min, max, raw) => {
     const n = Number(raw);
     if (!Number.isFinite(n)) return;
@@ -54,6 +55,7 @@ function SidebarTunerSettingsPage() {
   const fmtWeight = (v) => (v > 0 ? dshstFmtNumber(v, { maximumFractionDigits: 0 }) : S('native'));
   const fmtLh = (v) => (v > 0 ? dshstFmtTimes(v) : S('native'));
   const styleKey = state.railStyle === 'floating' ? 'floating' : 'default';
+  const surfaceDepth = DSHST_SURFACE_DEPTHS.includes(state.surfaceDepth) ? state.surfaceDepth : 'restrained';
   const effectiveGap = state.railGap === null ? (styleKey === 'floating' ? 4 : 2) : state.railGap;
 
   const sliderRow = (key, labelKey, descKey, min, max, step, display) => {
@@ -104,6 +106,23 @@ function SidebarTunerSettingsPage() {
           }, h('span', { className: 'dshst-switchThumb', 'aria-hidden': 'true' })),
         ),
       ),
+    ),
+    h('section', { className: 'dshst-setGroup' },
+      h('div', { className: 'dshst-setGroupTitle' }, S('group.surface')),
+      h('div', { className: 'dshst-setRow' },
+        h('div', { className: 'dshst-setRowText' },
+          h('div', { className: 'dshst-setRowLabel' }, S('surface.label')),
+          h('div', { className: 'dshst-setRowDesc' }, S('surface.desc.' + surfaceDepth)),
+        ),
+        h('div', { className: 'dshst-seg', role: 'radiogroup', 'aria-label': S('aria.surfaceDepth') },
+          DSHST_SURFACE_DEPTHS.map((name) => h('button', {
+            key: name, type: 'button', role: 'radio', 'aria-checked': surfaceDepth === name ? 'true' : 'false',
+            className: 'dshst-segBtn' + (surfaceDepth === name ? ' is-active' : ''),
+            onClick: () => setSurfaceDepth(name),
+          }, S('surface.' + name))),
+        ),
+      ),
+      h('div', { className: 'dshst-setScope' }, S('surface.scope')),
     ),
     h('section', { className: 'dshst-setGroup' },
       h('div', { className: 'dshst-setGroupTitle' }, S('group.rail')),

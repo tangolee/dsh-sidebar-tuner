@@ -314,15 +314,142 @@ try {
   assert.match(disabledSend.background, /linear-gradient/);
   await page.locator('#mockSend').hover();
   await page.waitForTimeout(180);
-  assert.notEqual(await page.evaluate(() => getComputedStyle(document.querySelector('#mockSend')).transform), 'none', 'send button lifts on hover');
+  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('#mockSend')).transform), 'none', 'restrained default does not scale the send button');
   await page.mouse.move(0, 0);
   await page.locator('#mockModel').hover();
   await page.waitForTimeout(220);
-  assert.notEqual(await page.evaluate(() => getComputedStyle(document.querySelector('#mockModel > svg:first-child')).transform), 'none', 'model star rotates on hover');
+  assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('#mockModel > svg:first-child')).transform), 'none', 'restrained default does not rotate the model icon');
   await page.mouse.move(0, 0);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('#mockModel')).transitionDuration), '0s', 'composer controls respect reduced motion');
   await page.emulateMedia({ reducedMotion: 'no-preference' });
+
+  // Interaction depth: restrained default, flat removes every shadow/lift, tactile restores paper-key motion.
+  assert.equal(await page.evaluate(() => document.body.getAttribute('data-dshst-depth')), 'restrained');
+  assert.equal(await settings.getByRole('radio', { name: '克制', exact: true }).getAttribute('aria-checked'), 'true');
+  await page.evaluate(() => {
+    const header = document.createElement('div');
+    header.id = 'depthHeaderProbe';
+    header.setAttribute('data-dshst-part', 'section-header');
+    header.style.cssText = 'position:fixed;left:600px;top:20px;z-index:2000';
+    header.innerHTML = '<button id="depthHeadBtn" type="button" data-dshst-part="section-search-button" style="width:28px;height:28px"><svg id="depthHeadIcon" width="12" height="12" viewBox="0 0 12 12"></svg></button>';
+    const fresh = document.createElement('button');
+    fresh.id = 'depthNewBtn'; fresh.type = 'button'; fresh.setAttribute('data-dshst-part', 'new-session-button');
+    fresh.style.cssText = 'position:fixed;left:640px;top:20px;z-index:2000;width:80px;height:28px';
+    fresh.innerHTML = '<svg id="depthNewIcon" width="12" height="12" viewBox="0 0 12 12"></svg>';
+    document.body.append(header, fresh);
+  });
+  const depthState = () => page.evaluate(() => {
+    const read = (selector) => {
+      const node = document.querySelector(selector);
+      const style = getComputedStyle(node);
+      const icon = node.querySelector('svg');
+      return {
+        shadow: style.boxShadow, background: style.backgroundImage, transform: style.transform,
+        translate: style.translate, icon: icon ? getComputedStyle(icon).transform : null,
+      };
+    };
+    return {
+      send: read('#mockSend'), permission: read('#mockPermission'), model: read('#mockModel'), plus: read('#mockPlus'),
+      head: read('#depthHeadBtn'), fresh: read('#depthNewBtn'),
+      workspace: read('#hostRegionArea [data-row-key^="workspace:"]'),
+      session: read('#hostRegionArea [data-row-key^="session:"]'),
+    };
+  });
+
+  await settings.getByRole('radio', { name: '扁平', exact: true }).click();
+  await waitStored("s.surfaceDepth === 'flat'");
+  await page.waitForFunction(() => document.body.getAttribute('data-dshst-depth') === 'flat');
+  await page.locator('#mockSend').hover();
+  await page.waitForTimeout(180);
+  const flatDepth = await depthState();
+  for (const name of ['send', 'permission', 'model', 'plus']) {
+    assert.equal(flatDepth[name].shadow, 'none', `${name} has no shadow in flat depth`);
+    assert.equal(flatDepth[name].background, 'none', `${name} uses a solid fill in flat depth`);
+  }
+  assert.equal(flatDepth.send.transform, 'none');
+  await page.locator('#depthHeadBtn').hover();
+  await page.waitForTimeout(180);
+  assert.equal((await depthState()).head.transform, 'none');
+  assert.equal((await depthState()).head.icon, 'none');
+  assert.equal((await depthState()).head.shadow, 'none');
+  await page.locator('#depthNewBtn').hover();
+  await page.waitForTimeout(180);
+  assert.equal((await depthState()).fresh.transform, 'none');
+  assert.equal((await depthState()).fresh.icon, 'none');
+  assert.equal((await depthState()).fresh.shadow, 'none');
+  await page.locator('#hostRegionArea [data-row-key^="workspace:"]').first().hover();
+  await page.waitForTimeout(180);
+  assert.equal((await depthState()).workspace.translate, 'none');
+  assert.equal((await depthState()).workspace.shadow, 'none');
+
+  await settings.getByRole('radio', { name: '拟物', exact: true }).click();
+  await waitStored("s.surfaceDepth === 'tactile'");
+  await page.waitForFunction(() => document.body.getAttribute('data-dshst-depth') === 'tactile');
+  await page.locator('#mockSend').hover();
+  await page.waitForTimeout(180);
+  let tactile = await depthState();
+  assert.notEqual(tactile.send.transform, 'none', 'tactile send key lifts on hover');
+  assert.notEqual(tactile.send.shadow, 'none');
+  await page.locator('#mockModel').hover();
+  await page.waitForTimeout(220);
+  tactile = await depthState();
+  assert.notEqual(tactile.model.icon, 'none', 'tactile model icon rotates/scales on hover');
+  await page.locator('#depthHeadBtn').hover();
+  await page.waitForTimeout(220);
+  tactile = await depthState();
+  assert.notEqual(tactile.head.transform, 'none', 'tactile header button lifts on hover');
+  assert.notEqual(tactile.head.icon, 'none', 'tactile header icon rotates/scales on hover');
+  await page.locator('#depthNewBtn').hover();
+  await page.waitForTimeout(220);
+  tactile = await depthState();
+  assert.notEqual(tactile.fresh.transform, 'none', 'tactile new-session button lifts on hover');
+  assert.notEqual(tactile.fresh.icon, 'none', 'tactile new-session icon nudges on hover');
+  await page.locator('#hostRegionArea [data-row-key^="session:"]').first().hover();
+  await page.waitForTimeout(220);
+  tactile = await depthState();
+  assert.notEqual(tactile.session.translate, 'none', 'tactile session slot lifts on hover');
+  assert.notEqual(tactile.session.shadow, 'none', 'tactile session slot keeps its soft elevation');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.locator('#mockSend').hover();
+  await page.locator('#depthHeadBtn').hover();
+  await page.waitForTimeout(220);
+  const tactileReduced = await depthState();
+  assert.equal(tactileReduced.send.transform, 'none', 'reduced motion keeps the tactile edge but removes lift');
+  assert.equal(tactileReduced.head.transform, 'none', 'reduced motion removes tactile header-button lift');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+
+  await settings.getByRole('radio', { name: '克制', exact: true }).click();
+  await waitStored("s.surfaceDepth === 'restrained'");
+  await page.waitForFunction(() => document.body.getAttribute('data-dshst-depth') === 'restrained');
+  await page.locator('#mockSend').hover();
+  await page.waitForTimeout(180);
+  const restrainedDepth = await depthState();
+  assert.equal(restrainedDepth.send.transform, 'none');
+  assert.notEqual(restrainedDepth.send.shadow, 'none');
+  assert.notEqual(restrainedDepth.send.background, 'none');
+  await page.locator('#depthHeadBtn').hover();
+  await page.waitForTimeout(220);
+  const restrainedHead = await depthState();
+  assert.equal(restrainedHead.head.transform, 'none');
+  assert.equal(restrainedHead.head.icon, 'none');
+  assert.notEqual(restrainedHead.head.shadow, 'none');
+  await page.locator('#depthNewBtn').hover();
+  await page.waitForTimeout(220);
+  const restrainedFresh = await depthState();
+  assert.notEqual(restrainedFresh.fresh.transform, 'none', 'restrained new-session button allows a 1px lift');
+  assert.equal(restrainedFresh.fresh.icon, 'none');
+  await page.locator('#hostRegionArea [data-row-key^="workspace:"]').first().hover();
+  await page.waitForTimeout(220);
+  const restrainedRow = await depthState();
+  assert.equal(restrainedRow.workspace.translate, 'none', 'restrained rows never lift');
+  assert.notEqual(restrainedRow.workspace.shadow, 'none', 'restrained rows get a single soft hover rim');
+  await page.mouse.move(0, 0);
+  await page.evaluate(() => {
+    document.querySelector('#depthHeaderProbe')?.remove();
+    document.querySelector('#depthNewBtn')?.remove();
+  });
+
   assert.equal(await page.evaluate(() => document.body.style.getPropertyValue('--dshst-rail-w')), '40px');
   await settings.getByRole('radio', { name: '宽松' }).click();
   await waitStored("s.railWidth === 'wide'");
@@ -721,6 +848,9 @@ try {
   await railCssButton.hover();
   await page.waitForTimeout(220);
   assert.notEqual(await railCssButton.locator('svg').evaluate((node) => getComputedStyle(node).transform), 'none');
+  // The legacy cascade/row assertions below describe the full tactile skin;
+  // pin that tier for this probe, then restore the restrained default.
+  await page.evaluate(() => document.body.setAttribute('data-dshst-depth', 'tactile'));
   await page.evaluate(() => {
     const region = document.createElement('div');
     region.id = 'cascadeProbe';
@@ -909,11 +1039,12 @@ try {
   await page.evaluate(() => {
     document.querySelector('#cascadeProbe')?.remove();
     document.querySelector('#cpCenter')?.remove();
+    document.body.setAttribute('data-dshst-depth', 'restrained');
   });
 
   assert.deepEqual(pageErrors, [], 'browser page errors');
   assert.deepEqual(consoleErrors, [], 'browser console errors');
-  assert.equal(infoLogs.filter((line) => line.includes('mounted 0.5.13')).length, 2, 'plugin booted on first load and reload');
+  assert.equal(infoLogs.filter((line) => line.includes('mounted 0.5.14-alpha.0')).length, 2, 'plugin booted on first load and reload');
   console.log('sidebar browser smoke: passed');
   console.log('  native expanded: ready geometry, real slot entries/native icons, layout.selectPanel delegation, footer toggle');
   console.log('  menus: full menu arrows/wrap/Tab, single restore-default footer, icon replacement, keyboard colour grid + focus return, workspace pickers + rainbow');

@@ -41,6 +41,20 @@ test('defaults: new density/typography/migration-era fields and no custom map', 
   assert.deepEqual({ ...s.workspaceIcons }, {});
   assert.equal(s.timelineStyle, 'native');
   assert.equal(s.timelinePosition, 'right');
+  assert.equal(s.surfaceDepth, 'restrained');
+});
+
+test('surface depth: defaults to restrained, accepts only the three tiers, and resetCustom keeps the appearance choice', () => {
+  for (const mode of ['flat', 'restrained', 'tactile']) {
+    assert.equal(api.dshstSanitizeState({ surfaceDepth: mode }).surfaceDepth, mode);
+  }
+  for (const invalid of ['', 'flat-plus', 'TACTILE', null, true, 1, {}, []]) {
+    assert.equal(api.dshstSanitizeState({ surfaceDepth: invalid }).surfaceDepth, 'restrained');
+  }
+  const tactile = api.dshstSanitizeState({ surfaceDepth: 'tactile' });
+  assert.equal(api.dshstHasCustomState(tactile), false);
+  assert.equal(api.dshstResetCustomState(tactile).surfaceDepth, 'tactile');
+  assert.equal(api.dshstDefaultState().surfaceDepth, 'restrained');
 });
 
 test('conversation timeline: experimental studio is off by default (native/right), accepts only known style and position values', () => {

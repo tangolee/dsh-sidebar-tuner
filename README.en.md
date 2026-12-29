@@ -65,6 +65,10 @@ The settings page is registered inside DSH's **native Settings** modal. Full lon
 - Every sidebar and composer change is suspended and cleaned up too: session-tree scale and row height, body and terminal typography, footer actions/account scaling, footer fold state, native-collapse reservation and Quiet Instrument composer-control styling are cleared; the native panel list, left indentation, bottom fade and list padding return.
 - All preferences, custom icons and scale values are kept; switching back on reapplies them. This settings page stays available while management is off, so it can always be turned back on.
 
+### Interaction feel
+
+- Three tiers — **Flat / Restrained / Tactile**, default **Restrained** — control shadows, highlights and hover lift for main-conversation buttons and session-tree buttons/slots. Flat changes color and borders only; Restrained keeps a light paper edge, one soft shadow and at most a 1px lift without icon rotation/scaling; Tactile keeps the full paper-key relief, layered shadows, lift and rebound. The floating bar, menus, dialogs, message text, cards and running-session animations are unaffected.
+
 ### Icon rail
 
 - **Two styles**: `Compact native` (default, follows the host's compact look) and `Floating bar` (rounded glass capsule dock; no live backdrop blur, for performance).

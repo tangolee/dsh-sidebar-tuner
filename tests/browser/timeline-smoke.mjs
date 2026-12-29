@@ -350,8 +350,8 @@ try {
   await page.waitForTimeout(180);
   assert.notEqual(await add.evaluate((el) => getComputedStyle(el).backgroundColor), addBefore);
 
-  // Composer focus changes only its static ring; the primary button transforms
-  // on hover and press without touching its width or height.
+  // Composer focus changes only its static ring; under the restrained depth
+  // default the primary button keeps its width/height and does not scale.
   const send = page.locator('#paperSend');
   const sendBoxBefore = await send.boundingBox();
   await send.focus();
@@ -364,14 +364,14 @@ try {
     const style = getComputedStyle(el);
     return { transform: style.transform, width: style.width, height: style.height, rect: el.getBoundingClientRect().toJSON() };
   });
-  assert.match(hoveredSend.transform, /^matrix\(1\.035,\s*0,\s*0,\s*1\.035,/);
+  assert.equal(hoveredSend.transform, 'none');
   assert.equal(hoveredSend.width, '32px');
   assert.equal(hoveredSend.height, '32px');
-  assert.ok(Math.abs(hoveredSend.rect.width - sendBoxBefore.width * 1.035) < 0.001);
-  assert.ok(Math.abs(hoveredSend.rect.height - sendBoxBefore.height * 1.035) < 0.001);
+  assert.ok(Math.abs(hoveredSend.rect.width - sendBoxBefore.width) < 0.001);
+  assert.ok(Math.abs(hoveredSend.rect.height - sendBoxBefore.height) < 0.001);
   await page.mouse.down();
   await page.waitForTimeout(160);
-  assert.match(await send.evaluate((el) => getComputedStyle(el).transform), /^matrix\(0\.96\d*,\s*0,\s*0,\s*0\.96\d*,/);
+  assert.equal(await send.evaluate((el) => getComputedStyle(el).transform), 'none');
   await page.mouse.up();
 
   // Dark theme uses low-alpha cool light instead of white lines; the sweep and
@@ -422,7 +422,7 @@ try {
 
   assert.deepEqual(pageErrors, [], 'browser page errors or plugin error-level logs');
   assert.deepEqual(consoleErrors, [], 'browser console errors');
-  assert.equal(infoLogs.filter((line) => line.includes('mounted 0.5.13')).length, 2, 'plugin booted on first load and reload');
+  assert.equal(infoLogs.filter((line) => line.includes('mounted 0.5.14-alpha.0')).length, 2, 'plugin booted on first load and reload');
   console.log('timeline browser smoke: passed');
   console.log('  settings: native/right default (experimental skin off), real buttons update store and body');
   console.log('  geometry: native+right mirrored; studio+right/left; preview direction; right/left gutters');

@@ -22,6 +22,7 @@ body[data-dshst-ui] .dshst-setRow { display: flex; align-items: center; justify-
 body[data-dshst-ui] .dshst-setRowText { min-width: 0; flex: 1 1 260px; }
 body[data-dshst-ui] .dshst-setRowLabel { font-size: 13px; font-weight: 500; line-height: 20px; }
 body[data-dshst-ui] .dshst-setRowDesc { margin-top: 2px; font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-tertiary, #8a8a8a); }
+body[data-dshst-ui] .dshst-setScope { margin-top: -2px; padding-bottom: 4px; font-size: 11px; line-height: 17px; color: var(--dsw-alias-label-tertiary, #8a8a8a); }
 /* 0.5.3-alpha.3 — subordinate switch inside the rainbow-folder setting. */
 body[data-dshst-ui] .dshst-setRow--rainbowFollow {
   margin-top: -4px;

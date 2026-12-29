@@ -43,6 +43,17 @@ function useDshstRailBodyPublishers(store) {
     return () => { try { b.removeAttribute('data-dshst-off'); } catch (e) { /* ignore */ } };
   }, [store.enabled]);
 
+  // Interaction depth is scoped to main-conversation buttons and the session
+  // tree buttons/slots. The attribute is removed with the master switch so
+  // the native DSH interface is never restyled while the plugin is off.
+  React.useEffect(() => {
+    const b = document.body;
+    const depth = DSHST_SURFACE_DEPTHS.includes(store.surfaceDepth) ? store.surfaceDepth : 'restrained';
+    if (store.enabled !== false) b.setAttribute('data-dshst-depth', depth);
+    else b.removeAttribute('data-dshst-depth');
+    return () => { try { b.removeAttribute('data-dshst-depth'); } catch (e) { /* ignore */ } };
+  }, [store.enabled, store.surfaceDepth]);
+
   // Publish the chosen rail width to the sidebar subtree so the expanded
   // workspace/session area reserves exactly this left gutter (cold-start safe:
   // the shipped region area starts at the sidebar's own inset, not at ours).

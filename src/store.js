@@ -36,6 +36,7 @@ const DSHST_RAINBOW_MODES = Object.freeze(['off', 'icons', 'labels', 'surfaces']
 const DSHST_RAINBOW_TONES = 6;
 const DSHST_TIMELINE_STYLES = Object.freeze(['native', 'studio']);
 const DSHST_TIMELINE_POSITIONS = Object.freeze(['right', 'left']);
+const DSHST_SURFACE_DEPTHS = Object.freeze(['flat', 'restrained', 'tactile']);
 const DSHST_HEX_COLOR = /^#[0-9a-f]{6}$/i;
 /** Trimmed lower-case #rrggbb for persisted custom colours, or null. */
 function dshstNormalizeColor(value) {
@@ -206,6 +207,10 @@ const DSHST_STATE_FIELDS = Object.freeze({
   timelinePosition: {
     initial: 'right',
     sanitize: (value) => (DSHST_TIMELINE_POSITIONS.includes(value) ? value : undefined),
+  },
+  surfaceDepth: {
+    initial: 'restrained',
+    sanitize: (value) => (DSHST_SURFACE_DEPTHS.includes(value) ? value : undefined),
   },
   workspaceColors: {
     initial: () => ({}),

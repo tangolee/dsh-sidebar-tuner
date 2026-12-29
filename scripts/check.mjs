@@ -21,6 +21,7 @@ const devCss = read('src/styles/dev.css');
 const timelineCss = read('src/styles/timeline.css');
 const conversationCss = read('src/styles/conversation.css');
 const composerCss = read('src/styles/composer.css');
+const depthCss = read('src/styles/depth.css');
 const timelineJs = read('src/timeline.js');
 
 let failed = 0;
@@ -69,9 +70,9 @@ check('桥接只依赖 DSH 已观察到的 local class 后缀，不匹配旧哈�
 console.log('== 样式与时间线边界 ==');
 check('样式默认关闭：rail 基态隐藏且所有改造受 body[data-dshst-ui] 门控；不碰原生左上折叠按钮', railCss.includes('.dshst-rail {\n  display: none;')
   && railCss.includes('body[data-dshst-ui] .dshst-rail') && !railCss.includes('[data-sidebar-toggle]') && !client.includes('[data-sidebar-toggle]'));
-check('性能/动效静态护栏：不用 backdrop-filter；过渡不写 width/height/grid', ![railCss, settingsCss, timelineCss, conversationCss, composerCss].some((text) => /backdrop-filter\s*:/.test(text))
-  && !/transition:[^;]*(width|height|grid)/.test([railCss, settingsCss, timelineCss, conversationCss, composerCss].join('\n').replace(/\s+/g, ' ')));
-check('层叠约束：全部样式域（含 DEV）不使用 !important；宿主覆盖与减弱动态由作用域、特异性和来源顺序承担', ![railCss, settingsCss, timelineCss, conversationCss, composerCss, devCss]
+check('性能/动效静态护栏：不用 backdrop-filter；过渡不写 width/height/grid', ![railCss, settingsCss, timelineCss, conversationCss, composerCss, depthCss].some((text) => /backdrop-filter\s*:/.test(text))
+&& !/transition:[^;]*(width|height|grid)/.test([railCss, settingsCss, timelineCss, conversationCss, composerCss, depthCss].join('\n').replace(/\s+/g, ' ')));
+check('层叠约束：全部样式域（含 DEV）不使用 !important；宿主覆盖与减弱动态由作用域、特异性和来源顺序承担', ![railCss, settingsCss, timelineCss, conversationCss, composerCss, depthCss, devCss]
   .some((text) => /!important/.test(text.replace(/\/\*[\s\S]*?\*\//g, ''))));
 check('timeline 外观模块保持纯声明：无 DOM query/观察器/事件/定时器/索引操作，无硬编码 CJK', !/querySelector|MutationObserver|ResizeObserver|addEventListener|setInterval|setTimeout|requestAnimationFrame|scrollIntoView|data-index/.test(timelineJs)
   && !/[\u3400-\u9fff]/.test(timelineJs));
@@ -80,7 +81,7 @@ check('时间线属性成对清理，且 CSS 中有独立的 reduced-motion 分�
 check('CSS 领域拆分：settings / conversation 独立进生产，dev.css 仅 DEV 构建包含', settingsCss.includes('.dshst-setRow--rainbowFollow') && devCss.includes('.dshst-devOpenBtn')
   && conversationCss.includes('--dshst-paper-edge-light') && conversationCss.includes('[data-message-bubble]') && conversationCss.includes('.md-code-block')
   && client.includes('.dshst-setRow--rainbowFollow') && client.includes('.dshst-segBtn:focus-visible') && client.includes('.md-code-block') && !client.includes('.dshst-devOpenBtn')
-  && read('build.mjs').includes("'timeline.css', 'conversation.css', 'composer.css', ...(DEV ? ['dev.css'] : [])"));
+&& read('build.mjs').includes("'timeline.css', 'conversation.css', 'composer.css', 'depth.css', ...(DEV ? ['dev.css'] : [])"));
 check('conversation 外观只读且静态：选中宿主稳定属性，门控于 data-dshst-ui；不接管 DOM、不写整卡滤镜或关键帧', conversationCss.includes('data-window-drag')
   && conversationCss.includes('[data-conversation-tabs]') && conversationCss.includes('[data-composer-card]:focus-within')
   && !/querySelector|MutationObserver|ResizeObserver|addEventListener|setInterval|setTimeout|requestAnimationFrame/.test(conversationCss)
@@ -91,7 +92,9 @@ check('composer 控件样式只读且静态：稳定 slot/aria/data-model-menu �
   && composerCss.includes('conversation.input.model') && composerCss.includes('[data-model-menu]')
   && composerCss.includes(':focus-visible') && composerCss.includes('prefers-reduced-motion')
   && !/\[class\*="_|querySelector|MutationObserver|ResizeObserver|addEventListener|setInterval|setTimeout|requestAnimationFrame/.test(composerCss)
-  && !/@keyframes|animation\s*:|filter\s*:|backdrop-filter/.test(composerCss.replace(/\/\*[\s\S]*?\*\//g, '')));
+&& !/@keyframes|animation\s*:|filter\s*:|backdrop-filter/.test(composerCss.replace(/\/\*[\s\S]*?\*\//g, '')));
+check('互动质感三档只读且完整：flat / restrained / tactile 均有作用域规则与减弱动态兜底', ['flat', 'restrained', 'tactile'].every((tier) => depthCss.includes(`[data-dshst-depth="${tier}"]`))
+&& depthCss.includes('prefers-reduced-motion') && /data-dshst-depth/.test(client));
 
 console.log(`\n${failed ? `${failed} 项未通过` : '全部通过'}（${passed} 条静态不变量；行为由 npm test + npm run test:e2e 验证）`);
 if (failed) process.exitCode = 1;
