@@ -84,8 +84,9 @@ try {
   assert.equal(await timeline.getByRole('radio', { name: '清透星轨（实验性）' }).getAttribute('aria-checked'), 'false');
   assert.equal(await timeline.getByRole('radio', { name: '右侧' }).getAttribute('aria-checked'), 'true');
   const desc = await timeline.innerText();
-  assert.match(desc, /实验性样式，默认关闭/);
-  assert.match(desc, /两种样式都生效/);
+  assert.match(desc, /实验皮肤/);
+  assert.match(desc, /默认使用原生刻度/);
+  assert.match(desc, /左侧或右侧/);
 
   // Default (experimental skin off): native ticks, but the position preference still applies on the right.
   let state = await page.evaluate(() => ({

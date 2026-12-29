@@ -65,15 +65,14 @@ test('conversation timeline settings: both switches and descriptions exist in al
   assert.equal(settings.zh['timeline.style.studio'], '清透星轨（实验性）');
   assert.equal(settings.zh['timeline.style.native'], '原生');
   assert.equal(settings.en['timeline.style.studio'], 'Clear Starlight (Experimental)');
-  assert.match(settings.zh['timeline.style.desc'], /实验性样式，默认关闭/);
-  assert.match(settings.en['timeline.style.desc'], /Experimental, off by default/);
+  assert.match(settings.zh['timeline.style.desc'], /实验皮肤/);
+  assert.match(settings.en['timeline.style.desc'], /experimental/i);
   assert.equal(settings.zh['timeline.position.right'], '右侧');
   assert.equal(settings.zh['timeline.position.left'], '左侧');
-  assert.match(settings.zh['timeline.style.desc'], /空心圆点/);
-  assert.match(settings.zh['timeline.style.desc'], /沿用原生/);
-  assert.match(settings.zh['timeline.position.desc'], /两种样式都生效/);
+  assert.match(settings.zh['timeline.style.desc'], /默认使用原生刻度/);
+  assert.match(settings.zh['timeline.position.desc'], /左侧或右侧/);
   assert.doesNotMatch(settings.zh['timeline.position.desc'], /仅对清透星轨生效/);
-  assert.match(settings.en['timeline.position.desc'], /both styles/i);
+  assert.match(settings.en['timeline.position.desc'], /left or right/i);
 });
 
 test('rainbow folder settings: colors, follow switch and reset copy cover all eight locales', () => {
@@ -84,13 +83,14 @@ test('rainbow folder settings: colors, follow switch and reset copy cover all ei
     const labels = ['off', 'icons', 'labels', 'surfaces'].map((mode) => settings[locale]['rainbow.' + mode]);
     assert.equal(new Set(labels).size, 4, `${locale} rainbow mode labels must be distinct`);
   }
-  const resetTerms = { en: 'rainbow workspace folders', zh: '工作区彩虹文件夹', ja: 'レインボーフォルダー', de: 'regenbogen-ordner', es: 'arcoíris', fr: 'arc-en-ciel', ru: 'радужные', pt: 'arco-íris' };
-  for (const locale of LOCALES) assert.ok(settings[locale]['reset.all.desc'].toLowerCase().includes(resetTerms[locale]), `${locale} reset describes rainbow folders`);
+  assert.equal(settings.zh['reset.all.desc'], '把所有设置与自定义恢复到初始值。');
+  assert.ok(settings.en['reset.all.desc'].length < 80);
   assert.equal(settings.zh['rainbow.label'], '工作区彩虹文件夹');
   assert.equal(settings.en['rainbow.surfaces'], 'Add tint');
-  assert.equal(settings.zh['rainbow.desc'], '按工作区在会话树里的顺序，循环使用彩虹颜色，三档由浅至深，右键工作区也可自定义颜色；实时生效并自动保存。');
-  assert.match(settings.en['rainbow.desc'], /Cycles rainbow colors across workspaces/);
-  assert.match(settings.en['rainbow.desc'], /Applies live and saves automatically\.$/);
+  assert.equal(settings.zh['rainbow.desc'], '按工作区顺序循环配色，可选图标 / 名称 / 底色。');
+  assert.match(settings.en['rainbow.desc'], /Cycle workspace colors/);
+  assert.match(settings.en['rainbow.desc'], /icon, label or surface tint/);
+  assert.equal(settings.zh['footer'], '修改实时生效并自动保存。');
   assert.equal(settings.zh['rainbowActive.label'], '活动会话跟随工作区配色');
   assert.equal(settings.zh['rainbowActive.on'], '已开启');
   assert.equal(settings.zh['rainbowActive.off'], '已关闭');
