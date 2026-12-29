@@ -54,6 +54,14 @@ function useDshstRailBodyPublishers(store) {
     return () => { try { b.removeAttribute('data-dshst-depth'); } catch (e) { /* ignore */ } };
   }, [store.enabled, store.surfaceDepth]);
 
+  React.useEffect(() => {
+    const b = document.body;
+    const depth = DSHST_SURFACE_DEPTHS.includes(store.cardDepth) ? store.cardDepth : 'restrained';
+    if (store.enabled !== false) b.setAttribute('data-dshst-card-depth', depth);
+    else b.removeAttribute('data-dshst-card-depth');
+    return () => { try { b.removeAttribute('data-dshst-card-depth'); } catch (e) { /* ignore */ } };
+  }, [store.enabled, store.cardDepth]);
+
   // Publish the chosen rail width to the sidebar subtree so the expanded
   // workspace/session area reserves exactly this left gutter (cold-start safe:
   // the shipped region area starts at the sidebar's own inset, not at ours).

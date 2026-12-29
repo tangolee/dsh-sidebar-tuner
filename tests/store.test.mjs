@@ -42,6 +42,7 @@ test('defaults: new density/typography/migration-era fields and no custom map', 
   assert.equal(s.timelineStyle, 'native');
   assert.equal(s.timelinePosition, 'right');
   assert.equal(s.surfaceDepth, 'restrained');
+  assert.equal(s.cardDepth, 'restrained');
 });
 
 test('surface depth: defaults to restrained, accepts only the three tiers, and resetCustom keeps the appearance choice', () => {
@@ -54,7 +55,18 @@ test('surface depth: defaults to restrained, accepts only the three tiers, and r
   const tactile = api.dshstSanitizeState({ surfaceDepth: 'tactile' });
   assert.equal(api.dshstHasCustomState(tactile), false);
   assert.equal(api.dshstResetCustomState(tactile).surfaceDepth, 'tactile');
+  assert.equal(api.dshstSanitizeState({ cardDepth: 'flat' }).cardDepth, 'flat');
+  assert.equal(api.dshstSanitizeState({ cardDepth: 'bad' }).cardDepth, 'restrained');
+  assert.equal(api.dshstResetCustomState(api.dshstSanitizeState({ cardDepth: 'tactile' })).cardDepth, 'tactile');
+  // Alpha states with the old shared control seed the card control once.
+  const migrated = api.dshstSanitizeState({ surfaceDepth: 'flat' });
+  assert.equal(migrated.surfaceDepth, 'flat');
+  assert.equal(migrated.cardDepth, 'flat');
+  const split = api.dshstSanitizeState({ surfaceDepth: 'flat', cardDepth: 'tactile' });
+  assert.equal(split.surfaceDepth, 'flat');
+  assert.equal(split.cardDepth, 'tactile');
   assert.equal(api.dshstDefaultState().surfaceDepth, 'restrained');
+  assert.equal(api.dshstDefaultState().cardDepth, 'restrained');
 });
 
 test('conversation timeline: experimental studio is off by default (native/right), accepts only known style and position values', () => {

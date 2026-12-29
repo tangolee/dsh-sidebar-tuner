@@ -324,9 +324,13 @@ try {
   assert.equal(await page.evaluate(() => getComputedStyle(document.querySelector('#mockModel')).transitionDuration), '0s', 'composer controls respect reduced motion');
   await page.emulateMedia({ reducedMotion: 'no-preference' });
 
-  // Interaction depth: restrained default, flat removes every shadow/lift, tactile restores paper-key motion.
+  // Interaction depth: button/slot and floating-card controls are independent.
   assert.equal(await page.evaluate(() => document.body.getAttribute('data-dshst-depth')), 'restrained');
-  assert.equal(await settings.getByRole('radio', { name: '克制', exact: true }).getAttribute('aria-checked'), 'true');
+  assert.equal(await page.evaluate(() => document.body.getAttribute('data-dshst-card-depth')), 'restrained');
+  const buttonDepth = settings.getByRole('radiogroup', { name: '互动质感档位' });
+  const cardDepth = settings.getByRole('radiogroup', { name: '悬浮卡片质感' });
+  assert.equal(await buttonDepth.getByRole('radio', { name: '克制', exact: true }).getAttribute('aria-checked'), 'true');
+  assert.equal(await cardDepth.getByRole('radio', { name: '克制', exact: true }).getAttribute('aria-checked'), 'true');
   await page.evaluate(() => {
     const header = document.createElement('div');
     header.id = 'depthHeaderProbe';
@@ -386,9 +390,10 @@ try {
   assert.equal(settingsLogic.typographyTitle, true, 'body typography group also names terminal ligatures');
   assert.equal(settingsLogic.followDisabled, settingsLogic.rainbowOff, 'active-session follow is disabled only while rainbow folders are off');
 
-  await settings.getByRole('radio', { name: '扁平', exact: true }).click();
-  await waitStored("s.surfaceDepth === 'flat'");
-  await page.waitForFunction(() => document.body.getAttribute('data-dshst-depth') === 'flat');
+  // Button/slot tier: flat only — cards must stay at their restrained default.
+  await buttonDepth.getByRole('radio', { name: '扁平', exact: true }).click();
+  await waitStored("s.surfaceDepth === 'flat' && s.cardDepth === 'restrained'");
+  await page.waitForFunction(() => document.body.getAttribute('data-dshst-depth') === 'flat' && document.body.getAttribute('data-dshst-card-depth') === 'restrained');
   await page.locator('#mockSend').hover();
   await page.waitForTimeout(180);
   const flatDepth = await depthState();
@@ -397,12 +402,10 @@ try {
     assert.equal(flatDepth[name].background, 'none', `${name} uses a solid fill in flat depth`);
   }
   assert.equal(flatDepth.send.transform, 'none');
-  assert.equal(flatDepth.centerCard.shadow, 'none');
-  assert.equal(flatDepth.centerCard.radius, '0px');
-  assert.equal(flatDepth.centerCard.marginTop, '0px');
-  assert.equal(flatDepth.rightCard.shadow, 'none');
-  assert.equal(flatDepth.rightCard.radius, '0px');
-  assert.equal(flatDepth.rightCard.marginTop, '0px');
+  assert.notEqual(flatDepth.centerCard.shadow, 'none', 'flat buttons do not flatten the main card');
+  assert.equal(flatDepth.centerCard.radius, '18px');
+  assert.notEqual(flatDepth.rightCard.shadow, 'none', 'flat buttons do not flatten the right card');
+  assert.equal(flatDepth.rightCard.radius, '18px');
   await page.locator('#depthHeadBtn').hover();
   await page.waitForTimeout(180);
   assert.equal((await depthState()).head.transform, 'none');
@@ -418,14 +421,29 @@ try {
   assert.equal((await depthState()).workspace.translate, 'none');
   assert.equal((await depthState()).workspace.shadow, 'none');
 
-  await settings.getByRole('radio', { name: '拟物', exact: true }).click();
-  await waitStored("s.surfaceDepth === 'tactile'");
-  await page.waitForFunction(() => document.body.getAttribute('data-dshst-depth') === 'tactile');
+  // Card tier: flat only — buttons remain flat and cards become flush/square/shadowless.
+  await cardDepth.getByRole('radio', { name: '扁平', exact: true }).click();
+  await waitStored("s.surfaceDepth === 'flat' && s.cardDepth === 'flat'");
+  await page.waitForFunction(() => document.body.getAttribute('data-dshst-card-depth') === 'flat');
+  const flatCards = await depthState();
+  assert.equal(flatCards.centerCard.shadow, 'none');
+  assert.equal(flatCards.centerCard.radius, '0px');
+  assert.equal(flatCards.centerCard.marginTop, '0px');
+  assert.equal(flatCards.rightCard.shadow, 'none');
+  assert.equal(flatCards.rightCard.radius, '0px');
+  assert.equal(flatCards.rightCard.marginTop, '0px');
+  assert.equal(flatCards.send.shadow, 'none', 'flat card tier leaves flat buttons untouched');
+
+  // Button/slot tier: tactile while cards stay flat.
+  await buttonDepth.getByRole('radio', { name: '拟物', exact: true }).click();
+  await waitStored("s.surfaceDepth === 'tactile' && s.cardDepth === 'flat'");
+  await page.waitForFunction(() => document.body.getAttribute('data-dshst-depth') === 'tactile' && document.body.getAttribute('data-dshst-card-depth') === 'flat');
   await page.locator('#mockSend').hover();
   await page.waitForTimeout(180);
   let tactile = await depthState();
   assert.notEqual(tactile.send.transform, 'none', 'tactile send key lifts on hover');
   assert.notEqual(tactile.send.shadow, 'none');
+  assert.equal(tactile.centerCard.shadow, 'none', 'tactile buttons do not elevate a flat card');
   await page.locator('#mockModel').hover();
   await page.waitForTimeout(220);
   tactile = await depthState();
@@ -446,10 +464,6 @@ try {
   assert.notEqual(tactile.session.translate, 'none', 'tactile session slot lifts on hover');
   assert.match(tactile.session.translate, /-2(?:\.\d+)?px/, 'tactile session slot lifts its head by 2px');
   assert.notEqual(tactile.session.shadow, 'none', 'tactile session slot keeps its soft elevation');
-  assert.notEqual(tactile.centerCard.shadow, 'none', 'tactile main card keeps layered elevation');
-  assert.notEqual(tactile.rightCard.shadow, 'none', 'tactile right card keeps layered elevation');
-  const tactileCenterShadow = tactile.centerCard.shadow;
-  const tactileRightShadow = tactile.rightCard.shadow;
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.locator('#mockSend').hover();
   await page.locator('#depthHeadBtn').hover();
@@ -459,8 +473,36 @@ try {
   assert.equal(tactileReduced.head.transform, 'none', 'reduced motion removes tactile header-button lift');
   await page.emulateMedia({ reducedMotion: 'no-preference' });
 
-  await settings.getByRole('radio', { name: '克制', exact: true }).click();
-  await waitStored("s.surfaceDepth === 'restrained'");
+  // Card tier: tactile while buttons stay tactile.
+  await cardDepth.getByRole('radio', { name: '拟物', exact: true }).click();
+  await waitStored("s.surfaceDepth === 'tactile' && s.cardDepth === 'tactile'");
+  await page.waitForFunction(() => document.body.getAttribute('data-dshst-card-depth') === 'tactile');
+  const tactileCards = await depthState();
+  assert.notEqual(tactileCards.centerCard.shadow, 'none', 'tactile main card keeps layered elevation');
+  assert.notEqual(tactileCards.rightCard.shadow, 'none', 'tactile right card keeps layered elevation');
+  const tactileCenterShadow = tactileCards.centerCard.shadow;
+  const tactileRightShadow = tactileCards.rightCard.shadow;
+
+  // Card tier: restrained while buttons stay tactile.
+  await cardDepth.getByRole('radio', { name: '克制', exact: true }).click();
+  await waitStored("s.cardDepth === 'restrained' && s.surfaceDepth === 'tactile'");
+  await page.waitForFunction(() => document.body.getAttribute('data-dshst-card-depth') === 'restrained');
+  const restrainedCards = await depthState();
+  assert.equal(restrainedCards.centerCard.radius, '18px');
+  assert.equal(restrainedCards.centerCard.marginTop, '10px');
+  assert.notEqual(restrainedCards.centerCard.shadow, 'none');
+  assert.notEqual(restrainedCards.centerCard.shadow, tactileCenterShadow, 'restrained main card uses a quieter elevation than tactile');
+  assert.equal(restrainedCards.rightCard.radius, '18px');
+  assert.equal(restrainedCards.rightCard.marginTop, '10px');
+  assert.notEqual(restrainedCards.rightCard.shadow, 'none');
+  assert.notEqual(restrainedCards.rightCard.shadow, tactileRightShadow, 'restrained right card uses a quieter elevation than tactile');
+  await page.locator('#mockSend').hover();
+  await page.waitForTimeout(180);
+  assert.notEqual((await depthState()).send.transform, 'none', 'restrained cards leave tactile buttons untouched');
+
+  // Button/slot tier: back to restrained; cards stay restrained.
+  await buttonDepth.getByRole('radio', { name: '克制', exact: true }).click();
+  await waitStored("s.surfaceDepth === 'restrained' && s.cardDepth === 'restrained'");
   await page.waitForFunction(() => document.body.getAttribute('data-dshst-depth') === 'restrained');
   await page.locator('#mockSend').hover();
   await page.waitForTimeout(180);
@@ -484,14 +526,6 @@ try {
   const restrainedRow = await depthState();
   assert.equal(restrainedRow.workspace.translate, 'none', 'restrained rows never lift');
   assert.notEqual(restrainedRow.workspace.shadow, 'none', 'restrained rows get a single soft hover rim');
-  assert.equal(restrainedRow.centerCard.radius, '18px');
-  assert.equal(restrainedRow.centerCard.marginTop, '10px');
-  assert.notEqual(restrainedRow.centerCard.shadow, 'none');
-  assert.notEqual(restrainedRow.centerCard.shadow, tactileCenterShadow, 'restrained main card uses a quieter elevation than tactile');
-  assert.equal(restrainedRow.rightCard.radius, '18px');
-  assert.equal(restrainedRow.rightCard.marginTop, '10px');
-  assert.notEqual(restrainedRow.rightCard.shadow, 'none');
-  assert.notEqual(restrainedRow.rightCard.shadow, tactileRightShadow, 'restrained right card uses a quieter elevation than tactile');
   await page.mouse.move(0, 0);
   await page.evaluate(() => {
     document.querySelector('#depthHeaderProbe')?.remove();

@@ -27,6 +27,7 @@ function SidebarTunerSettingsPage() {
   const setStyle = (name) => dshstSetState((s) => { s.railStyle = name === 'floating' ? 'floating' : 'default'; return s; });
   const setRainbow = (name) => dshstSetState((s) => { if (DSHST_RAINBOW_MODES.includes(name)) s.rainbowFolders = name; return s; });
   const setSurfaceDepth = (name) => dshstSetState((s) => { if (DSHST_SURFACE_DEPTHS.includes(name)) s.surfaceDepth = name; return s; });
+  const setCardDepth = (name) => dshstSetState((s) => { if (DSHST_SURFACE_DEPTHS.includes(name)) s.cardDepth = name; return s; });
   const setNum = (key, min, max, raw) => {
     const n = Number(raw);
     if (!Number.isFinite(n)) return;
@@ -56,6 +57,7 @@ function SidebarTunerSettingsPage() {
   const fmtLh = (v) => (v > 0 ? dshstFmtTimes(v) : S('native'));
   const styleKey = state.railStyle === 'floating' ? 'floating' : 'default';
   const surfaceDepth = DSHST_SURFACE_DEPTHS.includes(state.surfaceDepth) ? state.surfaceDepth : 'restrained';
+  const cardDepth = DSHST_SURFACE_DEPTHS.includes(state.cardDepth) ? state.cardDepth : 'restrained';
   const rainbowOn = DSHST_RAINBOW_MODES.includes(state.rainbowFolders) && state.rainbowFolders !== 'off';
   const effectiveGap = state.railGap === null ? (styleKey === 'floating' ? 4 : 2) : state.railGap;
 
@@ -120,6 +122,19 @@ function SidebarTunerSettingsPage() {
             key: name, type: 'button', role: 'radio', 'aria-checked': surfaceDepth === name ? 'true' : 'false',
             className: 'dshst-segBtn' + (surfaceDepth === name ? ' is-active' : ''),
             onClick: () => setSurfaceDepth(name),
+          }, S('surface.' + name))),
+        ),
+      ),
+      h('div', { className: 'dshst-setRow' },
+        h('div', { className: 'dshst-setRowText' },
+          h('div', { className: 'dshst-setRowLabel' }, S('card.label')),
+          h('div', { className: 'dshst-setRowDesc' }, S('card.desc.' + cardDepth)),
+        ),
+        h('div', { className: 'dshst-seg', role: 'radiogroup', 'aria-label': S('aria.cardDepth') },
+          DSHST_SURFACE_DEPTHS.map((name) => h('button', {
+            key: name, type: 'button', role: 'radio', 'aria-checked': cardDepth === name ? 'true' : 'false',
+            className: 'dshst-segBtn' + (cardDepth === name ? ' is-active' : ''),
+            onClick: () => setCardDepth(name),
           }, S('surface.' + name))),
         ),
       ),

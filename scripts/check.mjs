@@ -93,8 +93,8 @@ check('composer 控件样式只读且静态：稳定 slot/aria/data-model-menu �
   && composerCss.includes(':focus-visible') && composerCss.includes('prefers-reduced-motion')
   && !/\[class\*="_|querySelector|MutationObserver|ResizeObserver|addEventListener|setInterval|setTimeout|requestAnimationFrame/.test(composerCss)
 && !/@keyframes|animation\s*:|filter\s*:|backdrop-filter/.test(composerCss.replace(/\/\*[\s\S]*?\*\//g, '')));
-check('互动质感三档只读且完整：flat / restrained / tactile 均有作用域规则与减弱动态兜底', ['flat', 'restrained', 'tactile'].every((tier) => depthCss.includes(`[data-dshst-depth="${tier}"]`))
-&& depthCss.includes('prefers-reduced-motion') && /data-dshst-depth/.test(client));
+check('互动质感三档只读且完整：按钮/槽与卡片独立属性、flat / restrained / tactile 均有作用域规则与减弱动态兜底', ['flat', 'restrained', 'tactile'].every((tier) => depthCss.includes(`[data-dshst-depth="${tier}"]`) && depthCss.includes(`[data-dshst-card-depth="${tier}"]`))
+&& depthCss.includes('prefers-reduced-motion') && client.includes('data-dshst-depth') && client.includes('data-dshst-card-depth'));
 
 console.log(`\n${failed ? `${failed} 项未通过` : '全部通过'}（${passed} 条静态不变量；行为由 npm test + npm run test:e2e 验证）`);
 if (failed) process.exitCode = 1;

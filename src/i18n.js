@@ -454,7 +454,7 @@ const DSHST_MESSAGES = {
       "surface.desc.flat": "Color, fill and border changes only; no shadows, lift or scaling.",
       "surface.desc.restrained": "Subtle paper edge and one soft shadow; at most a 1px lift on hover, with no rotation or scaling.",
       "surface.desc.tactile": "Full inner highlight, inner shade, layered shadows and lift/rebound; close to a physical paper key.",
-      "surface.scope": "Affects main-conversation/session-tree controls and the main/right cards; rail, menus and text stay unchanged.",
+      "surface.scope": "Two independent settings; the floating bar, menus and message text stay unchanged.",
       "group.rail": "Icon rail",
       "group.tree": "Session tree",
       "group.typography": "Text & terminal",
@@ -539,7 +539,12 @@ const DSHST_MESSAGES = {
       "enabled.label": "Enable sidebar management",
       "enabled.desc": "Master switch. Off restores the native DSH sidebar; preferences stay saved.",
       "enabled.on": "On",
-      "enabled.off": "Off"
+      "enabled.off": "Off",
+      "card.label": "Floating cards",
+      "aria.cardDepth": "Floating card depth",
+      "card.desc.flat": "Flush square cards with no shadow.",
+      "card.desc.restrained": "10px gap, 18px radius, 1px rim and one soft shadow.",
+      "card.desc.tactile": "Full layered paper elevation and soft shadow."
     },
     "zh": {
       "rainbowActive.label": "活动会话跟随工作区配色",
@@ -565,7 +570,7 @@ const DSHST_MESSAGES = {
       "surface.desc.flat": "只保留底色、描边与文字颜色变化，不投影、不抬升、不缩放。",
       "surface.desc.restrained": "保留轻微纸面边缘与单层柔影，悬停最多轻抬 1px，不旋转缩放，适合长时间使用。",
       "surface.desc.tactile": "完整高光、内暗边、多层阴影与抬升回弹，接近实体纸键。",
-      "surface.scope": "作用于主会话区与会话树控件，以及主会话 / 右侧栏卡片；不改悬浮条、菜单与正文。",
+      "surface.scope": "两组互不影响；不改变悬浮条、菜单与正文。",
       "group.rail": "图标列",
       "group.tree": "会话树",
       "group.typography": "正文与终端",
@@ -650,7 +655,12 @@ const DSHST_MESSAGES = {
       "enabled.label": "启用侧栏管理",
       "enabled.desc": "总开关。关闭后恢复 DSH 原生侧栏，偏好保留，重新开启即恢复。",
       "enabled.on": "已启用",
-      "enabled.off": "已停用"
+      "enabled.off": "已停用",
+      "card.label": "悬浮卡片",
+      "aria.cardDepth": "悬浮卡片质感",
+      "card.desc.flat": "取消悬浮：卡片贴边直角、无投影。",
+      "card.desc.restrained": "保留 10px 边距、18px 圆角，只留浅边与单层柔影。",
+      "card.desc.tactile": "完整多层纸面 elevation 与柔和投影。"
     },
     "ja": {
       "rainbowActive.label": "アクティブセッションをワークスペースの色に追従",
@@ -676,7 +686,7 @@ const DSHST_MESSAGES = {
       "surface.desc.flat": "色・背景・枠線の変化のみ。影、浮き上がり、拡大縮小はありません。",
       "surface.desc.restrained": "控えめな紙の縁と単層の柔らかな影。ホバー時の浮き上がりは最大 1px、回転・拡大縮小はありません。",
       "surface.desc.tactile": "ハイライト、内側の陰、多層の影と浮き上がり・押し込みを残し、紙のキーの質感に近づけます。",
-      "surface.scope": "メイン会話/セッションツリーの操作とメイン・右側カードに適用。フローティングバー、メニュー、本文は変わりません。",
+      "surface.scope": "2 項目は独立。フローティングバー、メニュー、本文は変わりません。",
       "group.rail": "アイコン列",
       "group.tree": "セッションツリー",
       "group.typography": "本文とターミナル",
@@ -761,7 +771,12 @@ const DSHST_MESSAGES = {
       "enabled.label": "サイドバー管理を有効にする",
       "enabled.desc": "マスタースイッチ。オフで DSH 標準サイドバーに戻り、設定は保持されます。",
       "enabled.on": "有効",
-      "enabled.off": "無効"
+      "enabled.off": "無効",
+      "card.label": "フローティングカード",
+      "aria.cardDepth": "フローティングカードの質感",
+      "card.desc.flat": "フチまで密着した直角カード。影なし。",
+      "card.desc.restrained": "10px の余白、18px の角丸、細い縁と単層の柔らかな影。",
+      "card.desc.tactile": "多層の紙面エレベーションと柔らかな影。"
     },
     "de": {
       "rainbowActive.label": "Aktive Sitzung folgt der Arbeitsbereichsfarbe",
@@ -787,7 +802,7 @@ const DSHST_MESSAGES = {
       "surface.desc.flat": "Nur Farb-, Füll- und Rahmänderungen; keine Schatten, kein Anheben, keine Skalierung.",
       "surface.desc.restrained": "Dezente Papierkante und ein weicher Schatten; beim Hover höchstens 1px anheben, ohne Drehen oder Skalieren.",
       "surface.desc.tactile": "Vollständige Innenkante, Innenschatten, mehrschichtige Schatten und Anheben/Federn; nahe an einer echten Papier-Taste.",
-      "surface.scope": "Wirkt auf Steuerelemente von Hauptgespräch/Sitzungsbaum und die Haupt-/Rechtskarten; Leiste, Menüs und Text bleiben unverändert.",
+      "surface.scope": "Zwei unabhängige Einstellungen; Leiste, Menüs und Text bleiben unverändert.",
       "group.rail": "Iconleiste",
       "group.tree": "Sitzungsbaum",
       "group.typography": "Text & Terminal",
@@ -872,7 +887,12 @@ const DSHST_MESSAGES = {
       "enabled.label": "Seitenleistenverwaltung aktivieren",
       "enabled.desc": "Hauptschalter. Aus stellt die native DSH-Seitenleiste wieder her; Einstellungen bleiben erhalten.",
       "enabled.on": "Ein",
-      "enabled.off": "Aus"
+      "enabled.off": "Aus",
+      "card.label": "Schwebende Karten",
+      "aria.cardDepth": "Tiefe schwebender Karten",
+      "card.desc.flat": "Bündige, eckige Karten ohne Schatten.",
+      "card.desc.restrained": "10px Abstand, 18px Radius, 1px Kante und ein weicher Schatten.",
+      "card.desc.tactile": "Mehrschichtige Papier-Elevation und weicher Schatten."
     },
     "es": {
       "rainbowActive.label": "La sesión activa sigue el color del área de trabajo",
@@ -898,7 +918,7 @@ const DSHST_MESSAGES = {
       "surface.desc.flat": "Solo cambian color, fondo y borde; sin sombras, elevación ni escala.",
       "surface.desc.restrained": "Borde de papel sutil y una sombra suave; como máximo se eleva 1px al pasar el cursor, sin rotar ni escalar.",
       "surface.desc.tactile": "Brillo interior, sombra interior, sombras en capas y elevación/rebote; cercano a una tecla de papel.",
-      "surface.scope": "Afecta a controles de conversación principal/árbol y a las tarjetas principal/derecha; barra, menús y texto no cambian.",
+      "surface.scope": "Dos ajustes independientes; barra, menús y texto no cambian.",
       "group.rail": "Barra de iconos",
       "group.tree": "Árbol de sesiones",
       "group.typography": "Texto y terminal",
@@ -983,7 +1003,12 @@ const DSHST_MESSAGES = {
       "enabled.label": "Activar la gestión de la barra lateral",
       "enabled.desc": "Interruptor general. Al apagarlo se restaura la barra nativa de DSH; las preferencias se conservan.",
       "enabled.on": "Activado",
-      "enabled.off": "Desactivado"
+      "enabled.off": "Desactivado",
+      "card.label": "Tarjetas flotantes",
+      "aria.cardDepth": "Nivel de las tarjetas flotantes",
+      "card.desc.flat": "Tarjetas al ras, en ángulo recto y sin sombra.",
+      "card.desc.restrained": "Margen de 10px, radio 18px, borde de 1px y una sombra suave.",
+      "card.desc.tactile": "Elevación de papel en capas y sombra suave."
     },
     "fr": {
       "rainbowActive.label": "La session active suit la couleur de l’espace de travail",
@@ -1009,7 +1034,7 @@ const DSHST_MESSAGES = {
       "surface.desc.flat": "Seuls la couleur, le fond et la bordure changent ; aucun ombrage, soulèvement ni mise à l’échelle.",
       "surface.desc.restrained": "Bord de papier discret et une ombre douce ; élévation de 1px au maximum au survol, sans rotation ni mise à l’échelle.",
       "surface.desc.tactile": "Reflet intérieur, ombre intérieure, ombres superposées et soulèvement/rebond ; proche d’une touche en papier.",
-      "surface.scope": "Affecte les contrôles de la conversation principale/arbre et les cartes principale/droite ; barre, menus et texte inchangés.",
+      "surface.scope": "Deux réglages indépendants ; barre, menus et texte inchangés.",
       "group.rail": "Barre d’icônes",
       "group.tree": "Arbre des sessions",
       "group.typography": "Texte et terminal",
@@ -1094,7 +1119,12 @@ const DSHST_MESSAGES = {
       "enabled.label": "Activer la gestion de la barre latérale",
       "enabled.desc": "Interrupteur principal. Désactivé, la barre native DSH revient ; les préférences sont conservées.",
       "enabled.on": "Activé",
-      "enabled.off": "Désactivé"
+      "enabled.off": "Désactivé",
+      "card.label": "Cartes flottantes",
+      "aria.cardDepth": "Niveau des cartes flottantes",
+      "card.desc.flat": "Cartes affleurantes, à angles droits et sans ombre.",
+      "card.desc.restrained": "Marge 10px, rayon 18px, liseré 1px et une ombre douce.",
+      "card.desc.tactile": "Élévation papier multicouche et ombre douce."
     },
     "ru": {
       "rainbowActive.label": "Активная сессия следует цвету рабочей области",
@@ -1120,7 +1150,7 @@ const DSHST_MESSAGES = {
       "surface.desc.flat": "Только цвет, фон и рамка; без теней, подъёма и масштабирования.",
       "surface.desc.restrained": "Лёгкий бумажный край и одна мягкая тень; при наведении подъём не более 1px, без поворота и масштабирования.",
       "surface.desc.tactile": "Полный внутренний блик, внутренняя тень, многослойные тени и подъём с отскоком; почти как бумажная клавиша.",
-      "surface.scope": "Влияет на элементы основной переписки/дерева сессий и карточки основной/правой панели; рельс, меню и текст не меняются.",
+      "surface.scope": "Две независимые настройки; рельс, меню и текст не меняются.",
       "group.rail": "Рельс значков",
       "group.tree": "Дерево сессий",
       "group.typography": "Текст и терминал",
@@ -1205,7 +1235,12 @@ const DSHST_MESSAGES = {
       "enabled.label": "Включить управление боковой панелью",
       "enabled.desc": "Главный переключатель. Выкл. возвращает нативную боковую панель DSH; настройки сохраняются.",
       "enabled.on": "Вкл",
-      "enabled.off": "Выкл"
+      "enabled.off": "Выкл",
+      "card.label": "Плавающие карточки",
+      "aria.cardDepth": "Уровень плавающих карточек",
+      "card.desc.flat": "Карточки вплотную, с прямыми углами и без тени.",
+      "card.desc.restrained": "Отступ 10px, радиус 18px, тонкая грань и одна мягкая тень.",
+      "card.desc.tactile": "Многослойный бумажный подъём и мягкая тень."
     },
     "pt": {
       "rainbowActive.label": "A sessão ativa segue a cor do espaço de trabalho",
@@ -1231,7 +1266,7 @@ const DSHST_MESSAGES = {
       "surface.desc.flat": "Apenas cores, fundo e borda mudam; sem sombras, elevação ou escala.",
       "surface.desc.restrained": "Borda de papel sutil e uma sombra suave; elevação de até 1px ao passar o cursor, sem girar nem escalar.",
       "surface.desc.tactile": "Brilho interno, sombra interna, sombras em camadas e elevação/retorno; próximo de uma tecla de papel.",
-      "surface.scope": "Afeta controles da conversa principal/árvore e os cartões principal/direito; barra, menus e texto não mudam.",
+      "surface.scope": "Dois ajustes independentes; barra, menus e texto não mudam.",
       "group.rail": "Barra de ícones",
       "group.tree": "Árvore de sessões",
       "group.typography": "Texto e terminal",
@@ -1316,7 +1351,12 @@ const DSHST_MESSAGES = {
       "enabled.label": "Ativar a gestão da barra lateral",
       "enabled.desc": "Interruptor principal. Desligado restaura a barra nativa do DSH; as preferências são mantidas.",
       "enabled.on": "Ligado",
-      "enabled.off": "Desligado"
+      "enabled.off": "Desligado",
+      "card.label": "Cartões flutuantes",
+      "aria.cardDepth": "Nível dos cartões flutuantes",
+      "card.desc.flat": "Cartões rentes, retos e sem sombra.",
+      "card.desc.restrained": "Margem de 10px, raio 18px, borda de 1px e uma sombra suave.",
+      "card.desc.tactile": "Elevação de papel em camadas e sombra suave."
     }
   }
 };

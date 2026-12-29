@@ -212,6 +212,16 @@ const DSHST_STATE_FIELDS = Object.freeze({
     initial: 'restrained',
     sanitize: (value) => (DSHST_SURFACE_DEPTHS.includes(value) ? value : undefined),
   },
+  cardDepth: {
+    initial: 'restrained',
+    sanitize(value, raw) {
+      if (DSHST_SURFACE_DEPTHS.includes(value)) return value;
+      // 0.5.14-alpha.0–alpha.1 had one shared depth; seed the new card control
+      // from that value so an existing alpha choice is not lost.
+      if (raw && DSHST_SURFACE_DEPTHS.includes(raw.surfaceDepth)) return raw.surfaceDepth;
+      return undefined;
+    },
+  },
   workspaceColors: {
     initial: () => ({}),
     sanitize: dshstColorMap,
