@@ -36,6 +36,12 @@ body[data-dshst-ui] .dshst-setRow--rainbowFollow .dshst-setRowLabel {
   line-height: 18px;
   color: var(--dsw-alias-label-secondary, #666666);
 }
+body[data-dshst-ui] .dshst-setRow--rainbowFollow.is-disabled {
+  opacity: 0.55;
+}
+body[data-dshst-ui] .dshst-switch:disabled {
+  cursor: default;
+}
 body[data-dshst-ui] .dshst-seg {
   display: inline-flex;
   flex: none;

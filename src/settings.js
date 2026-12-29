@@ -56,6 +56,7 @@ function SidebarTunerSettingsPage() {
   const fmtLh = (v) => (v > 0 ? dshstFmtTimes(v) : S('native'));
   const styleKey = state.railStyle === 'floating' ? 'floating' : 'default';
   const surfaceDepth = DSHST_SURFACE_DEPTHS.includes(state.surfaceDepth) ? state.surfaceDepth : 'restrained';
+  const rainbowOn = DSHST_RAINBOW_MODES.includes(state.rainbowFolders) && state.rainbowFolders !== 'off';
   const effectiveGap = state.railGap === null ? (styleKey === 'floating' ? 4 : 2) : state.railGap;
 
   const sliderRow = (key, labelKey, descKey, min, max, step, display) => {
@@ -167,6 +168,22 @@ function SidebarTunerSettingsPage() {
           }, S('iconSize.' + name))),
         ),
       ),
+      h('div', { className: 'dshst-setRow dshst-setRow--slider', key: 'railGap' },
+        h('div', { className: 'dshst-setRowText' },
+          h('div', { className: 'dshst-setRowLabel' }, S('iconGap.label')),
+          h('div', { className: 'dshst-setRowDesc' }, S('iconGap.desc')),
+        ),
+        h('div', { className: 'dshst-sliderWrap' },
+          h('input', {
+            type: 'range', className: 'dshst-slider', min: 0, max: 12, step: 1,
+            value: effectiveGap, 'aria-label': S('aria.iconGap'),
+            onChange: (event) => setNum('railGap', 0, 12, event.target.value),
+            ...sliderResetProps('railGap'),
+          }),
+          h('span', { className: 'dshst-sliderVal' }, state.railGap === null ? S('iconGap.auto') : dshstFmtPx(state.railGap)),
+          h('button', { type: 'button', className: 'dshst-miniBtn', disabled: state.railGap === null, onClick: () => dshstSetState((s) => { s.railGap = null; return s; }) }, S('iconGap.auto')),
+        ),
+      ),
     ),
     h('section', { className: 'dshst-setGroup' },
       h('div', { className: 'dshst-setGroupTitle' }, S('group.tree')),
@@ -186,7 +203,7 @@ function SidebarTunerSettingsPage() {
             }, S('rainbow.' + name))),
           ),
         ),
-        h('div', { className: 'dshst-setRow dshst-setRow--rainbowFollow' },
+        h('div', { className: 'dshst-setRow dshst-setRow--rainbowFollow' + (rainbowOn ? '' : ' is-disabled') },
           h('div', { className: 'dshst-setRowText' },
             h('div', { className: 'dshst-setRowLabel' }, S('rainbowActive.label')),
             h('div', { className: 'dshst-setRowDesc' }, S('rainbowActive.desc')),
@@ -196,25 +213,10 @@ function SidebarTunerSettingsPage() {
             h('button', {
               type: 'button', role: 'switch', 'aria-checked': state.rainbowActiveSession !== false ? 'true' : 'false', 'aria-label': S('rainbowActive.label'),
               className: 'dshst-switch' + (state.rainbowActiveSession !== false ? ' is-on' : ''),
+              disabled: !rainbowOn,
               onClick: () => dshstSetState((s) => { s.rainbowActiveSession = s.rainbowActiveSession === false; return s; }),
             }, h('span', { className: 'dshst-switchThumb', 'aria-hidden': 'true' })),
           ),
-        ),
-      ),
-      h('div', { className: 'dshst-setRow dshst-setRow--slider', key: 'railGap' },
-        h('div', { className: 'dshst-setRowText' },
-          h('div', { className: 'dshst-setRowLabel' }, S('iconGap.label')),
-          h('div', { className: 'dshst-setRowDesc' }, S('iconGap.desc')),
-        ),
-        h('div', { className: 'dshst-sliderWrap' },
-          h('input', {
-            type: 'range', className: 'dshst-slider', min: 0, max: 12, step: 1,
-            value: effectiveGap, 'aria-label': S('aria.iconGap'),
-            onChange: (event) => setNum('railGap', 0, 12, event.target.value),
-            ...sliderResetProps('railGap'),
-          }),
-          h('span', { className: 'dshst-sliderVal' }, state.railGap === null ? S('iconGap.auto') : dshstFmtPx(state.railGap)),
-          h('button', { type: 'button', className: 'dshst-miniBtn', disabled: state.railGap === null, onClick: () => dshstSetState((s) => { s.railGap = null; return s; }) }, S('iconGap.auto')),
         ),
       ),
     ),

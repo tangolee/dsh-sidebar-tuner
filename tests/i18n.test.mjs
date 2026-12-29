@@ -168,7 +168,7 @@ test('locale follows DSH locale service dynamically (not navigator.language)', (
   assert.equal(api.isZh(), false);
   assert.equal(api.t('settings', 'style.floating'), 'フローティング');
   sandbox.__setLocale('de-DE');
-  assert.equal(api.t('settings', 'group.typography'), 'Texttypografie');
+  assert.equal(api.t('settings', 'group.typography'), 'Text & Terminal');
   assert.equal(api.t('settings', 'terminal.on'), 'An');
   sandbox.__setLocale('en-GB');
   assert.equal(api.t('settings', 'style.floating'), 'Floating bar');

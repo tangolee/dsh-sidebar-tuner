@@ -337,7 +337,11 @@ try {
     fresh.id = 'depthNewBtn'; fresh.type = 'button'; fresh.setAttribute('data-dshst-part', 'new-session-button');
     fresh.style.cssText = 'position:fixed;left:640px;top:20px;z-index:2000;width:80px;height:28px';
     fresh.innerHTML = '<svg id="depthNewIcon" width="12" height="12" viewBox="0 0 12 12"></svg>';
-    document.body.append(header, fresh);
+    const right = document.createElement('div');
+    right.id = 'depthRightProbe'; right.setAttribute('data-rightbar-col', '');
+    right.style.cssText = 'position:fixed;left:900px;top:20px;z-index:2000';
+    right.innerHTML = '<div data-sidebar-right-panel="push" data-sidebar-right-open><div id="depthRightCard" data-dockkit-host="dock"></div></div>';
+    document.body.append(header, fresh, right);
   });
   const depthState = () => page.evaluate(() => {
     const read = (selector) => {
@@ -349,13 +353,38 @@ try {
         translate: style.translate, icon: icon ? getComputedStyle(icon).transform : null,
       };
     };
+    const card = (selector) => {
+      const style = getComputedStyle(document.querySelector(selector));
+      return { marginTop: style.marginTop, marginLeft: style.marginLeft, radius: style.borderRadius, shadow: style.boxShadow };
+    };
     return {
       send: read('#mockSend'), permission: read('#mockPermission'), model: read('#mockModel'), plus: read('#mockPlus'),
       head: read('#depthHeadBtn'), fresh: read('#depthNewBtn'),
       workspace: read('#hostRegionArea [data-row-key^="workspace:"]'),
       session: read('#hostRegionArea [data-row-key^="session:"]'),
+      centerCard: card('#composerMock'), rightCard: card('#depthRightCard'),
     };
   });
+
+  const settingsLogic = await page.evaluate(() => {
+    const groups = [...document.querySelectorAll('#settingsRoot .dshst-setGroup')];
+    const byTitle = (title) => groups.find((group) => group.querySelector('.dshst-setGroupTitle')?.textContent === title);
+    const railGroup = byTitle('图标列');
+    const treeGroup = byTitle('会话树');
+    const follow = document.querySelector('#settingsRoot .dshst-setRow--rainbowFollow button[role="switch"]');
+    const state = JSON.parse(localStorage.getItem('dsh-sidebar-tuner:state')) || {};
+    return {
+      railHasGap: Boolean(railGroup && railGroup.querySelector('[data-dshst-key="railGap"]')),
+      treeHasGap: Boolean(treeGroup && treeGroup.querySelector('[data-dshst-key="railGap"]')),
+      typographyTitle: Boolean(byTitle('正文与终端')),
+      followDisabled: follow ? follow.disabled : null,
+      rainbowOff: (state.rainbowFolders || 'off') === 'off',
+    };
+  });
+  assert.equal(settingsLogic.railHasGap, true, 'icon gap lives in the icon-rail group');
+  assert.equal(settingsLogic.treeHasGap, false, 'session-tree group no longer owns icon spacing');
+  assert.equal(settingsLogic.typographyTitle, true, 'body typography group also names terminal ligatures');
+  assert.equal(settingsLogic.followDisabled, settingsLogic.rainbowOff, 'active-session follow is disabled only while rainbow folders are off');
 
   await settings.getByRole('radio', { name: '扁平', exact: true }).click();
   await waitStored("s.surfaceDepth === 'flat'");
@@ -368,6 +397,12 @@ try {
     assert.equal(flatDepth[name].background, 'none', `${name} uses a solid fill in flat depth`);
   }
   assert.equal(flatDepth.send.transform, 'none');
+  assert.equal(flatDepth.centerCard.shadow, 'none');
+  assert.equal(flatDepth.centerCard.radius, '0px');
+  assert.equal(flatDepth.centerCard.marginTop, '0px');
+  assert.equal(flatDepth.rightCard.shadow, 'none');
+  assert.equal(flatDepth.rightCard.radius, '0px');
+  assert.equal(flatDepth.rightCard.marginTop, '0px');
   await page.locator('#depthHeadBtn').hover();
   await page.waitForTimeout(180);
   assert.equal((await depthState()).head.transform, 'none');
@@ -409,7 +444,12 @@ try {
   await page.waitForTimeout(220);
   tactile = await depthState();
   assert.notEqual(tactile.session.translate, 'none', 'tactile session slot lifts on hover');
+  assert.match(tactile.session.translate, /-2(?:\.\d+)?px/, 'tactile session slot lifts its head by 2px');
   assert.notEqual(tactile.session.shadow, 'none', 'tactile session slot keeps its soft elevation');
+  assert.notEqual(tactile.centerCard.shadow, 'none', 'tactile main card keeps layered elevation');
+  assert.notEqual(tactile.rightCard.shadow, 'none', 'tactile right card keeps layered elevation');
+  const tactileCenterShadow = tactile.centerCard.shadow;
+  const tactileRightShadow = tactile.rightCard.shadow;
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.locator('#mockSend').hover();
   await page.locator('#depthHeadBtn').hover();
@@ -444,10 +484,19 @@ try {
   const restrainedRow = await depthState();
   assert.equal(restrainedRow.workspace.translate, 'none', 'restrained rows never lift');
   assert.notEqual(restrainedRow.workspace.shadow, 'none', 'restrained rows get a single soft hover rim');
+  assert.equal(restrainedRow.centerCard.radius, '18px');
+  assert.equal(restrainedRow.centerCard.marginTop, '10px');
+  assert.notEqual(restrainedRow.centerCard.shadow, 'none');
+  assert.notEqual(restrainedRow.centerCard.shadow, tactileCenterShadow, 'restrained main card uses a quieter elevation than tactile');
+  assert.equal(restrainedRow.rightCard.radius, '18px');
+  assert.equal(restrainedRow.rightCard.marginTop, '10px');
+  assert.notEqual(restrainedRow.rightCard.shadow, 'none');
+  assert.notEqual(restrainedRow.rightCard.shadow, tactileRightShadow, 'restrained right card uses a quieter elevation than tactile');
   await page.mouse.move(0, 0);
   await page.evaluate(() => {
     document.querySelector('#depthHeaderProbe')?.remove();
     document.querySelector('#depthNewBtn')?.remove();
+    document.querySelector('#depthRightProbe')?.remove();
   });
 
   assert.equal(await page.evaluate(() => document.body.style.getPropertyValue('--dshst-rail-w')), '40px');
@@ -984,7 +1033,8 @@ try {
       const style = getComputedStyle(node);
       return { shadow: style.boxShadow, translate: style.translate };
     });
-    assert.deepEqual(state, { shadow: 'none', translate: 'none' }, `dark hover on ${name} stays flat`);
+    assert.equal(state.shadow, 'none', `dark tactile hover on ${name} keeps the flat surface without a card outline`);
+    assert.notEqual(state.translate, 'none', `dark tactile hover on ${name} keeps its head-lift motion`);
   }
   await page.mouse.move(0, 0);
   await page.evaluate(() => document.body.removeAttribute('data-ds-dark-theme'));
@@ -1052,8 +1102,10 @@ try {
   console.log('  floating: floating style, backdrop-filter none, grip keyboard/pointer drag/pointercancel rollback, collapsed retract/unfold; native collapse geometry');
   console.log('  master switch: overlays unmount, footer hides, timeline attrs removed, preferences retained and restored');
   console.log('  actions: context-menu visibility toggle and rail-only reset update store and rendered entries');
+  console.log('  interaction depth: flat/restrained/tactile buttons, cards, tactile head-lift, reduced-motion and card shells');
+  console.log('  settings logic: icon gap in rail group, text & terminal group, rainbow-follow dependency');
   console.log('  css cascade: owned overrides, rainbow/typography/row-height/off states and reduced-motion win without !important');
-  console.log('  dark rows: light elevation preserved; workspace/selected/hover stay flat under data-ds-dark-theme');
+  console.log('  dark rows: light elevation preserved; dark texture remains flat with paint shadows removed while tactile head-lift stays');
 } catch (error) {
   failed = true;
   console.error(error);

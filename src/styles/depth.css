@@ -323,11 +323,89 @@ body[data-ds-dark-theme][data-dshst-ui][data-dshst-depth="restrained"]:not([data
 }
 
 /* ---------------------------------------------------------------------------
+ * Floating card shells — main conversation column and expanded right sidebar.
+ * Flat removes the floating geometry/elevation, restrained keeps the card with
+ * one quiet rim + soft shadow, tactile keeps the full layered paper elevation.
+ * ------------------------------------------------------------------------- */
+body[data-dshst-ui][data-dshst-depth="flat"]:not([data-dshst-off]):not(:has([data-sidebar-drawer])) [data-dshst-part~="center-col"] {
+  margin: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+body[data-dshst-ui][data-dshst-depth="flat"]:not([data-dshst-off]):not(:has([data-sidebar-drawer])):has([data-dshst-part~="sidebar-root"][data-dshst-part~="sidebar-collapsed"]) [data-dshst-part~="center-col"] {
+  margin-left: 0;
+}
+body[data-dshst-ui][data-dshst-depth="flat"][data-dshst-native-collapsed]:not([data-dshst-off]):not(:has([data-sidebar-drawer])) [data-dshst-part~="center-col"] {
+  margin-left: 48px;
+}
+body[data-dshst-ui][data-dshst-depth="flat"]:not([data-dshst-off]) [data-rightbar-col] [data-sidebar-right-panel="push"] :is([data-dockkit-host="dock"], [data-dockkit-empty]) {
+  margin: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+body[data-dshst-ui][data-dshst-depth="flat"]:not([data-dshst-off]) [data-rightbar-col] [data-sidebar-right-panel="push"][data-sidebar-right-open] {
+  overflow-clip-margin: 0px;
+}
+
+body[data-dshst-ui][data-dshst-depth="restrained"]:not([data-dshst-off]):not(:has([data-sidebar-drawer])) [data-dshst-part~="center-col"],
+body[data-dshst-ui][data-dshst-depth="restrained"]:not([data-dshst-off]) [data-rightbar-col] [data-sidebar-right-panel="push"] :is([data-dockkit-host="dock"], [data-dockkit-empty]) {
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--dsw-alias-label-primary, #222222) 6%, transparent),
+    0 2px 8px -5px rgb(15 23 42 / 0.14);
+}
+body[data-ds-dark-theme][data-dshst-ui][data-dshst-depth="restrained"]:not([data-dshst-off]):not(:has([data-sidebar-drawer])) [data-dshst-part~="center-col"],
+body[data-ds-dark-theme][data-dshst-ui][data-dshst-depth="restrained"]:not([data-dshst-off]) [data-rightbar-col] [data-sidebar-right-panel="push"] :is([data-dockkit-host="dock"], [data-dockkit-empty]) {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--dsw-alias-label-primary, #f4f4f5) 7%, transparent);
+}
+
+body[data-dshst-ui][data-dshst-depth="tactile"]:not([data-dshst-off]):not(:has([data-sidebar-drawer])) [data-dshst-part~="center-col"],
+body[data-dshst-ui][data-dshst-depth="tactile"]:not([data-dshst-off]) [data-rightbar-col] [data-sidebar-right-panel="push"] :is([data-dockkit-host="dock"], [data-dockkit-empty]) {
+  box-shadow:
+    0 0 0 var(--dshst-float-rim-width, 1px) color-mix(in srgb, var(--dsw-alias-label-primary, #222222) var(--dshst-float-rim-opacity, 9%), transparent),
+    0 var(--dshst-float-shadow-y, 20px) var(--dshst-float-shadow-blur, 42px) var(--dshst-float-shadow-spread, -20px) rgb(15 23 42 / var(--dshst-float-shadow-alpha, 0.32)),
+    0 6px 16px -8px rgb(15 23 42 / 0.16);
+}
+
+/* ---------------------------------------------------------------------------
  * TACTILE — full paper-key relief and the existing lift/rebound vocabulary.
  * Rail/header/new-session/tree motion remains in rail.css as the tactile base;
  * composer controls get an extra layered paper edge here so the top tier is
  * clearly distinct from restrained.
  * ------------------------------------------------------------------------- */
+body[data-dshst-ui][data-dshst-depth="tactile"]:not([data-dshst-off]) [data-dshst-part~="region-area"] :is(
+  [data-row-key^="session:"],
+  [data-row-key^="workspace:"]
+) {
+  transition:
+    translate 190ms cubic-bezier(0.22, 1.35, 0.36, 1),
+    box-shadow 190ms var(--ds-ease-in-out, ease),
+    background-color 120ms var(--ds-ease-in-out, ease);
+}
+
+body[data-dshst-ui][data-dshst-depth="tactile"]:not([data-dshst-off]) [data-dshst-part~="region-area"] [data-row-key^="workspace:"] > span:first-child > svg,
+body[data-dshst-ui][data-dshst-depth="tactile"]:not([data-dshst-off]) [data-dshst-part~="region-area"] [data-row-key^="workspace:"] > span:first-child > .dshst-wsGlyphNode,
+body[data-dshst-ui][data-dshst-depth="tactile"]:not([data-dshst-off]) [data-dshst-part~="region-area"] [data-row-key^="session:"] > span:first-child svg {
+  transform-origin: center;
+  transition: transform 180ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  body[data-dshst-ui][data-dshst-depth="tactile"]:not([data-dshst-off]) [data-dshst-part~="region-area"] :is(
+    [data-row-key^="session:"],
+    [data-row-key^="workspace:"]
+  ):hover {
+    translate: 0 -2px;
+  }
+  body[data-dshst-ui][data-dshst-depth="tactile"]:not([data-dshst-off]) [data-dshst-part~="region-area"] [data-row-key^="session:"][aria-selected="true"]:hover {
+    translate: 0 -2.5px;
+  }
+  body[data-dshst-ui][data-dshst-depth="tactile"]:not([data-dshst-off]) [data-dshst-part~="region-area"] [data-row-key^="workspace:"]:hover > span:first-child > svg,
+  body[data-dshst-ui][data-dshst-depth="tactile"]:not([data-dshst-off]) [data-dshst-part~="region-area"] [data-row-key^="workspace:"]:hover > span:first-child > .dshst-wsGlyphNode,
+  body[data-dshst-ui][data-dshst-depth="tactile"]:not([data-dshst-off]) [data-dshst-part~="region-area"] [data-row-key^="session:"]:hover > span:first-child svg {
+    transform: translateY(-1px) scale(1.1) rotate(-6deg);
+  }
+}
+
 body[data-dshst-ui][data-dshst-depth="tactile"]:not([data-dshst-off]) [data-composer-card] :is(
   [data-slot="conversation.input.permission"] button:first-of-type,
   button[aria-haspopup="listbox"],
@@ -446,5 +524,16 @@ body[data-dshst-ui][data-dshst-depth="tactile"]:not([data-dshst-off]) [data-comp
   body[data-dshst-ui][data-dshst-depth]:not([data-dshst-off]) [data-dshst-part~="region-area"] [data-row-key^="session:"][aria-selected="true"]:hover {
     transform: none;
     translate: none;
+  }
+
+  body[data-dshst-ui][data-dshst-depth]:not([data-dshst-off]) [data-dshst-part~="region-area"] [data-row-key^="workspace:"] > span:first-child > svg,
+  body[data-dshst-ui][data-dshst-depth]:not([data-dshst-off]) [data-dshst-part~="region-area"] [data-row-key^="workspace:"] > span:first-child > .dshst-wsGlyphNode,
+  body[data-dshst-ui][data-dshst-depth]:not([data-dshst-off]) [data-dshst-part~="region-area"] [data-row-key^="session:"] > span:first-child svg {
+    transition: none;
+  }
+  body[data-dshst-ui][data-dshst-depth]:not([data-dshst-off]) [data-dshst-part~="region-area"] [data-row-key^="workspace:"]:hover > span:first-child > svg,
+  body[data-dshst-ui][data-dshst-depth]:not([data-dshst-off]) [data-dshst-part~="region-area"] [data-row-key^="workspace:"]:hover > span:first-child > .dshst-wsGlyphNode,
+  body[data-dshst-ui][data-dshst-depth]:not([data-dshst-off]) [data-dshst-part~="region-area"] [data-row-key^="session:"]:hover > span:first-child svg {
+    transform: none;
   }
 }

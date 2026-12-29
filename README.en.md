@@ -67,7 +67,8 @@ The settings page is registered inside DSH's **native Settings** modal. Full lon
 
 ### Interaction feel
 
-- Three tiers — **Flat / Restrained / Tactile**, default **Restrained** — control shadows, highlights and hover lift for main-conversation buttons and session-tree buttons/slots. Flat changes color and borders only; Restrained keeps a light paper edge, one soft shadow and at most a 1px lift without icon rotation/scaling; Tactile keeps the full paper-key relief, layered shadows, lift and rebound. The floating bar, menus, dialogs, message text, cards and running-session animations are unaffected.
+- Three tiers — **Flat / Restrained / Tactile**, default **Restrained** — control shadows, highlights and hover lift for main-conversation buttons, session-tree buttons/slots, and the main/right floating cards. Flat changes color and borders only and makes the cards flush, square and shadowless; Restrained keeps a light paper edge, one soft shadow and at most a 1px lift without icon rotation/scaling, with a quiet 1px rim + single shadow on cards; Tactile keeps the full paper-key relief, layered card elevation, lift and rebound, plus a session-slot head-lift (`-2px`, `-2.5px` selected) that tilts the leading icon. The floating bar, menus, dialogs, message text and running-session animations are unaffected.
+- Settings logic: icon spacing lives in the Icon rail group, Body typography is now “Text & terminal”, and active-session follow is disabled while rainbow folders are off.
 
 ### Icon rail
 
