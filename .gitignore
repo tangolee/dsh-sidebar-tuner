@@ -24,3 +24,4 @@ Thumbs.db
 .idea/
 docs/AUDIT-*.md
 *.tgz
+docs/HANDOFF-CI-RELEASE.md
