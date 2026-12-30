@@ -2,7 +2,7 @@
 
 **简体中文 · [English](README.en.md)**
 
-给 DSH 桌面端的侧栏和正文排版做细调的客户端插件：模型驱动的常驻图标列、紧凑原生与悬浮条两种风格、图标库、工作区彩虹文件夹与自定义颜色、工作区文件夹换图标、会话树缩放与密度、正文排版、终端连字、底部操作区与账号入口独立缩放、底部折叠与侧栏管理总开关，以及主会话悬浮卡片与右栏展开时的成对悬浮卡片、轻纸浮光主会话细节、可选清透星轨时间线、侧栏悬浮微交互与运行中会话的双层羽毛扫光、Quiet Instrument 对话底部控件——全部实时生效、自动保存。
+给 DSH 桌面端的侧栏和正文排版做细调的客户端插件：模型驱动的常驻图标列、紧凑原生与悬浮条两种风格、图标库、工作区彩虹文件夹与自定义颜色、工作区文件夹换图标、会话树缩放与密度、正文排版、终端连字、底部操作区与账号入口独立缩放、底部折叠与侧栏管理总开关、互动质感三档（按钮与会话槽、主会话 / 右侧栏悬浮卡片独立设置），以及主会话悬浮卡片与右栏展开时的成对悬浮卡片、轻纸浮光主会话细节、可选清透星轨时间线、侧栏悬浮微交互与运行中会话的双层羽毛扫光、Quiet Instrument 对话底部控件——全部实时生效、自动保存。
 
 ![dsh-sidebar-tuner：图标列、会话树、底部操作区与正文排版](https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/hero-1280x640.png)
 
@@ -10,42 +10,33 @@
 
 ## 界面预览
 
-### 四种侧栏状态
+### 侧栏与主界面
 
-同一套 DSH 侧栏的四种状态，从左到右：**原生（插件关闭）**、**紧凑原生**、**悬浮条**、**折叠态**（侧栏收起，悬浮条留在原位并可收起为左缘把手）。
+真实 DSH 桌面窗口截图（sidebar-tuner 0.5.14）：
 
-<img src="https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/sidebar.png" width="960" alt="侧栏四态并排：原生（插件关闭）、紧凑原生、悬浮条、折叠态" />
-
-
-### 各状态独立高清图
-
-| 原生（插件关闭） | 紧凑原生 | 悬浮条| 折叠态 |
-|---|---|---|---|
-| <img src="https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/native-off.png" width="190" alt="原生侧栏：总开关关闭，DSH 原生面板列表与底部计费卡恢复" /> | <img src="https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/compact-native.png" width="190" alt="紧凑原生：自绘图标列停靠在会话树左侧" /> | <img src="https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/floating-bar.png" width="190" alt="悬浮条：圆角玻璃胶囊图标列浮在会话树左侧" /> | <img src="https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/collapsed.png" width="190" alt="折叠态：侧栏收起，悬浮条留在左缘原位" /> |
-
-### 图标列管理、工作区换图标与图标库
-
-| 图标列右键管理 | 会话树工作区右键换图标 | 图标库选择器 |
-|---|---|---|
-| <img src="https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/rail-menu.png" width="280" alt="图标列右键管理：更改图标…、带蓝色图钉的显隐列表与恢复默认（悬浮条位置）" /> | <img src="https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/workspace-icon-menu.png" width="310" alt="工作区行原生右键菜单：带调色板图标的更改文件夹图标…" /> | <img src="https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/icon-library.png" width="360" alt="图标库选择器：搜索框、原生图标（默认）、图标网格、当前图标高亮与底部按钮" /> |
-
-### 工作区彩虹文件夹与自定义颜色
-
-工作区按会话树顺序循环使用彩虹六色，活动会话跟随所属工作区的颜色；工作区文件夹和图标列都从各自的右键菜单打开色卡，可选 24 种预设色或输入任意自定义色。
-
-![颜色自定义实机截图：工作区右键菜单的更改文件夹颜色…、图标列管理菜单的更改图标颜色…，以及带自动、24 色色块、原生取色器和十六进制输入的颜色卡片](assets/screenshots/custom-colors.png)
-
-### 整体拖动与手动排序
-
-| 握住顶部握把拖动整条 | 按住图标拖动排序 |
+| 悬浮条 | 紧凑原生 |
 |---|---|
-| <img src="https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/rail-drag.png" width="330" alt="图标列整体拖动：悬停顶部握把显示上下拖动调整图标列位置提示" /> | <img src="https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/rail-reorder.png" width="330" alt="图标手动排序：拖动盾牌图标时出现浮动幽灵，其余图标动态让位" /> |
+| <img src="https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/floating-bar.png" width="280" alt="悬浮条：圆角胶囊图标列浮在会话树左侧，支持拖拽与折叠" /> | <img src="https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/compact-native.png" width="280" alt="紧凑原生：自绘图标列停靠在会话树左侧，跟随 DSH 原生折叠位置" /> |
+
+### 菜单、颜色卡与图标库
+
+| 图标列右键管理 | 工作区右键菜单 | 图标库选择器 |
+|---|---|---|
+| <img src="https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/rail-menu.png" width="280" alt="图标列右键管理：更改图标、更改图标颜色、带蓝色图钉的显隐列表与恢复默认" /> | <img src="https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/workspace-icon-menu.png" width="320" alt="工作区右键菜单：更改文件夹图标、更改文件夹颜色及原生工作区操作" /> | <img src="https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/icon-library.png" width="320" alt="图标列图标库选择器：搜索框、原生图标、326 枚图标网格与当前项高亮" /> |
+
+| 工作区文件夹图标库 | 图标列颜色卡 | 工作区文件夹颜色卡 |
+|---|---|---|
+| <img src="https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/workspace-icon-library.png" width="310" alt="工作区文件夹图标库选择器：搜索、原生文件夹图标与图标网格" /> | <img src="https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/rail-color-picker.png" width="280" alt="图标列颜色卡：自动跟随主题色、24 色预设、自定义取色器与十六进制输入" /> | <img src="https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/workspace-color-picker.png" width="280" alt="工作区文件夹颜色卡：自动彩虹六色、24 色预设与自定义颜色" /> |
 
 ### 设置页
 
-设置页注册在 DSH **原生设置**里。完整长图（点击可在 GitHub 查看原尺寸）：顶部是 **侧栏管理** 总开关，随后是图标列、会话树、正文排版、终端连字、**底部操作区与账号** 两处独立缩放，最后是恢复默认与自定义。
+设置页注册在 DSH **原生设置**里，当前版本按功能分组：**侧栏管理总开关 → 互动质感（按钮与会话槽 / 悬浮卡片两组独立三档）→ 图标列 → 会话树 → 正文与终端 → 对话时间线 → 底部操作区与账号 → 恢复默认 / 自定义**。以下为同一设置页的上、中、下三段截图：
 
-<img src="https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/settings.png" width="640" alt="sidebar-tuner 0.5.2 完整设置页：侧栏管理总开关、图标列、会话树、正文排版、终端连字、底部操作区与账号入口缩放、恢复默认" />
+<img src="https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/settings-top.png" width="620" alt="sidebar-tuner 0.5.14 设置页上段：侧栏管理总开关、互动质感两组三档（按钮与会话槽 / 悬浮卡片）、图标列、会话树起点" />
+
+<img src="https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/settings-mid.png" width="620" alt="sidebar-tuner 0.5.14 设置页中段：图标列、会话树缩放与行高、工作区彩虹文件夹、正文与终端排版" />
+
+<img src="https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/settings-bottom.png" width="620" alt="sidebar-tuner 0.5.14 设置页下段：正文与终端、对话时间线、底部操作区与账号入口缩放、恢复默认与自定义" />
 
 ## 多语言与本地化
 

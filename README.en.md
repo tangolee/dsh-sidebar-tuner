@@ -2,7 +2,7 @@
 
 **[简体中文](README.md) · English**
 
-A client-side tuning plugin for the DSH desktop sidebar and body typography: a model-driven persistent icon rail, Compact native and Floating-bar styles, a bundled icon library, rainbow workspace folders and custom colors, workspace-folder icons, session-tree scale and density, body typography, terminal ligatures, independent scaling for the footer actions area and account entry, a footer fold bar and a master switch for sidebar management, plus a floating main-session card and a matching floating card for the expanded right sidebar, Quiet Paper main-conversation refinements, an optional Clear Star Trail turn navigator, sidebar hover micro-interactions a breathing glow with a double-layer feather sheen on the running session, and Quiet Instrument composer controls — everything live and saved automatically.
+A client-side tuning plugin for the DSH desktop sidebar and body typography: a model-driven persistent icon rail, Compact native and Floating-bar styles, a bundled icon library, rainbow workspace folders and custom colors, workspace-folder icons, session-tree scale and density, body typography, terminal ligatures, independent scaling for the footer actions area and account entry, a footer fold bar, a master switch for sidebar management, independent three-tier interaction depth for buttons/session slots and main/right floating cards, plus a floating main-session card and a matching floating card for the expanded right sidebar, Quiet Paper main-conversation refinements, an optional Clear Star Trail turn navigator, sidebar hover micro-interactions a breathing glow with a double-layer feather sheen on the running session, and Quiet Instrument composer controls — everything live and saved automatically.
 
 ![dsh-sidebar-tuner: icon rail, session tree, footer actions area and typography](https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/hero-1280x640.png)
 
@@ -10,41 +10,33 @@ A client-side tuning plugin for the DSH desktop sidebar and body typography: a m
 
 ## Screenshots
 
-### Four sidebar states
+### Sidebar and main view
 
-The same DSH sidebar in four states, left to right: **Native (plugin off)**, **Compact native**, **Floating bar**, and **Collapsed** (sidebar hidden, floating capsule left in place with its own retract button).
+Captured from a real DSH desktop window (sidebar-tuner 0.5.14):
 
-<img src="https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/sidebar.png" width="960" alt="Four sidebar states: Native (plugin off), Compact native, Floating bar, Collapsed" />
-
-### Individual state captures
-
-| Native (plugin off) | Compact native | Floating bar | Collapsed |
-|---|---|---|---|
-| <img src="https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/native-off.png" width="190" alt="Native sidebar: master switch off, DSH native panel list and footer billing cards restored" /> | <img src="https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/compact-native.png" width="190" alt="Compact native: self-drawn icon rail docked left of the session tree" /> | <img src="https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/floating-bar.png" width="190" alt="Floating bar: rounded glass capsule rail floating left of the session tree" /> | <img src="https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/collapsed.png" width="190" alt="Collapsed: sidebar hidden, floating capsule stays at the left edge" /> |
-
-### Rail management, workspace icons and icon library
-
-| Rail right-click management | Workspace context menu | Icon library picker |
-|---|---|---|
-| <img src="https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/rail-menu.png" width="280" alt="Rail management menu: Change icon…, visibility rows marked with blue pushpins, reset (floating bar position)" /> | <img src="https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/workspace-icon-menu.png" width="310" alt="Native workspace context menu with palette-icon Change folder icon… entry" /> | <img src="https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/icon-library.png" width="360" alt="Icon library picker: search field, native icon option, icon grid, highlighted current icon and footer buttons" /> |
-
-### Rainbow workspace folders and custom colors
-
-Workspaces cycle through six rainbow colors in session-tree order, and the active session follows its workspace color. Right-click menus on workspace folders and rail icons open a color card with 24 preset swatches or any custom color.
-
-![Live color customization capture: Change folder color… in the workspace context menu, Change icon color… in the rail menu, and the color card with Automatic, 24 swatches, a native color well and hex input](assets/screenshots/custom-colors.png)
-
-### Overall drag and manual reordering
-
-| Drag the whole rail by its grip | Hold and drag an icon to reorder |
+| Floating bar | Compact native |
 |---|---|
-| <img src="https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/rail-drag.png" width="330" alt="Overall rail drag: hovering the top grip shows the drag up/down tooltip" /> | <img src="https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/rail-reorder.png" width="330" alt="Manual icon sorting: a floating ghost follows the pointer while other icons make room" /> |
+| <img src="https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/floating-bar.png" width="280" alt="Floating bar: rounded capsule icon rail left of the session tree, draggable and collapsible" /> | <img src="https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/compact-native.png" width="280" alt="Compact native: self-drawn icon rail docked left of the session tree, following DSH native collapse position" /> |
+
+### Menus, color cards and icon library
+
+| Rail management menu | Workspace context menu | Icon library picker |
+|---|---|---|
+| <img src="https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/rail-menu.png" width="280" alt="Rail right-click management: change icon, change icon color, visibility rows with blue pushpins and reset" /> | <img src="https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/workspace-icon-menu.png" width="320" alt="Workspace context menu: change folder icon, change folder color and native workspace actions" /> | <img src="https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/icon-library.png" width="320" alt="Icon library picker: search field, native icon, 326 icon grid and highlighted current icon" /> |
+
+| Workspace folder icon library | Rail color card | Workspace folder color card |
+|---|---|---|
+| <img src="https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/workspace-icon-library.png" width="310" alt="Workspace folder icon library: search, native folder icon and icon grid" /> | <img src="https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/rail-color-picker.png" width="280" alt="Rail color card: automatic theme color, 24 preset swatches, custom color well and hex input" /> | <img src="https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/workspace-color-picker.png" width="280" alt="Workspace folder color card: automatic rainbow cycle, 24 presets and custom color" /> |
 
 ### Settings page
 
-The settings page is registered inside DSH's **native Settings** modal. Full long-form capture (click to open the original size on GitHub): it starts with the **Sidebar management** master switch, then Icon rail, Session tree, Body typography, Terminal ligatures, the two independent scales under **Footer actions & account**, and finally Reset / Customisation.
+The settings page is registered inside DSH's **native Settings** modal. In 0.5.14 it is grouped as **Sidebar management → Interaction feel (independent Button/session-slot and Floating-card three-tier controls) → Icon rail → Session tree → Text & terminal → Conversation timeline → Footer actions & account → Reset / Customisation**. The three captures below are the top, middle and bottom of the same settings page:
 
-<img src="https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/settings.png" width="640" alt="sidebar-tuner 0.5.2 full settings page: sidebar management master switch, icon rail, session tree, body typography, terminal ligatures, footer actions and account entry scaling, reset" />
+<img src="https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/settings-top.png" width="620" alt="sidebar-tuner 0.5.14 settings top: sidebar management master switch, two independent interaction-depth controls, icon rail and session-tree start" />
+
+<img src="https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/settings-mid.png" width="620" alt="sidebar-tuner 0.5.14 settings middle: icon rail, session-tree scaling and row height, rainbow workspace folders, text and terminal controls" />
+
+<img src="https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/settings-bottom.png" width="620" alt="sidebar-tuner 0.5.14 settings bottom: text and terminal, conversation timeline, footer and account scaling, reset and customization" />
 
 ## Languages and localization
 
