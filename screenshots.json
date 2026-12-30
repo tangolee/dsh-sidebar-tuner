@@ -1,14 +1,10 @@
 [
-  "assets/screenshots/0.5.14/hero-1280x640.png",
-  "assets/screenshots/0.5.14/compact-native.png",
   "assets/screenshots/0.5.14/floating-bar.png",
+  "assets/screenshots/0.5.14/compact-native.png",
+  "assets/screenshots/0.5.14/settings-top.png",
+  "assets/screenshots/0.5.14/rail-menu.png",
+  "assets/screenshots/0.5.14/workspace-icon-menu.png",
   "assets/screenshots/0.5.14/icon-library.png",
   "assets/screenshots/0.5.14/rail-color-picker.png",
-  "assets/screenshots/0.5.14/rail-menu.png",
-  "assets/screenshots/0.5.14/settings-bottom.png",
-  "assets/screenshots/0.5.14/settings-mid.png",
-  "assets/screenshots/0.5.14/settings-top.png",
-  "assets/screenshots/0.5.14/workspace-color-picker.png",
-  "assets/screenshots/0.5.14/workspace-icon-library.png",
-  "assets/screenshots/0.5.14/workspace-icon-menu.png"
+  "assets/screenshots/0.5.14/workspace-color-picker.png"
 ]
