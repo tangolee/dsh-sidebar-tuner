@@ -3,7 +3,7 @@
   "key": "win32-x64-dsh-0.4.0-rc.2-dsf-1.5",
   "hostVersion": "0.4.0-rc.2",
   "hostBuild": "327753d5d26552086d3a6d962d16abc45eea6434",
-  "pluginVersion": "0.5.15-alpha.12",
+  "pluginVersion": "0.5.15",
   "platform": "win32",
   "arch": "x64",
   "deviceScaleFactor": 1.5,
@@ -28,7 +28,7 @@
     },
     {
       "name": "02-settings-light.png",
-      "sha256RGBA": "2af246015259d0e46502bbc6d945bde73a95d4b9a39c0ca8ad4b0404529363c3",
+      "sha256RGBA": "b4ab10f8173a9b29b1f15991b17e276295496ea10d1d8f23278a80447c1bb31e",
       "width": 864,
       "height": 1062,
       "region": {

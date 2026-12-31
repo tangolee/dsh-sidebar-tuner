@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.5.15 — 2027-01-01
+
+### 审计整改正式版：状态正确性、生命周期与工程门禁
+
+`0.5.15` 汇聚 0.5.15-alpha.1 至 alpha.12 的审计整改，重点是消除可复现的状态/生命周期缺陷，把验证从人工约定升级为可重复门禁。它是 0.5.14 的稳定性补丁，不新增外观主题或交互功能。
+
+- **状态与安全边界**：`dshstSetState` 的 mutator 抛异常时原子回滚，不再提交半改草稿或通知监听者（A-06）；`dshstGetState()` 返回深层冻结只读快照，所有正常写入统一走 `dshstSetState`（A-07）；`icons` / `workspaceIcons` 统一过滤 `__proto__` / `constructor` / `prototype` 等危险键并使用无原型映射（A-11）。
+- **发布与清理对称**：body 的 18 个插件属性与 10 个 CSS 变量由 `DSHST_BODY_ATTRS` / `DSHST_BODY_VARS` 冻结登记表同源写入和清理，补齐 `depth` / `card-depth`，旧宿主冲突清理不再漏项（A-05）；bridge 冗余三元清理（A-13）。
+- **设置入口与卸载生命周期**：设置入口改为当前宿主固定设置对话框 + 旧账号菜单结构化定位首个 menuitem，移除多语言可见文案正则（A-02）；opener 的 interval / timeout / MutationObserver 在成功、超时、重复打开与卸载时统一取消（A-17、复审 R-2）。旧宿主延迟冲突提示改为可关闭、非阻塞的 `role="alert"` 提示条，不再调用 `window.alert`（A-15）；i18n 预留辅助补语义标注（A-14）。
+- **覆盖率成为真实门禁**：新增 `scripts/coverage.mjs`，以 V8 inspector 精确覆盖同进程 VM 单测源码并设分文件/合计阈值；新增 `scripts/coverage-policy.mjs` 明确开发工具要求 Node ≥22.8（运行时 `engines.node >=20` 不变，CI 使用 Node 24），阈值源未采集必须失败（复审 R-1/R-3）。当前口径是 Node 单测实际加载的 6 个 VM 源码文件，合计 **81.0%（2037/2516）**，不冒充 React/CSS 全覆盖。
+- **真实宿主与打包回归**：新增 DSH Desktop `0.4.0-rc.2` 隔离专用 profile 基线；真实宿主 smoke 兼容 npm 12 `npm pack --json` 的对象形状。当前 rc.2 四图在最终正式版本重新录制并通过，旧宿主/旧版本基线保留为历史。CI 与 Release 工作流加入覆盖率门禁，alpha/beta/rc tag 跳过正式发布 job，正式发布走稳定 tag 与 OIDC Trusted Publisher。
+- **正式化与文档**：版本/锁/构建/plugin 统一为 `0.5.15`；生产 `client.js` **488479 bytes**。README 双语更新当前版本、Release/npm 安装引用，截图使用 `assets/screenshots/0.5.14/...` 绝对 raw URL，不再携带相对路径旧截图引用（A-16 由新 npm README 快照验证）。复审报告 v1.0 Markdown 与 DOCX 归档到 `docs/audits/`，换机 handoff 私有机器路径改为占位符。
+- **验证**：静态门禁 **25/25**、单测 **60/60**、覆盖率全部过阈值、可复现构建、11 文件发布白名单、timeline/sidebar 两套真实 Chrome smoke、真实 DSH 0.4.0-rc.2 四图像素回归全部通过；GitHub Actions 覆盖安装、构建一致、门禁、覆盖率与浏览器 smoke。A-01/A-03/A-04/A-08/A-10 的完整架构/工具链/内核基线与 Lucide 升级不在本补丁，按后续独立阶段推进。
+
 ## 0.5.15-alpha.12 — 2026-12-31
 
 ### 复审整改：闭合 R-1 / R-2 / R-3
