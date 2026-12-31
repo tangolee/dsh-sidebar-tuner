@@ -74,20 +74,20 @@ function dshstColorMap(value) {
   return out;
 }
 function dshstIconMap(value) {
-  if (!value || typeof value !== 'object') return undefined;
-  const out = {};
+  if (!dshstIsRecord(value)) return undefined;
+  const out = Object.create(null);
   for (const [id, key] of Object.entries(value)) {
-    if (typeof key !== 'string' || key === '') continue;
+    if (!dshstSafeColorKey(id) || typeof key !== 'string' || key === '') continue;
     // Only keep glyphs the library knows, or the explicit native marker.
     if (key === 'native' || Object.prototype.hasOwnProperty.call(DSHST_LIBRARY, key)) out[id] = key;
   }
   return out;
 }
 function dshstWorkspaceIconMap(value) {
-  if (!value || typeof value !== 'object') return undefined;
-  const out = {};
+  if (!dshstIsRecord(value)) return undefined;
+  const out = Object.create(null);
   for (const [id, key] of Object.entries(value)) {
-    if (typeof id !== 'string' || id === '' || typeof key !== 'string') continue;
+    if (!dshstSafeColorKey(id) || typeof key !== 'string') continue;
     if (Object.prototype.hasOwnProperty.call(DSHST_LIBRARY, key)) out[id] = key;
   }
   return out;

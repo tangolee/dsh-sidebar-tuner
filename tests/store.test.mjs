@@ -191,6 +191,25 @@ test('sanitize: low bounds and invalid values fall back safely', () => {
   assert.deepEqual(Array.from(s.fontFeatures), []);
 });
 
+test('sanitize: icon maps drop dangerous keys and use null-prototype maps', () => {
+  const raw = JSON.parse('{"__proto__":"palette","constructor":"star","prototype":"folder","ok":"star","fallback":"native"}');
+  const s = api.dshstSanitizeState({ icons: raw, workspaceIcons: raw });
+  assert.deepEqual(Object.keys(s.icons), ['ok', 'fallback']);
+  assert.equal(s.icons.ok, 'star');
+  assert.equal(s.icons.fallback, 'native');
+  assert.deepEqual(Object.keys(s.workspaceIcons), ['ok']);
+  assert.equal(s.workspaceIcons.ok, 'star');
+  for (const key of ['__proto__', 'constructor', 'prototype']) {
+    assert.equal(Object.hasOwn(s.icons, key), false);
+    assert.equal(Object.hasOwn(s.workspaceIcons, key), false);
+  }
+  assert.equal(Object.getPrototypeOf(s.icons), null);
+  assert.equal(Object.getPrototypeOf(s.workspaceIcons), null);
+  const arrays = api.dshstSanitizeState({ icons: [], workspaceIcons: [] });
+  assert.deepEqual(Object.keys(arrays.icons), []);
+  assert.deepEqual(Object.keys(arrays.workspaceIcons), []);
+});
+
 test('legacy override.json mapping: listScale/railWidth/foldedGap/typography/terminal; old icon rowHeight is not mapped', () => {
   const raw = {
     listScale: 0.95,

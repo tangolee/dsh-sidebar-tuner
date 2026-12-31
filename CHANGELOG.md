@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.15-alpha.3 — 2026-12-31
+
+`0.5.15-alpha.3` 为图标映射补齐危险键防护（A-11），仅影响被状态清洗器接受的键集合与结果对象原型。
+
+### 加固：两个图标映射统一安全键与无原型结果（A-11）
+
+- `dshstIconMap` 与 `dshstWorkspaceIconMap` 现在都先用 `dshstSafeColorKey(id)` 过滤 `__proto__` / `constructor` / `prototype` 等危险键，再用 `Object.create(null)` 构造结果映射；同时只接受普通记录（数组/非对象回退默认空映射）。
+- 保留库白名单校验：`icons` 仍只接受库内 key 或 `'native'`，`workspaceIcons` 仍只接受库内 key。
+- 新增单测：对两个字段同时输入带 `__proto__` / `constructor` / `prototype` / 正常键 / `native` 的 JSON 对象，断言危险键全部丢弃、正常键保留、结果映射原型为 `null`，且数组输入回退默认 `{}`。
+- 验证：静态门禁 20/20、单测 56/56、build 产物一致、timeline + sidebar 浏览器 smoke 通过。
+
 ## 0.5.15-alpha.2 — 2026-12-31
 
 `0.5.15-alpha.2` 清理 `dshstInstallParts` 中无意义的条件分支（A-13），不改变观察器或标记行为。
