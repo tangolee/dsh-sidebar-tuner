@@ -16,6 +16,13 @@ import path from 'node:path';
 import inspector from 'node:inspector';
 import { run } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { coverageNodeError, missingCoverageSources } from './coverage-policy.mjs';
+
+const nodeError = coverageNodeError();
+if (nodeError !== null) {
+  console.error(nodeError);
+  process.exit(1);
+}
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const testsDir = path.join(root, 'tests');
@@ -134,6 +141,12 @@ const MIN_TOTAL_COVERAGE = 80;
 
 const rows = [];
 let thresholdFailed = false;
+const missingSources = missingCoverageSources(srcScripts, MIN_LINE_COVERAGE);
+if (missingSources.length > 0) {
+  console.error('\nCoverage threshold source(s) missing from the VM run:');
+  for (const url of missingSources) console.error(`  ✗ ${url}`);
+  thresholdFailed = true;
+}
 for (const [url, scripts] of [...srcScripts.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
   const source = fs.readFileSync(path.join(root, url), 'utf8');
   const offsets = executableLines(source);

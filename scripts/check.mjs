@@ -22,6 +22,8 @@ const timelineCss = read('src/styles/timeline.css');
 const conversationCss = read('src/styles/conversation.css');
 const composerCss = read('src/styles/composer.css');
 const depthCss = read('src/styles/depth.css');
+const coverageScript = read('scripts/coverage.mjs');
+const coveragePolicy = read('scripts/coverage-policy.mjs');
 const timelineJs = read('src/timeline.js');
 const bridgeJs = read('src/bridge.js');
 const railHostJs = read('src/rail-host.js');
@@ -127,6 +129,12 @@ check('生产非词典源文件无硬编码 CJK 文案（dev 面板除外）：�
 check('旧宿主冲突提示非阻塞：生产包不使用 window.alert/confirm，使用自包含 role="alert" 提示条', !/window\.(?:alert|confirm)\s*\(/.test(client)
   && pluginJs.includes('function dshstShowConflictNotice()') && pluginJs.includes("notice.setAttribute('role', 'alert')")
   && pluginJs.includes("dshstT('ui', 'legacy.alert')") && !pluginJs.includes('window.alert('));
+check('覆盖率工具与运行时 Node 口径分离：开发工具早检 >=22.8，阈值源缺失必失败；设置卸载取消 pending opener', pkg.engines.node === '>=20'
+  && coveragePolicy.includes('export function coverageNodeError') && coveragePolicy.includes('export function missingCoverageSources')
+  && coverageScript.includes('const nodeError = coverageNodeError();') && coverageScript.includes('process.exit(1);')
+  && coverageScript.includes('const missingSources = missingCoverageSources(srcScripts, MIN_LINE_COVERAGE);')
+  && coverageScript.includes('thresholdFailed = true;')
+  && pluginJs.includes("if (typeof dshstSettingsOpenCleanup === 'function') dshstSettingsOpenCleanup();"));
 
 console.log(`\n${failed ? `${failed} 项未通过` : '全部通过'}（${passed} 条静态不变量；行为由 npm test + npm run test:e2e 验证）`);
 if (failed) process.exitCode = 1;

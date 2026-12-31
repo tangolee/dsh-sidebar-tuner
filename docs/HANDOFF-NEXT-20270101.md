@@ -1,11 +1,13 @@
 # sidebar-tuner · 2027-01-01 换机交接
 
+> 仓库归档副本：机器私有路径已用占位符表示；复审报告 v1.0 已归档到 `docs/audits/2026-12-31-0.5.15-alpha-audit-fixes-review.md`（附 DOCX）。
+
 > 更新时间：2026-12-31 14:37（Asia/Shanghai）  
-> 仓库：`D:\Develop\gitrepository\dsh-sidebar-tuner`  
+> 仓库：`<repo>`
 > 当前分支：`feat/0.5.15-alpha-audit-fixes`  
 > 当前 HEAD / `origin/feat/0.5.15-alpha-audit-fixes`：`a675dc1`（随后本文件提交会推进一个 docs commit）  
 > `main` / `origin/main`：仍为 `1581312`（alpha 分支尚未合并）  
-> 当前版本：`0.5.15-alpha.11`（package / lock / `src/plugin.js` 一致）  
+> 当前版本：`0.5.15-alpha.12`（package / lock / `src/plugin.js` 一致；R-1/R-2/R-3 已在 alpha.12 闭合，见 CHANGELOG）
 > 本地未跟踪文件：`docs/HANDOFF-NEXT-20261230.md`（旧电脑草稿，**未推送**，新电脑不会有）
 
 ## 1. 当前进展（已完成）
@@ -116,7 +118,7 @@ npm trust list dsh-sidebar-tuner
 - Environment：留空
 - Allow：`npm publish`
 
-旧 key 文件 `D:\Develop\npmkey\npm临时30天发布key.txt` 不要再用；恢复码 `D:\Develop\npmkey\npm_recovery_codes.txt` 不要公开/提交。
+旧 key 文件 `<旧机 npmkey 目录>/npm临时30天发布key.txt（已作废，不再使用）` 不要再用；恢复码 `<旧机 npmkey 目录>/npm_recovery_codes.txt（敏感，绝不提交）` 不要公开/提交。
 
 ### 2.3 收口 `0.5.15` 正式版（在 alpha 分支上）
 
@@ -214,7 +216,7 @@ gh release view v0.5.15
 
 ## 3. 关键文件与路径
 
-- 仓库：`D:\Develop\gitrepository\dsh-sidebar-tuner`（换机后以新 clone 路径为准）
+- 仓库：`<repo>`（换机后以新 clone 路径为准）
 - 分支工作流：
   - `.github/workflows/ci.yml`
   - `.github/workflows/release.yml`
@@ -223,8 +225,8 @@ gh release view v0.5.15
 - 当前 rc.2 基线：`tests/host/baselines/win32-x64-dsh-0.4.0-rc.2-dsf-1/`
 - 源码：`src/`；构建：`build.mjs`；产物：`client.js`、`client.js.map`
 - 审计文档（**不在 Git 仓库内**，旧电脑本地路径，换机需手动拷贝）：
-  - `D:\Develop\AgentWorkspace\WorkbuddyWorkspace\output\4caefa44-1972-44b4-b7da-6b7b748f3f20\dsh-sidebar-tuner-整改清单与规约-v1.1.md`
-  - `D:\Develop\AgentWorkspace\WorkbuddyWorkspace\output\4caefa44-1972-44b4-b7da-6b7b748f3f20\stage3\dsh-sidebar-tuner代码审计与优化技术方案-v1.1.docx`
+  - `<旧机审计输出目录>\dsh-sidebar-tuner-整改清单与规约-v1.1.md`
+  - `<旧机审计输出目录>\stage3\dsh-sidebar-tuner代码审计与优化技术方案-v1.1.docx`
   - 同名 `.pdf` 预览在 `stage3/`
 - 旧交接草稿（本地未跟踪，未推送）：`docs/HANDOFF-NEXT-20261230.md`
 

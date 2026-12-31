@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.15-alpha.12 — 2026-12-31
+
+### 复审整改：闭合 R-1 / R-2 / R-3
+
+- **R-1 覆盖率开发工具 Node 口径**：新增 `scripts/coverage-policy.mjs`，覆盖率入口在启动 inspector / `node:test isolation:'none'` 前检查 Node 版本；Node < 22.8（含 20.x、21.x、22.0–22.7）直接给出 `coverage requires Node >= 22.8.0` 并以 1 退出，不再静默跑成 0 覆盖率。运行时 `engines.node` 保留 `>=20`，覆盖率仅是开发/CI 工具；新增纯策略单测覆盖 20/21/22.7/22.8/24/26 与非法版本。
+- **R-2 设置 opener 卸载清理**：`src/plugin.js` 的 effect cleanup 现在调用 `dshstSettingsOpenCleanup()`，取消仍 pending 的 reveal interval / legacy menu timeout / MutationObserver。浏览器 smoke 用受控 `setInterval` / `setTimeout` / `MutationObserver` 探针验证：先确认 pending opener 占用 1 个 Observer 与 1 个 1000ms 定时器，调用卸载后立即清零，插件 rail 与 style 被移除，等待超过原定时器时间后也无残留回调触发。mounted 日志断言同时区分 `mounted` 与 `unmounted`，并断言测试 teardown 恰好卸载一次。
+- **R-3 覆盖率阈值源完备性**：`missingCoverageSources()` 校验 `MIN_LINE_COVERAGE` 的每个 `src/*.js` 都实际出现在 V8 采集结果；任一缺失会点名并置失败，避免测试漏加载/文件名漂移导致该文件阈值被跳过。支持 Map/Set/数组输入并有单测；真实覆盖口径仍只统计 Node 单测实际加载的 VM 源码，不宣称 React/CSS 全覆盖。
+- **门禁与验证**：`client.js` **488497 bytes**；静态门禁增至 **25/25**（新增 Node 口径、覆盖率源完备性、卸载 cancel 静态约束）；单测 **60/60**；覆盖率 60 项全过，**2037/2516 = 81.0%**，各文件阈值不回退；timeline / sidebar 两套真实浏览器 smoke 通过。真实 Electron Desktop `0.4.0-rc.2` 四图正常 verify 全部 identical，按本机 DPR 1.5 新增 `tests/host/baselines/win32-x64-dsh-0.4.0-rc.2-dsf-1.5/`（旧机 DSF1 基线保留为历史）。npm 冷却期内使用 `node build.mjs`、`node scripts/check.mjs`、`node --test tests/*.test.mjs`、`node scripts/coverage.mjs`、直接运行浏览器与宿主 smoke，未调用 npm；正式发布与 Trusted Publisher 仍待 2027-01-01 20:00 后处理。
+
 ## 0.5.15-alpha.11 — 2026-12-31
 
 `0.5.15-alpha.11` 完成当前真实宿主的基线覆盖（A-18）：在 DSH Desktop / dsh `0.4.0-rc.2` 上初始化并使用专用隔离 profile，新增 `win32-x64-dsh-0.4.0-rc.2-dsf-1` 基线，同时修复真实宿主 smoke 在 npm 12 下解析 `npm pack --json` 的兼容问题。

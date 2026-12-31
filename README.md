@@ -285,7 +285,9 @@ dsh-sidebar-tuner@0.5.14
 
 以下仅面向贡献者，不是用户安装步骤：
 
-```sh
+> 开发工具要求：浏览器 smoke 使用真实 Chrome；`coverage` 使用 `node:test isolation:none`，要求 **Node >= 22.8**（CI 使用 Node 24）。插件运行时声明仍为 `engines.node >=20`，两者口径分开。
+
+```powershell
 node build.mjs            # 生产构建：单文件 client.js + sourcemap
 node scripts/check.mjs    # 静态断言（对生产构建运行）
 npm test                  # node --test tests/*.test.mjs（store/迁移/i18n 单测）

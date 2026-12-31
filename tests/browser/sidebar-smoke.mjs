@@ -1143,6 +1143,30 @@ try {
       window.__openerActiveIntervals.delete(id);
       return clearIntervalOrig(id);
     };
+    window.__openerTimeouts = new Map();
+    const setTimeoutOrig = window.setTimeout.bind(window);
+    const clearTimeoutOrig = window.clearTimeout.bind(window);
+    window.setTimeout = (fn, ms, ...args) => {
+      const id = setTimeoutOrig(fn, ms, ...args);
+      window.__openerTimeouts.set(id, ms);
+      return id;
+    };
+    window.clearTimeout = (id) => {
+      window.__openerTimeouts.delete(id);
+      return clearTimeoutOrig(id);
+    };
+    const NativeMutationObserver = window.MutationObserver;
+    window.__openerActiveObservers = new Set();
+    window.MutationObserver = class extends NativeMutationObserver {
+      constructor(callback) {
+        super(callback);
+        window.__openerActiveObservers.add(this);
+      }
+      disconnect() {
+        window.__openerActiveObservers.delete(this);
+        return super.disconnect();
+      }
+    };
     const area = document.getElementById('nativeSettingsArea');
     const trigger = document.createElement('button');
     trigger.id = 'fakeAccountTrigger';
@@ -1192,16 +1216,51 @@ try {
   await page.waitForFunction(() => document.getElementById('fakeSettingsDialog')?.getAttribute('data-plugin-clicked') === '1');
   const openerResult = await page.evaluate(() => ({
     activeIntervals: window.__openerActiveIntervals.size,
+    activeObservers: window.__openerActiveObservers.size,
+    openerTimeouts: [...window.__openerTimeouts.values()].filter((ms) => ms === 1000).length,
     wrongItem: window.__openerWrongItem === true,
     menuClosed: document.getElementById('fakeAccountMenu') === null,
     dialogReached: document.getElementById('fakeSettingsDialog')?.getAttribute('data-plugin-clicked') === '1',
   }));
-  assert.deepEqual(openerResult, { activeIntervals: 0, wrongItem: false, menuClosed: true, dialogReached: true });
+  assert.deepEqual(openerResult, { activeIntervals: 0, activeObservers: 0, openerTimeouts: 0, wrongItem: false, menuClosed: true, dialogReached: true });
   await page.evaluate(() => {
     document.getElementById('fakeSettingsDialog')?.remove();
     document.getElementById('fakeAccountTrigger')?.remove();
     delete window.__openerWrongItem;
   });
+
+  // R-2: unmounting while the legacy account-menu opener is still waiting must
+  // cancel its 1s timeout and MutationObserver immediately.
+  await page.evaluate(() => {
+    const area = document.getElementById('nativeSettingsArea');
+    const trigger = document.createElement('button');
+    trigger.id = 'fakePendingTrigger';
+    trigger.type = 'button';
+    trigger.setAttribute('aria-haspopup', 'menu');
+    trigger.setAttribute('aria-expanded', 'false');
+    trigger.addEventListener('click', () => { trigger.setAttribute('aria-expanded', 'true'); });
+    area.append(trigger);
+  });
+  await railCssButton.click();
+  await page.waitForFunction(() => window.__openerActiveObservers.size === 1);
+  const pendingBeforeUnmount = await page.evaluate(() => ({
+    activeObservers: window.__openerActiveObservers.size,
+    activeIntervals: window.__openerActiveIntervals.size,
+    openerTimeouts: [...window.__openerTimeouts.values()].filter((ms) => ms === 1000).length,
+  }));
+  assert.deepEqual(pendingBeforeUnmount, { activeObservers: 1, activeIntervals: 0, openerTimeouts: 1 });
+  await page.evaluate(() => window.__sidebarFixtureCleanup());
+  await page.waitForTimeout(120);
+  const pendingAfterUnmount = await page.evaluate(() => ({
+    activeObservers: window.__openerActiveObservers.size,
+    activeIntervals: window.__openerActiveIntervals.size,
+    openerTimeouts: [...window.__openerTimeouts.values()].filter((ms) => ms === 1000).length,
+    rail: document.querySelectorAll('.dshst-rail').length,
+    style: document.querySelectorAll('style[data-plugin="dsh-sidebar-tuner"]').length,
+  }));
+  assert.deepEqual(pendingAfterUnmount, { activeObservers: 0, activeIntervals: 0, openerTimeouts: 0, rail: 0, style: 0 }, 'unmount cancels pending opener timeout/observer and removes plugin UI');
+  await page.waitForTimeout(1050);
+  assert.equal(await page.evaluate(() => window.__openerActiveObservers.size + window.__openerActiveIntervals.size), 0, 'no stale opener work fires after unmount');
 
   // A-15: a legacy host marker appearing after mount (but within the 1500ms
   // conflict window) triggers the delayed conflict path on a clean page. It
@@ -1251,7 +1310,8 @@ try {
 
   assert.deepEqual(pageErrors, [], 'browser page errors');
   assert.deepEqual(consoleErrors, [], 'browser console errors');
-  assert.equal(infoLogs.filter((line) => line.includes(`mounted ${PKG_VERSION}`)).length, 2, 'plugin booted on first load and reload');
+  assert.equal(infoLogs.filter((line) => line.includes(`] mounted ${PKG_VERSION}`)).length, 2, 'plugin booted on first load and reload');
+  assert.equal(infoLogs.filter((line) => line.includes(`] unmounted ${PKG_VERSION}`)).length, 1, 'test teardown unmounted the plugin cleanly');
   console.log('sidebar browser smoke: passed');
   console.log('  native expanded: ready geometry, real slot entries/native icons, layout.selectPanel delegation, footer toggle');
   console.log('  menus: full menu arrows/wrap/Tab, single restore-default footer, icon replacement, keyboard colour grid + focus return, workspace pickers + rainbow');
@@ -1262,6 +1322,7 @@ try {
   console.log('  interaction depth: flat/restrained/tactile buttons, cards, tactile head-lift, reduced-motion and card shells');
   console.log('  settings logic: icon gap in rail group, text & terminal group, rainbow-follow dependency');
   console.log('  settings opener: account-menu first item (label-independent) reaches plugin section; reveal interval cleaned');
+  console.log('  unmount: pending legacy settings opener timeout/observer cancelled before plugin teardown completes');
   console.log('  legacy conflict: non-blocking role=alert notice (closeable), 0.5 cleanup removes style/body depth attrs');
   console.log('  css cascade: owned overrides, rainbow/typography/row-height/off states and reduced-motion win without !important');
   console.log('  dark rows: light elevation preserved; dark texture remains flat with paint shadows removed while tactile head-lift stays');

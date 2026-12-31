@@ -2,7 +2,7 @@
  * Plugin body (alpha.4). Concatenated last by build.mjs; runs inside the
  * module factory where `React`, `ReactDOM` and `CSS` are already in scope.
  * ------------------------------------------------------------------------- */
-const DSHST_VERSION = '0.5.15-alpha.11';
+const DSHST_VERSION = '0.5.15-alpha.12';
 
 function dshstLog() {
   try {
@@ -94,6 +94,11 @@ function dshstApply(ctx) {
       try { stopParts(); } catch (e) {}
       try { stopFootToggle(); } catch (e) {}
       try { stopWorkspaceIcons(); } catch (e) {}
+      try {
+        // dshstOpenSettings owns poll interval / legacy-menu timeout / observer
+        // across the rail/settings modules. Cancel a pending opener on unmount.
+        if (typeof dshstSettingsOpenCleanup === 'function') dshstSettingsOpenCleanup();
+      } catch (e) {}
       if (tag.parentNode) tag.parentNode.removeChild(tag);
       dshstClearBodyPublications();
       for (const el of document.querySelectorAll('[' + DSHST_PART + ']')) el.removeAttribute(DSHST_PART);

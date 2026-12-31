@@ -286,7 +286,9 @@ When a newer stable version is published (e.g. `0.5.15`), the native manager rea
 
 For contributors only — these are not user installation steps:
 
-```sh
+> Developer tooling: browser smoke needs real Chrome; `coverage` uses `node:test isolation:none` (Node >= 22.8, CI uses Node 24). The plugin runtime declaration remains `engines.node >=20`; the two requirements are intentionally separate.
+
+```powershell
 node build.mjs            # production build: single client.js + sourcemap
 node scripts/check.mjs    # static assertions against the production build
 npm test                  # node --test tests/*.test.mjs (store/migration/i18n)
