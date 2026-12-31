@@ -1203,6 +1203,52 @@ try {
     delete window.__openerWrongItem;
   });
 
+  // A-15: a legacy host marker appearing after mount (but within the 1500ms
+  // conflict window) triggers the delayed conflict path on a clean page. It
+  // must disable 0.5 and show a closeable non-blocking notice, never block
+  // the page with alert/confirm.
+  const legacyPage = await context.newPage();
+  const legacyErrors = [];
+  legacyPage.on('pageerror', (error) => legacyErrors.push(String(error)));
+  await legacyPage.addInitScript(() => {
+    const probe = setInterval(() => {
+      if (document.body && document.body.hasAttribute('data-dshst-ui')) {
+        clearInterval(probe);
+        setTimeout(() => document.documentElement.setAttribute('data-dst-ui', ''), 50);
+      }
+    }, 20);
+  });
+  await legacyPage.goto(baseUrl);
+  await legacyPage.waitForSelector('#dshst-conflict-notice[role="alert"]', { timeout: 4000 });
+  const conflictNotice = await legacyPage.evaluate(() => {
+    const notice = document.getElementById('dshst-conflict-notice');
+    const close = notice?.querySelector('button');
+    const data = {
+      text: notice?.textContent || '',
+      alertCount: document.querySelectorAll('#dshst-conflict-notice').length,
+      alertRole: notice?.getAttribute('role'),
+      closeLabel: close?.getAttribute('aria-label') || '',
+      styleTagGone: !document.querySelector('style[data-plugin="dsh-sidebar-tuner"]'),
+      bodySkinGone: !document.body.hasAttribute('data-dshst-ui'),
+      depthGone: !document.body.hasAttribute('data-dshst-depth'),
+      cardDepthGone: !document.body.hasAttribute('data-dshst-card-depth'),
+    };
+    close?.click();
+    data.closed = document.getElementById('dshst-conflict-notice') === null;
+    return data;
+  });
+  assert.deepEqual(legacyErrors, [], 'legacy conflict page errors');
+  assert.equal(conflictNotice.alertCount, 1);
+  assert.equal(conflictNotice.alertRole, 'alert');
+  assert.ok(conflictNotice.text.trim().length > 10);
+  assert.ok(conflictNotice.closeLabel.length > 0);
+  assert.equal(conflictNotice.styleTagGone, true);
+  assert.equal(conflictNotice.bodySkinGone, true);
+  assert.equal(conflictNotice.depthGone, true);
+  assert.equal(conflictNotice.cardDepthGone, true);
+  assert.equal(conflictNotice.closed, true);
+  await legacyPage.close();
+
   assert.deepEqual(pageErrors, [], 'browser page errors');
   assert.deepEqual(consoleErrors, [], 'browser console errors');
   assert.equal(infoLogs.filter((line) => line.includes(`mounted ${PKG_VERSION}`)).length, 2, 'plugin booted on first load and reload');
@@ -1216,6 +1262,7 @@ try {
   console.log('  interaction depth: flat/restrained/tactile buttons, cards, tactile head-lift, reduced-motion and card shells');
   console.log('  settings logic: icon gap in rail group, text & terminal group, rainbow-follow dependency');
   console.log('  settings opener: account-menu first item (label-independent) reaches plugin section; reveal interval cleaned');
+  console.log('  legacy conflict: non-blocking role=alert notice (closeable), 0.5 cleanup removes style/body depth attrs');
   console.log('  css cascade: owned overrides, rainbow/typography/row-height/off states and reduced-motion win without !important');
   console.log('  dark rows: light elevation preserved; dark texture remains flat with paint shadows removed while tactile head-lift stays');
 } catch (error) {

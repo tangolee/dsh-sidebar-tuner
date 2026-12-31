@@ -124,6 +124,9 @@ check('生产非词典源文件无硬编码 CJK 文案（dev 面板除外）：�
     && pluginJs.includes("id: 'sidebar-tuner'")
     && read('src/rail.js').includes('dshstSettingsOpenCleanup');
 })());
+check('旧宿主冲突提示非阻塞：生产包不使用 window.alert/confirm，使用自包含 role="alert" 提示条', !/window\.(?:alert|confirm)\s*\(/.test(client)
+  && pluginJs.includes('function dshstShowConflictNotice()') && pluginJs.includes("notice.setAttribute('role', 'alert')")
+  && pluginJs.includes("dshstT('ui', 'legacy.alert')") && !pluginJs.includes('window.alert('));
 
 console.log(`\n${failed ? `${failed} 项未通过` : '全部通过'}（${passed} 条静态不变量；行为由 npm test + npm run test:e2e 验证）`);
 if (failed) process.exitCode = 1;

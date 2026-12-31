@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.5.15-alpha.9 — 2026-12-31
+
+`0.5.15-alpha.9` 将旧宿主延迟冲突提示从阻塞式 `window.alert` 改为插件内非阻塞提示条（A-15）。
+
+### 修复：旧宿主冲突提示非阻塞化（A-15）
+
+- `src/plugin.js` 新增 `dshstShowConflictNotice()`：在 `document.body` 插入自包含内联样式的提示条（`id="dshst-conflict-notice"`、`role="alert"`、`aria-live="assertive"`），文案走 `dshstT('ui', 'legacy.alert')`，关闭按钮无障碍标签复用 `picker.close`，不依赖已被移除的插件样式表，也不阻塞宿主/用户操作。
+- 延迟 1500ms 检测到旧版标记后改为 `dshstShowConflictNotice(); cleanup();`，移除 `window.alert`；冲突日志继续保留。重复触发会替换旧提示，点击关闭按钮可移除。
+- `scripts/check.mjs` 新增第 24 条：生产包不含 `window.alert/confirm`，存在 `role="alert"` 的自包含冲突提示与 i18n 文案。
+- `sidebar-smoke` 在末尾注入旧版 `data-dst-ui` 标记触发真实延迟冲突：断言只出现一个 `role="alert"` 提示、文案/关闭标签非空、关闭有效，且样式表、`data-dshst-ui`、`data-dshst-depth`、`data-dshst-card-depth` 均被清理。
+- 验证：静态门禁 **24/24**、单测 58/58、build 产物一致、timeline + sidebar 浏览器 smoke 通过。
+
 ## 0.5.15-alpha.8 — 2026-12-31
 
 `0.5.15-alpha.8` 重写设置入口的宿主定位与生命周期（A-02、A-17）：不再匹配多语言可见菜单文案，旧账号菜单改为结构化定位第一个 `menuitem`，并为轮询/观察器/超时提供取消与统一清理。
