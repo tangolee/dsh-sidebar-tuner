@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.5.15-alpha.8 — 2026-12-31
+
+`0.5.15-alpha.8` 重写设置入口的宿主定位与生命周期（A-02、A-17）：不再匹配多语言可见菜单文案，旧账号菜单改为结构化定位第一个 `menuitem`，并为轮询/观察器/超时提供取消与统一清理。
+
+### 修复：设置入口稳定定位与定时器清理（A-02 / A-17）
+
+- 核对 DSH `0.3.0-rc.5` 与当前 `0.4.0-rc.2` 的 `AccountMenu` 源码：`settings` 始终是账号菜单第一项；旧回退改为在可见的非 context-menu、非 model-menu 的 `[role="menu"]` 中点击第一个 `button[role="menuitem"]`，删除 rail.js 中的 8 语言菜单文案正则，旧宿主不再依赖可见文案。
+- 保留当前直连设置对话框路径：`[role="dialog"][aria-modal="true"][data-shortcut-modal="settings"]` + 插件自己注册的固定 section 标签 `sidebar-tuner`；若对话框已开但目标项尚未渲染，也会短暂轮询而不是一次失败。
+- `dshstOpenSettings()` 现在返回取消函数并维护单一 pending cleanup：重复打开会取消前一次；`setInterval`、旧菜单的 `setTimeout` 与 `MutationObserver` 在成功、超时或卸载/取消时统一 `clearInterval/clearTimeout/disconnect`。
+- 浏览器 smoke 新增账号菜单形态测试：菜单项故意使用任意本地化文本，验证插件点击第一项（不是联系项）并最终命中 `sidebar-tuner` section，且轮询 interval 集合清零。
+- `scripts/check.mjs` 新增第 23 条：生产非词典源文件（排除 dev 面板）不得出现硬编码 CJK；设置入口的取消句柄存在。
+- 说明：当前 rc.2 的 `settings.launcher` / `settings.notice` 单例槽由账号插件占用，直接抢占会覆盖账号菜单/通知，因此本版使用结构性 DOM 路径而不占用这些槽位。
+- 验证：静态门禁 **23/23**、单测 58/58、build 产物一致、timeline + sidebar 浏览器 smoke 通过。
+
 ## 0.5.15-alpha.7 — 2026-12-31
 
 `0.5.15-alpha.7` 为测试/预留 i18n 辅助补文档标注（A-14），不改变任何翻译、格式化或公开行为。

@@ -1127,6 +1127,82 @@ try {
     document.body.setAttribute('data-dshst-depth', 'restrained');
   });
 
+  // A-02/A-17: the account-menu host shape is opened by the first menuitem
+  // (no localized label matching), then the Settings nav reveals this plugin's
+  // section. Track timers to prove the reveal poll is cleaned up after success.
+  await page.evaluate(() => {
+    window.__openerActiveIntervals = new Set();
+    const setIntervalOrig = window.setInterval.bind(window);
+    const clearIntervalOrig = window.clearInterval.bind(window);
+    window.setInterval = (fn, ms, ...args) => {
+      const id = setIntervalOrig(fn, ms, ...args);
+      window.__openerActiveIntervals.add(id);
+      return id;
+    };
+    window.clearInterval = (id) => {
+      window.__openerActiveIntervals.delete(id);
+      return clearIntervalOrig(id);
+    };
+    const area = document.getElementById('nativeSettingsArea');
+    const trigger = document.createElement('button');
+    trigger.id = 'fakeAccountTrigger';
+    trigger.type = 'button';
+    trigger.setAttribute('aria-haspopup', 'menu');
+    trigger.setAttribute('aria-expanded', 'false');
+    trigger.addEventListener('click', () => {
+      trigger.setAttribute('aria-expanded', 'true');
+      const menu = document.createElement('div');
+      menu.id = 'fakeAccountMenu';
+      menu.setAttribute('role', 'menu');
+      const settingsEntry = document.createElement('button');
+      settingsEntry.id = 'fakeSettingsEntry';
+      settingsEntry.type = 'button';
+      settingsEntry.setAttribute('role', 'menuitem');
+      settingsEntry.textContent = 'locale-specific-label';
+      settingsEntry.addEventListener('click', () => {
+        menu.remove();
+        const dialog = document.createElement('div');
+        dialog.id = 'fakeSettingsDialog';
+        dialog.setAttribute('role', 'dialog');
+        dialog.setAttribute('aria-modal', 'true');
+        dialog.setAttribute('data-shortcut-modal', 'settings');
+        const other = document.createElement('button');
+        other.type = 'button';
+        other.textContent = 'General';
+        const ours = document.createElement('button');
+        ours.id = 'fakePluginNav';
+        ours.type = 'button';
+        ours.textContent = 'sidebar-tuner';
+        ours.addEventListener('click', () => { dialog.setAttribute('data-plugin-clicked', '1'); });
+        dialog.append(other, ours);
+        document.body.append(dialog);
+      });
+      const wrong = document.createElement('button');
+      wrong.id = 'fakeWrongEntry';
+      wrong.type = 'button';
+      wrong.setAttribute('role', 'menuitem');
+      wrong.textContent = 'Contact';
+      wrong.addEventListener('click', () => { window.__openerWrongItem = true; });
+      menu.append(settingsEntry, wrong);
+      document.body.append(menu);
+    });
+    area.append(trigger);
+  });
+  await railCssButton.click();
+  await page.waitForFunction(() => document.getElementById('fakeSettingsDialog')?.getAttribute('data-plugin-clicked') === '1');
+  const openerResult = await page.evaluate(() => ({
+    activeIntervals: window.__openerActiveIntervals.size,
+    wrongItem: window.__openerWrongItem === true,
+    menuClosed: document.getElementById('fakeAccountMenu') === null,
+    dialogReached: document.getElementById('fakeSettingsDialog')?.getAttribute('data-plugin-clicked') === '1',
+  }));
+  assert.deepEqual(openerResult, { activeIntervals: 0, wrongItem: false, menuClosed: true, dialogReached: true });
+  await page.evaluate(() => {
+    document.getElementById('fakeSettingsDialog')?.remove();
+    document.getElementById('fakeAccountTrigger')?.remove();
+    delete window.__openerWrongItem;
+  });
+
   assert.deepEqual(pageErrors, [], 'browser page errors');
   assert.deepEqual(consoleErrors, [], 'browser console errors');
   assert.equal(infoLogs.filter((line) => line.includes(`mounted ${PKG_VERSION}`)).length, 2, 'plugin booted on first load and reload');
@@ -1139,6 +1215,7 @@ try {
   console.log('  actions: context-menu visibility toggle and rail-only reset update store and rendered entries');
   console.log('  interaction depth: flat/restrained/tactile buttons, cards, tactile head-lift, reduced-motion and card shells');
   console.log('  settings logic: icon gap in rail group, text & terminal group, rainbow-follow dependency');
+  console.log('  settings opener: account-menu first item (label-independent) reaches plugin section; reveal interval cleaned');
   console.log('  css cascade: owned overrides, rainbow/typography/row-height/off states and reduced-motion win without !important');
   console.log('  dark rows: light elevation preserved; dark texture remains flat with paint shadows removed while tactile head-lift stays');
 } catch (error) {

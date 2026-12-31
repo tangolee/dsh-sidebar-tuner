@@ -118,6 +118,12 @@ check('.gitignore 不再忽略 CHANGELOG.md；仅本地审计草稿使用 docs/A
     && rules.includes('docs/AUDIT-*.md')
     && !rules.some((line) => line.includes('docs/audits'));
 })());
+check('生产非词典源文件无硬编码 CJK 文案（dev 面板除外）：设置入口旧宿主回退不匹配可见标签', (() => {
+  const files = ['bridge.js', 'plugin.js', 'store.js', 'rail.js', 'rail-actions.js', 'rail-drag.js', 'rail-geometry.js', 'rail-grip.js', 'rail-host.js', 'rail-overlays.js', 'rail-overlays-view.js', 'rail-surface-view.js', 'picker-controls.js', 'settings.js', 'timeline.js'];
+  return files.every((name) => !/[\u3400-\u9fff]/.test(read('src/' + name)))
+    && pluginJs.includes("id: 'sidebar-tuner'")
+    && read('src/rail.js').includes('dshstSettingsOpenCleanup');
+})());
 
 console.log(`\n${failed ? `${failed} 项未通过` : '全部通过'}（${passed} 条静态不变量；行为由 npm test + npm run test:e2e 验证）`);
 if (failed) process.exitCode = 1;
