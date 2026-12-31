@@ -4,7 +4,9 @@ on:
   push:
     branches:
       - main
+      - 'feat/**'
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -15,7 +17,7 @@ concurrency:
 
 jobs:
   verify:
-    name: Build, invariants and browser smoke
+    name: Build, invariants, coverage and browser smoke
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -46,6 +48,8 @@ jobs:
 
       - name: Unit tests
         run: npm test
+      - name: VM source coverage thresholds
+        run: npm run coverage
 
       - name: Browser smoke
         env:
