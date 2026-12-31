@@ -407,6 +407,14 @@ async function main() {
     // defaults even if the previous run switched to Floating. Renderer reload
     // keeps the dedicated profile's authenticated host session intact.
     await page.evaluate(() => localStorage.removeItem('dsh-sidebar-tuner:state'));
+    // Seasonal Easter egg is real-clock only; suppress its once-per-season
+    // marker in deterministic pixel runs at any date. Manual testing still
+    // sees it normally in a fresh profile.
+    await page.evaluate(() => {
+      const now = new Date();
+      const year = now.getMonth() === 0 && now.getDate() <= 3 ? now.getFullYear() : now.getFullYear() + 1;
+      localStorage.setItem('dsh-sidebar-tuner:newyear-seen', String(year));
+    });
     await page.reload({ waitUntil: 'domcontentloaded', timeout: 45000 });
     await page.waitForSelector('.dshst-rail[data-dshst-ready="1"]', { timeout: 45000 });
     await page.waitForFunction(() => document.querySelectorAll('.dshst-railBtn').length >= 3, null, { timeout: 30000 });

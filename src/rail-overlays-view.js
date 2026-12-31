@@ -199,6 +199,10 @@ function RailContextMenu(props) {
     h('span', { className: 'dshst-menuLabel' }, entry.label || entry.id),
     h('span', { className: 'dshst-menuCheck' + (shown ? ' is-on' : ''), 'aria-hidden': 'true' }, shown ? dshstGlyph('pin', 14) : null)));
   }
+  if (props.newYearYear !== null && typeof props.onReplayNewYear === 'function') {
+    rows.push(h('button', { key: 'newyear', type: 'button', role: 'menuitem', className: 'dshst-menuAction', onClick: () => { props.onReplayNewYear(); props.onClose(); } },
+      dshstGlyph('sparkles', 16), h('span', null, dshstUI('menu.newyear'))));
+  }
   rows.push(h('div', { key: 'sepB', className: 'dshst-menuSep' }));
   rows.push(h('button', { key: 'reset', type: 'button', role: 'menuitem', className: 'dshst-menuAction', onClick: () => { props.onReset(); props.onClose(); } },
     dshstGlyph('refresh', 16), h('span', null, dshstUI('menu.reset'))));

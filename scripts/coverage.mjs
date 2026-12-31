@@ -136,6 +136,7 @@ const MIN_LINE_COVERAGE = {
   'src/picker-controls.js': 100,
   'src/rail-geometry.js': 50,
   'src/rail.js': 26,
+  'src/newyear.js': 95,
 };
 const MIN_TOTAL_COVERAGE = 80;
 

@@ -173,6 +173,8 @@ const DSHST_MESSAGES = {
       "workspace.native": "Native folder icon (default)",
       "workspace.note": "Defaults to the native DSH folder icon; your pick replaces only this workspace’s folder icon in the session tree and is saved immediately.",
       "legacy.alert": "The legacy dsh-sidebar-tuner 0.4 plugin is still running. Version 0.5 has disabled itself; uninstall the old plugin and restart DSH.",
+      "newyear.greeting": "Happy New Year · {year}",
+      "menu.newyear": "Replay New Year spark",
     },
     zh: {
       "menu.color": "更改图标颜色…",
@@ -210,6 +212,8 @@ const DSHST_MESSAGES = {
       "workspace.native": "原生文件夹图标（默认）",
       "workspace.note": "默认使用 DSH 原生文件夹图标；你选择的图标只替换该工作区在会话树里的文件夹图标，并即时保存。",
       "legacy.alert": "检测到旧版 dsh-sidebar-tuner 0.4 仍在运行。新版已自动停用，请卸载旧插件后重启 DSH。",
+      "newyear.greeting": "新年快乐 · {year}",
+      "menu.newyear": "重看新年星火",
     },
     ja: {
       "menu.color": "アイコンの色を変更…",
@@ -247,6 +251,8 @@ const DSHST_MESSAGES = {
       "workspace.native": "ネイティブのフォルダーアイコン（既定）",
       "workspace.note": "既定では DSH 本来のフォルダーアイコンを使用します。選んだアイコンはセッションツリー内のこのワークスペースのフォルダーアイコンだけを置き換え、すぐに保存されます。",
       "legacy.alert": "旧版の dsh-sidebar-tuner 0.4 プラグインがまだ動作しています。バージョン 0.5 は自動的に無効になったため、旧プラグインをアンインストールして DSH を再起動してください。",
+      "newyear.greeting": "新年おめでとうございます · {year}",
+      "menu.newyear": "新年のきらめきをもう一度",
     },
     de: {
       "menu.color": "Symbolfarbe ändern…",
@@ -284,6 +290,8 @@ const DSHST_MESSAGES = {
       "workspace.native": "Natives Ordnersymbol (Standard)",
       "workspace.note": "Standardmäßig gilt das native DSH-Ordnersymbol; die Auswahl ersetzt nur das Ordnersymbol dieses Arbeitsbereichs im Sitzungsbaum und wird sofort gespeichert.",
       "legacy.alert": "Das ältere Plugin dsh-sidebar-tuner 0.4 läuft noch. Version 0.5 hat sich selbst deaktiviert; bitte das alte Plugin deinstallieren und DSH neu starten.",
+      "newyear.greeting": "Frohes neues Jahr · {year}",
+      "menu.newyear": "Neujahrsfunken erneut abspielen",
     },
     es: {
       "menu.color": "Cambiar color del icono…",
@@ -321,6 +329,8 @@ const DSHST_MESSAGES = {
       "workspace.native": "Icono de carpeta nativo (predeterminado)",
       "workspace.note": "Por defecto se usa el icono de carpeta nativo de DSH; tu elección solo sustituye el icono de esta carpeta de área de trabajo en el árbol y se guarda al instante.",
       "legacy.alert": "El plugin antiguo dsh-sidebar-tuner 0.4 sigue en ejecución. La versión 0.5 se ha desactivado; desinstala el plugin antiguo y reinicia DSH.",
+      "newyear.greeting": "Feliz Año Nuevo · {year}",
+      "menu.newyear": "Repetir destellos de Año Nuevo",
     },
     fr: {
       "menu.color": "Changer la couleur de l’icône…",
@@ -358,6 +368,8 @@ const DSHST_MESSAGES = {
       "workspace.native": "Icône de dossier native (par défaut)",
       "workspace.note": "Par défaut, l’icône native du dossier DSH est utilisée ; votre choix ne remplace que l’icône de ce dossier d’espace de travail dans l’arbre et est enregistré immédiatement.",
       "legacy.alert": "L’ancien plugin dsh-sidebar-tuner 0.4 est toujours en cours d’exécution. La version 0.5 s’est désactivée ; désinstallez l’ancien plugin et redémarrez DSH.",
+      "newyear.greeting": "Bonne année · {year}",
+      "menu.newyear": "Rejouer les étincelles du Nouvel An",
     },
     ru: {
       "menu.color": "Изменить цвет значка…",
@@ -395,6 +407,8 @@ const DSHST_MESSAGES = {
       "workspace.native": "Исходный значок папки (по умолчанию)",
       "workspace.note": "По умолчанию используется исходный значок папки DSH; выбранный значок заменяет только значок этой рабочей области в дереве сессий и сразу сохраняется.",
       "legacy.alert": "Старый плагин dsh-sidebar-tuner 0.4 всё ещё работает. Версия 0.5 автоматически отключилась; удалите старый плагин и перезапустите DSH.",
+      "newyear.greeting": "С Новым годом · {year}",
+      "menu.newyear": "Повторить новогодние искры",
     },
     pt: {
       "menu.color": "Alterar cor do ícone…",
@@ -432,6 +446,8 @@ const DSHST_MESSAGES = {
       "workspace.native": "Ícone de pasta nativo (padrão)",
       "workspace.note": "Por padrão, usa o ícone nativo de pasta do DSH; a sua escolha substitui apenas o ícone desta pasta de área de trabalho na árvore e é guardada de imediato.",
       "legacy.alert": "O plugin antigo dsh-sidebar-tuner 0.4 ainda está em execução. A versão 0.5 foi desativada automaticamente; desinstale o plugin antigo e reinicie o DSH.",
+      "newyear.greeting": "Feliz Ano Novo · {year}",
+      "menu.newyear": "Reproduzir novamente as faíscas de Ano Novo",
     },
   },
   settings: {

@@ -94,6 +94,12 @@ From `0.5.11`, this follows DSH's `data-ds-dark-theme` automatically. No setting
 - The floating bar uses the same flat dark list rows; the rail itself keeps its existing appearance.
 - Light-theme paper depth and micro-motion stay unchanged. Running-session breathing halo/feather sheen, keyboard focus, drag indicators, the dark rainbow palette, the new-session button and Quiet Instrument composer controls are untouched.
 
+### New Year spark (seasonal easter egg)
+
+- During the local-time window **December 31 20:00 through January 3 23:59**, the first mounted rail plays a one-time ~two-second “New Year spark”: the colored icons softly lift and brighten from top to bottom, tiny star and paper sparks appear beside the colored icons and gold gear, and a brief “Happy New Year · {year}” paper tag appears alongside.
+- The effect stays beside the sidebar: no sound, full-screen overlay, focus stealing, blocked input or changes to conversations or preferences. It auto-plays once per year and is remembered in the separate local key `localStorage['dsh-sidebar-tuner:newyear-seen']`.
+- It stays silent while sidebar management is disabled. With `prefers-reduced-motion`, particles and icon motion are suppressed and only the static greeting tag appears. Inside the seasonal window, “Replay New Year spark” in the rail context menu plays it again on demand.
+
 ### Collapse, retract and drag
 
 - **Compact-native collapse**: the rail docks at the top of the sidebar in compact form and reserves a **48px collapsed column** for the host's collapsed session area, so it no longer covers the main content.
@@ -253,8 +259,10 @@ When a newer stable version is published (e.g. `0.5.16`), the native manager rea
 ## Configuration and privacy
 
 - State lives in local `localStorage['dsh-sidebar-tuner:state']` as one versioned object; the old `dst-foot-folded` key is mirrored for compatibility.
+- The New Year spark stores its yearly de-duplication marker separately in local `localStorage['dsh-sidebar-tuner:newyear-seen']`; the easter egg writes no session data and makes no network requests.
 - **Mutually exclusive with 0.4.x**: legacy host markers make 0.5 stay unmounted and prompt to uninstall the old plugin, avoiding double sidebars.
 - The plugin makes **no network requests**: icons are bundled SVG/data, no remote fonts, CDN, external images or telemetry. The host exposes only two optional read-only routes: legacy migration config (only when `override.json` exists) and the dev revision (only with the `.dev-hot` marker). Neither overrides `auth`; both use DSH's default signed-in authentication and route admission, with no anonymous access.
+
 ## Known limits
 
 - A single whole-sidebar `scale` is not implemented; three independent scales exist today — session tree (`listScale`), footer actions (`footerScale`) and account entry (`accountScale`). Host column widths/drag track are not rescaled.

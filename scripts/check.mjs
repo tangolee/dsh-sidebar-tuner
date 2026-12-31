@@ -22,6 +22,8 @@ const timelineCss = read('src/styles/timeline.css');
 const conversationCss = read('src/styles/conversation.css');
 const composerCss = read('src/styles/composer.css');
 const depthCss = read('src/styles/depth.css');
+const newYearCss = read('src/styles/newyear.css');
+const newYearJs = read('src/newyear.js');
 const coverageScript = read('scripts/coverage.mjs');
 const coveragePolicy = read('scripts/coverage-policy.mjs');
 const timelineJs = read('src/timeline.js');
@@ -76,9 +78,9 @@ check('桥接只依赖 DSH 已观察到的 local class 后缀，不匹配旧哈�
 console.log('== 样式与时间线边界 ==');
 check('样式默认关闭：rail 基态隐藏且所有改造受 body[data-dshst-ui] 门控；不碰原生左上折叠按钮', railCss.includes('.dshst-rail {\n  display: none;')
   && railCss.includes('body[data-dshst-ui] .dshst-rail') && !railCss.includes('[data-sidebar-toggle]') && !client.includes('[data-sidebar-toggle]'));
-check('性能/动效静态护栏：不用 backdrop-filter；过渡不写 width/height/grid', ![railCss, settingsCss, timelineCss, conversationCss, composerCss, depthCss].some((text) => /backdrop-filter\s*:/.test(text))
-&& !/transition:[^;]*(width|height|grid)/.test([railCss, settingsCss, timelineCss, conversationCss, composerCss, depthCss].join('\n').replace(/\s+/g, ' ')));
-check('层叠约束：全部样式域（含 DEV）不使用 !important；宿主覆盖与减弱动态由作用域、特异性和来源顺序承担', ![railCss, settingsCss, timelineCss, conversationCss, composerCss, depthCss, devCss]
+check('性能/动效静态护栏：不用 backdrop-filter；过渡不写 width/height/grid', ![railCss, settingsCss, timelineCss, conversationCss, composerCss, depthCss, newYearCss].some((text) => /backdrop-filter\s*:/.test(text))
+  && !/transition:[^;]*(width|height|grid)/.test([railCss, settingsCss, timelineCss, conversationCss, composerCss, depthCss, newYearCss].join('\n').replace(/\s+/g, ' ')));
+check('层叠约束：全部样式域（含 DEV）不使用 !important；宿主覆盖与减弱动态由作用域、特异性和来源顺序承担', ![railCss, settingsCss, timelineCss, conversationCss, composerCss, depthCss, newYearCss, devCss]
   .some((text) => /!important/.test(text.replace(/\/\*[\s\S]*?\*\//g, ''))));
 check('timeline 外观模块保持纯声明：无 DOM query/观察器/事件/定时器/索引操作，无硬编码 CJK', !/querySelector|MutationObserver|ResizeObserver|addEventListener|setInterval|setTimeout|requestAnimationFrame|scrollIntoView|data-index/.test(timelineJs)
   && !/[\u3400-\u9fff]/.test(timelineJs));
@@ -88,7 +90,7 @@ check('时间线属性由统一登记表成对清理，且 CSS 中有独立的 r
 check('CSS 领域拆分：settings / conversation 独立进生产，dev.css 仅 DEV 构建包含', settingsCss.includes('.dshst-setRow--rainbowFollow') && devCss.includes('.dshst-devOpenBtn')
   && conversationCss.includes('--dshst-paper-edge-light') && conversationCss.includes('[data-message-bubble]') && conversationCss.includes('.md-code-block')
   && client.includes('.dshst-setRow--rainbowFollow') && client.includes('.dshst-segBtn:focus-visible') && client.includes('.md-code-block') && !client.includes('.dshst-devOpenBtn')
-&& read('build.mjs').includes("'timeline.css', 'conversation.css', 'composer.css', 'depth.css', ...(DEV ? ['dev.css'] : [])"));
+&& read('build.mjs').includes("'timeline.css', 'conversation.css', 'composer.css', 'depth.css', 'newyear.css', ...(DEV ? ['dev.css'] : [])"));
 check('conversation 外观只读且静态：选中宿主稳定属性，门控于 data-dshst-ui；不接管 DOM、不写整卡滤镜或关键帧', conversationCss.includes('data-window-drag')
   && conversationCss.includes('[data-conversation-tabs]') && conversationCss.includes('[data-composer-card]:focus-within')
   && !/querySelector|MutationObserver|ResizeObserver|addEventListener|setInterval|setTimeout|requestAnimationFrame/.test(conversationCss)
@@ -121,7 +123,7 @@ check('.gitignore 不再忽略 CHANGELOG.md；仅本地审计草稿使用 docs/A
     && !rules.some((line) => line.includes('docs/audits'));
 })());
 check('生产非词典源文件无硬编码 CJK 文案（dev 面板除外）：设置入口旧宿主回退不匹配可见标签', (() => {
-  const files = ['bridge.js', 'plugin.js', 'store.js', 'rail.js', 'rail-actions.js', 'rail-drag.js', 'rail-geometry.js', 'rail-grip.js', 'rail-host.js', 'rail-overlays.js', 'rail-overlays-view.js', 'rail-surface-view.js', 'picker-controls.js', 'settings.js', 'timeline.js'];
+  const files = ['bridge.js', 'plugin.js', 'store.js', 'rail.js', 'rail-actions.js', 'rail-drag.js', 'rail-geometry.js', 'rail-grip.js', 'rail-host.js', 'rail-overlays.js', 'rail-overlays-view.js', 'rail-surface-view.js', 'picker-controls.js', 'settings.js', 'timeline.js', 'newyear.js'];
   return files.every((name) => !/[\u3400-\u9fff]/.test(read('src/' + name)))
     && pluginJs.includes("id: 'sidebar-tuner'")
     && read('src/rail.js').includes('dshstSettingsOpenCleanup');
@@ -135,6 +137,14 @@ check('覆盖率工具与运行时 Node 口径分离：开发工具早检 >=22.8
   && coverageScript.includes('const missingSources = missingCoverageSources(srcScripts, MIN_LINE_COVERAGE);')
   && coverageScript.includes('thresholdFailed = true;')
   && pluginJs.includes("if (typeof dshstSettingsOpenCleanup === 'function') dshstSettingsOpenCleanup();"));
+check('新岁星火是本地跨年窗口的一次性装饰：年度去重、彩色取样、aria 隐藏粒子、礼签状态、一次性清理与 reduced-motion', newYearJs.includes("const DSHST_NEWYEAR_SEEN_KEY = 'dsh-sidebar-tuner:newyear-seen';")
+  && newYearJs.includes('function dshstNewYearWindow(now)') && newYearJs.includes('month === 0 && day >= 1 && day <= 3')
+  && newYearJs.includes('month === 11 && day === 31 && date.getHours() >= 20')
+  && newYearJs.includes('function dshstNewYearClaim(storage, now)') && newYearJs.includes('window.clearTimeout(timerRef.current)')
+  && newYearJs.includes("nav.querySelectorAll('.dshst-railBtn')")
+  && read('src/rail-surface-view.js').includes("'dshst-newyear-sparks', 'aria-hidden': 'true'")
+  && newYearCss.includes('prefers-reduced-motion: reduce') && newYearCss.includes('dshst-newyear-toast')
+  && newYearCss.includes('pointer-events: none') && !newYearCss.includes('!important') && !newYearCss.includes('backdrop-filter'));
 
 console.log(`\n${failed ? `${failed} 项未通过` : '全部通过'}（${passed} 条静态不变量；行为由 npm test + npm run test:e2e 验证）`);
 if (failed) process.exitCode = 1;

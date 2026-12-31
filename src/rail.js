@@ -484,6 +484,10 @@ function SidebarRail(props) {
   const railWidthPx = nativeCollapsed ? 40 : (DSHST_RAIL_WIDTHS[store.railWidth] || DSHST_RAIL_WIDTHS.comfortable);
   const iconPx = DSHST_ICON_SIZES[store.iconSize] || DSHST_ICON_SIZES.medium;
   useDshstNativeCollapsedFlag(store.enabled !== false, nativeCollapsed);
+  const newYear = useDshstNewYearSpark({
+    available: geom !== null && store.enabled !== false && !foldedFloating,
+    navRef,
+  });
 
   // Master switch off: render none of the plugin's overlay UI (rail, tips,
   // menus, icon pickers, drag ghost, collapsed restore handle). All hooks
@@ -497,6 +501,6 @@ function SidebarRail(props) {
     drag, overlays, grip, tipBind, hideTip: tip.hide, select, foldRail, unfoldRail,
     menu, picker, wsPicker, colorPicker, menuRef,
     pickIcon, pickWorkspaceIcon, pickColor, toggleHidden, resetState,
-    navRef, tipNode: tip.node,
+    navRef, tipNode: tip.node, newYear,
   });
 }

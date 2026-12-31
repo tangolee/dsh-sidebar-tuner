@@ -1,0 +1,110 @@
+/* ---------------------------------------------------------------------------
+ * 0.5.15 — New Year spark. One-shot, local-time seasonal decoration around
+ * the colored icon rail. Decorative nodes are pointer-events:none and removed
+ * by the hook after <2s. Motion is transform/opacity/box-shadow only.
+ * ------------------------------------------------------------------------- */
+body[data-dshst-ui]:not([data-dshst-off]) .dshst-rail.is-newyear-spark .dshst-railBtn {
+  animation: dshst-newyear-twinkle 780ms cubic-bezier(0.22, 0.8, 0.3, 1) both;
+}
+body[data-dshst-ui]:not([data-dshst-off]) .dshst-rail.is-newyear-spark .dshst-railBtn:nth-of-type(2) { animation-delay: 34ms; }
+body[data-dshst-ui]:not([data-dshst-off]) .dshst-rail.is-newyear-spark .dshst-railBtn:nth-of-type(3) { animation-delay: 68ms; }
+body[data-dshst-ui]:not([data-dshst-off]) .dshst-rail.is-newyear-spark .dshst-railBtn:nth-of-type(4) { animation-delay: 102ms; }
+body[data-dshst-ui]:not([data-dshst-off]) .dshst-rail.is-newyear-spark .dshst-railBtn:nth-of-type(5) { animation-delay: 136ms; }
+body[data-dshst-ui]:not([data-dshst-off]) .dshst-rail.is-newyear-spark .dshst-railBtn:nth-of-type(6) { animation-delay: 170ms; }
+body[data-dshst-ui]:not([data-dshst-off]) .dshst-rail.is-newyear-spark .dshst-railBtn:nth-of-type(7) { animation-delay: 204ms; }
+body[data-dshst-ui]:not([data-dshst-off]) .dshst-rail.is-newyear-spark .dshst-railBtn:nth-of-type(8) { animation-delay: 238ms; }
+body[data-dshst-ui]:not([data-dshst-off]) .dshst-rail.is-newyear-spark .dshst-railBtn:nth-of-type(9) { animation-delay: 272ms; }
+body[data-dshst-ui]:not([data-dshst-off]) .dshst-rail.is-newyear-spark .dshst-railBtn:nth-of-type(10) { animation-delay: 306ms; }
+body[data-dshst-ui]:not([data-dshst-off]) .dshst-rail.is-newyear-spark .dshst-railBtn:nth-of-type(11) { animation-delay: 340ms; }
+body[data-dshst-ui]:not([data-dshst-off]) .dshst-rail.is-newyear-spark .dshst-railBtn:nth-of-type(12) { animation-delay: 374ms; }
+body[data-dshst-ui]:not([data-dshst-off]) .dshst-rail.is-newyear-spark .dshst-railBtn:nth-of-type(13) { animation-delay: 408ms; }
+body[data-dshst-ui]:not([data-dshst-off]) .dshst-rail.is-newyear-spark .dshst-railBtn:nth-of-type(14) { animation-delay: 442ms; }
+body[data-dshst-ui]:not([data-dshst-off]) .dshst-rail.is-newyear-spark .dshst-railBtn:nth-of-type(15) { animation-delay: 476ms; }
+body[data-dshst-ui]:not([data-dshst-off]) .dshst-rail.is-newyear-spark .dshst-railBtn:nth-of-type(16) { animation-delay: 510ms; }
+
+@keyframes dshst-newyear-twinkle {
+  0%, 100% {
+    transform: translateY(0) scale(1);
+    box-shadow: 0 0 0 0 transparent;
+  }
+  24% {
+    transform: translateY(-3px) scale(1.12);
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, currentColor 42%, transparent),
+      0 0 13px color-mix(in srgb, currentColor 38%, transparent);
+  }
+  52% {
+    transform: translateY(0) scale(1.025);
+    box-shadow:
+      0 0 0 1px color-mix(in srgb, currentColor 20%, transparent),
+      0 0 7px color-mix(in srgb, currentColor 18%, transparent);
+  }
+}
+
+body[data-dshst-ui]:not([data-dshst-off]) .dshst-newyear-sparks {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  overflow: hidden;
+  pointer-events: none;
+}
+body[data-dshst-ui]:not([data-dshst-off]) .dshst-newyear-particle {
+  position: absolute;
+  width: var(--ny-size, 4px);
+  height: var(--ny-size, 4px);
+  margin: calc(var(--ny-size, 4px) / -2) 0 0 calc(var(--ny-size, 4px) / -2);
+  border-radius: 50%;
+  background: var(--ny-color, #fbbf24);
+  opacity: 0;
+  pointer-events: none;
+  animation: dshst-newyear-spark 860ms cubic-bezier(0.16, 0.72, 0.28, 1) var(--ny-delay, 0ms) both;
+}
+body[data-dshst-ui]:not([data-dshst-off]) .dshst-newyear-particle.is-star {
+  border-radius: 0;
+  clip-path: polygon(50% 0, 61% 38%, 100% 50%, 61% 62%, 50% 100%, 39% 62%, 0 50%, 39% 38%);
+}
+@keyframes dshst-newyear-spark {
+  0% { opacity: 0; transform: translate(0, 0) scale(0.35) rotate(0deg); }
+  14% { opacity: 1; transform: translate(var(--ny-mdx, 3.6px), var(--ny-mdy, -2.2px)) scale(1) rotate(var(--ny-mrot, 9deg)); }
+  100% { opacity: 0; transform: translate(var(--ny-dx, 20px), var(--ny-dy, -12px)) scale(0.55) rotate(var(--ny-rot, 90deg)); }
+}
+
+body[data-dshst-ui]:not([data-dshst-off]) .dshst-newyear-toast {
+  position: fixed;
+  z-index: 61;
+  box-sizing: border-box;
+  max-width: calc(100vw - 16px);
+  padding: 7px 12px 8px;
+  border: 1px solid color-mix(in srgb, #f59e0b 34%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--dsw-alias-bg-layer-2, #ffffff) 94%, #fbbf24);
+  color: var(--dsw-alias-label-primary, #222733);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.48),
+    0 7px 18px -11px rgb(120 72 10 / 0.42),
+    0 1px 2px rgb(15 23 42 / 0.08);
+  font: 600 12.5px/1.25 system-ui, -apple-system, "Segoe UI", "Microsoft YaHei", sans-serif;
+  letter-spacing: 0.015em;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: dshst-newyear-toast 1900ms ease both;
+}
+@keyframes dshst-newyear-toast {
+  0% { opacity: 0; transform: translateY(4px) scale(0.96); }
+  10%, 78% { opacity: 1; transform: translateY(0) scale(1); }
+  100% { opacity: 0; transform: translateY(-3px) scale(0.985); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body[data-dshst-ui]:not([data-dshst-off]) .dshst-rail.is-newyear-spark .dshst-railBtn {
+    animation: none;
+  }
+  body[data-dshst-ui]:not([data-dshst-off]) .dshst-newyear-particle {
+    display: none;
+  }
+  body[data-dshst-ui]:not([data-dshst-off]) .dshst-newyear-toast {
+    animation: none;
+    opacity: 1;
+    transform: none;
+  }
+}

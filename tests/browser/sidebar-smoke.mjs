@@ -52,6 +52,20 @@ await new Promise((resolveListen) => server.listen(0, '127.0.0.1', resolveListen
 const { port } = server.address();
 const baseUrl = `http://127.0.0.1:${port}/`;
 const browser = await chromium.launch({ executablePath: chromePath, headless: true });
+const installMockClock = (initialNow) => {
+  const RealDate = Date;
+  let now = initialNow;
+  class MockDate extends RealDate {
+    constructor(...args) {
+      if (args.length === 0) super(now);
+      else super(...args);
+    }
+    static now() { return now; }
+  }
+  Object.setPrototypeOf(MockDate, RealDate);
+  window.Date = MockDate;
+  window.__dshstSetNow = (value) => { now = value; };
+};
 const screenshotDir = process.env.SMOKE_SCREENSHOT_DIR ? resolve(process.env.SMOKE_SCREENSHOT_DIR) : null;
 async function capture(page, name) {
   if (!screenshotDir) return;
@@ -61,7 +75,8 @@ async function capture(page, name) {
 
 let failed = false;
 try {
-  const context = await browser.newContext({ viewport: { width: 1500, height: 900 }, locale: 'zh-CN', colorScheme: 'light' });
+  const context = await browser.newContext({ viewport: { width: 1500, height: 900 }, locale: 'zh-CN', colorScheme: 'light', timezoneId: 'Asia/Shanghai' });
+  await context.addInitScript(installMockClock, Date.parse('2026-06-15T12:00:00+08:00'));
   const page = await context.newPage();
   const pageErrors = [];
   const consoleErrors = [];
@@ -1127,6 +1142,91 @@ try {
     document.body.setAttribute('data-dshst-depth', 'restrained');
   });
 
+  // 0.5.15 New Year spark: inactive by default under the mocked clock; the
+  // seasonal rail-menu entry appears only inside the window and replays the
+  // one-shot colored-icon celebration without taking focus.
+  assert.equal(await page.locator('.dshst-newyear-toast').count(), 0, 'outside the New Year window no decoration exists');
+  await page.evaluate((now) => window.__dshstSetNow(now), Date.parse('2026-12-31T23:30:00+08:00'));
+  await page.locator('.dshst-rail [data-dshst-id="files"]').click({ button: 'right' });
+  await page.waitForSelector('.dshst-menu[role="menu"]');
+  const replayEntry = page.locator('.dshst-menu [role="menuitem"]').filter({ hasText: '重看新年星火' });
+  assert.equal(await replayEntry.count(), 1, 'seasonal replay entry is offered during the window');
+  await replayEntry.click();
+  await page.waitForSelector('.dshst-newyear-toast[role="status"]');
+  const sparkInfo = await page.evaluate(() => {
+    const rail = document.querySelector('.dshst-rail');
+    const toast = document.querySelector('.dshst-newyear-toast');
+    const particles = [...document.querySelectorAll('.dshst-newyear-particle')];
+    const stars = particles.filter((node) => node.classList.contains('is-star'));
+    return {
+      railAnimated: rail.classList.contains('is-newyear-spark'),
+      buttonAnimation: getComputedStyle(rail.querySelector('.dshst-railBtn')).animationName,
+      toastText: toast.textContent,
+      toastRole: toast.getAttribute('role'),
+      toastPointer: getComputedStyle(toast).pointerEvents,
+      particleCount: particles.length,
+      starCount: stars.length,
+      colors: [...new Set(particles.map((node) => node.style.getPropertyValue('--ny-color')))],
+      particlesHidden: document.querySelector('.dshst-newyear-sparks').getAttribute('aria-hidden'),
+      sparksPointer: getComputedStyle(document.querySelector('.dshst-newyear-sparks')).pointerEvents,
+    };
+  });
+  assert.equal(sparkInfo.railAnimated, true);
+  assert.equal(sparkInfo.buttonAnimation, 'dshst-newyear-twinkle');
+  assert.match(sparkInfo.toastText, /新年快乐.*2027/);
+  assert.equal(sparkInfo.toastRole, 'status');
+  assert.equal(sparkInfo.toastPointer, 'none');
+  assert.ok(sparkInfo.particleCount >= 10, 'colored rail buttons emit decorative particles');
+  assert.ok(sparkInfo.starCount >= 1, 'mixture of round sparks and little stars');
+  assert.ok(sparkInfo.colors.length >= 2, 'particles inherit multiple rail colors and festive gold');
+  assert.equal(sparkInfo.particlesHidden, 'true');
+  assert.equal(sparkInfo.sparksPointer, 'none');
+  await page.waitForSelector('.dshst-newyear-toast', { state: 'detached', timeout: 3500 });
+  assert.equal(await page.locator('.dshst-newyear-particle').count(), 0, 'one-shot particles are removed automatically');
+  assert.equal(await page.locator('.dshst-rail').evaluate((node) => node.classList.contains('is-newyear-spark')), false);
+  assert.deepEqual(pageErrors, [], 'New Year spark caused no page errors');
+  assert.deepEqual(consoleErrors, [], 'New Year spark caused no console errors');
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.locator('.dshst-rail [data-dshst-id="files"]').click({ button: 'right' });
+  await page.waitForSelector('.dshst-menu[role="menu"]');
+  await page.locator('.dshst-menu [role="menuitem"]').filter({ hasText: '重看新年星火' }).click();
+  await page.waitForSelector('.dshst-newyear-toast[role="status"]');
+  const reducedSpark = await page.evaluate(() => {
+    const rail = document.querySelector('.dshst-rail');
+    const toast = document.querySelector('.dshst-newyear-toast');
+    return {
+      particles: document.querySelectorAll('.dshst-newyear-particle').length,
+      buttonAnimation: getComputedStyle(rail.querySelector('.dshst-railBtn')).animationName,
+      toastAnimation: getComputedStyle(toast).animationName,
+      toastOpacity: getComputedStyle(toast).opacity,
+      toastText: toast.textContent,
+    };
+  });
+  assert.equal(reducedSpark.particles, 0, 'reduced motion suppresses flying particles');
+  assert.equal(reducedSpark.buttonAnimation, 'none');
+  assert.equal(reducedSpark.toastAnimation, 'none');
+  assert.equal(reducedSpark.toastOpacity, '1');
+  assert.match(reducedSpark.toastText, /新年快乐.*2027/);
+  await page.waitForSelector('.dshst-newyear-toast', { state: 'detached', timeout: 3500 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+
+  // First active-window visit auto-plays once. Reloading the same year stays quiet.
+  const newYearContext = await browser.newContext({ viewport: { width: 1500, height: 900 }, locale: 'zh-CN', colorScheme: 'light', timezoneId: 'Asia/Shanghai' });
+  await newYearContext.addInitScript(installMockClock, Date.parse('2027-01-01T20:00:00+08:00'));
+  const newYearPage = await newYearContext.newPage();
+  await newYearPage.goto(baseUrl);
+  await newYearPage.waitForFunction(() => window.__sidebarFixtureReady === true);
+  await newYearPage.waitForSelector('.dshst-newyear-toast[role="status"]');
+  assert.match(await newYearPage.locator('.dshst-newyear-toast').textContent(), /新年快乐.*2027/);
+  assert.equal(await newYearPage.evaluate(() => localStorage.getItem('dsh-sidebar-tuner:newyear-seen')), '2027');
+  await newYearPage.waitForSelector('.dshst-newyear-toast', { state: 'detached', timeout: 3500 });
+  await newYearPage.reload();
+  await newYearPage.waitForFunction(() => window.__sidebarFixtureReady === true);
+  await newYearPage.waitForTimeout(350);
+  assert.equal(await newYearPage.locator('.dshst-newyear-toast').count(), 0, 'auto spark is once per season');
+  await newYearContext.close();
+
   // A-02/A-17: the account-menu host shape is opened by the first menuitem
   // (no localized label matching), then the Settings nav reveals this plugin's
   // section. Track timers to prove the reveal poll is cleaned up after success.
@@ -1323,6 +1423,7 @@ try {
   console.log('  settings logic: icon gap in rail group, text & terminal group, rainbow-follow dependency');
   console.log('  settings opener: account-menu first item (label-independent) reaches plugin section; reveal interval cleaned');
   console.log('  unmount: pending legacy settings opener timeout/observer cancelled before plugin teardown completes');
+  console.log('  new year spark: auto once per season in local window, colorful one-shot particles, replay entry, reduced-motion static greeting and cleanup');
   console.log('  legacy conflict: non-blocking role=alert notice (closeable), 0.5 cleanup removes style/body depth attrs');
   console.log('  css cascade: owned overrides, rainbow/typography/row-height/off states and reduced-motion win without !important');
   console.log('  dark rows: light elevation preserved; dark texture remains flat with paint shadows removed while tactile head-lift stays');

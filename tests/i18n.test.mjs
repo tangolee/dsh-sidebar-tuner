@@ -104,7 +104,7 @@ test('ui catalog: rail, menus, picker, workspace menu and legacy alert cover all
     'color.apply', 'color.auto.rail', 'color.auto.workspace', 'color.custom', 'color.hex',
     'color.note.rail', 'color.note.workspace', 'color.palette', 'color.title',
     'fold', 'footer.collapse', 'footer.expand', 'grip', 'home', 'legacy.alert',
-    'menu.change', 'menu.color', 'menu.hide', 'menu.reset', 'menu.show', 'menu.title', 'nav',
+    'menu.change', 'menu.color', 'menu.hide', 'menu.newyear', 'menu.reset', 'menu.show', 'menu.title', 'nav', 'newyear.greeting',
     'picker.close', 'picker.library', 'picker.native', 'picker.note', 'picker.restore',
       'picker.search', 'picker.title', 'settings', 'unfold',
     'workspace.change', 'workspace.color', 'workspace.native', 'workspace.note',

@@ -289,6 +289,11 @@ async function main() {
     browser = await chromium.launch({ executablePath: CHROME_PATH, headless: true });
     const chromeVersion = browser.version();
     const context = await browser.newContext({ viewport: { width: 1280, height: 822 }, deviceScaleFactor: 1, colorScheme: 'light', reducedMotion: 'no-preference', locale: 'zh-CN' });
+    await context.addInitScript(() => {
+      const now = new Date();
+      const year = now.getMonth() === 0 && now.getDate() <= 3 ? now.getFullYear() : now.getFullYear() + 1;
+      localStorage.setItem('dsh-sidebar-tuner:newyear-seen', String(year));
+    });
     const page = await context.newPage();
     page.setDefaultTimeout(30000);
     const infoLogs = [];

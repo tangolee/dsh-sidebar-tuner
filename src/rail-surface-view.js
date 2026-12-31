@@ -14,7 +14,7 @@ function RailSurfaceView(props) {
     drag, overlays, grip, tipBind, hideTip, select, foldRail, unfoldRail,
     menu, picker, wsPicker, colorPicker, menuRef,
     pickIcon, pickWorkspaceIcon, pickColor, toggleHidden, resetState,
-    navRef, tipNode,
+    navRef, tipNode, newYear,
   } = props;
   const dragId = drag.dragId;
   const ghostRef = drag.ghostRef;
@@ -87,7 +87,8 @@ function RailSurfaceView(props) {
     className: 'dshst-rail'
       + (floatingStyle ? ' dshst-rail--floating' : '')
       + (nativeCollapsed ? ' dshst-rail--collapsed-native' : '')
-      + (dragId === null ? '' : ' is-dragging'),
+      + (dragId === null ? '' : ' is-dragging')
+      + (newYear && newYear.spark ? ' is-newyear-spark' : ''),
     'aria-label': navLabel,
     'data-dshst-rail': '',
     'data-dshst-ready': geom ? '1' : undefined,
@@ -113,6 +114,8 @@ function RailSurfaceView(props) {
     onOpenIconPicker: overlays.openIconPicker,
     onOpenRailColorPicker: overlays.openRailColorPicker,
     onToggleHidden: toggleHidden,
+    newYearYear: newYear ? newYear.activeYear : null,
+    onReplayNewYear: newYear ? newYear.replay : null,
     onReset: resetState,
     onClose: overlays.closeMenu,
   });
@@ -148,6 +151,36 @@ function RailSurfaceView(props) {
     if (entry) ghostNode = ReactDOM.createPortal(h('div', { className: 'dshst-railGhost', ref: ghostRef, 'aria-hidden': 'true' }, dshstEntryGlyph(entry, false, store, iconPx)), document.body);
   }
 
+  let newYearNode = null;
+  if (newYear && newYear.spark) {
+    const spark = newYear.spark;
+    const sparks = spark.particles.length === 0 ? null : h('div', { className: 'dshst-newyear-sparks', 'aria-hidden': 'true' },
+      spark.particles.map((particle, index) => h('i', {
+        key: index,
+        className: 'dshst-newyear-particle' + (particle.star ? ' is-star' : ''),
+        style: {
+          left: particle.left + 'px',
+          top: particle.top + 'px',
+          '--ny-dx': particle.dx + 'px',
+          '--ny-dy': particle.dy + 'px',
+          '--ny-rot': particle.rotation + 'deg',
+          '--ny-mdx': particle.midDx + 'px',
+          '--ny-mdy': particle.midDy + 'px',
+          '--ny-mrot': particle.midRotation + 'deg',
+          '--ny-size': particle.size + 'px',
+          '--ny-delay': particle.delay + 'ms',
+          '--ny-color': particle.color,
+        },
+      })));
+    const toast = h('div', {
+      className: 'dshst-newyear-toast',
+      role: 'status',
+      'aria-live': 'polite',
+      style: { left: spark.toastLeft + 'px', top: spark.toastTop + 'px' },
+    }, dshstUI('newyear.greeting', { year: spark.year }));
+    newYearNode = ReactDOM.createPortal(h(React.Fragment, null, sparks, toast), document.body);
+  }
+
   if (foldedFloating) {
     const unfoldLabel = dshstUI('unfold');
     const handleTop = Math.min(window.innerHeight - 48, Math.max(8, railTopPx));
@@ -161,5 +194,5 @@ function RailSurfaceView(props) {
     return h(React.Fragment, null, handle, tipNode);
   }
 
-  return h(React.Fragment, null, railNode, tipNode, menuNode, pickerNode, ghostNode);
+  return h(React.Fragment, null, railNode, tipNode, menuNode, pickerNode, ghostNode, newYearNode);
 }
