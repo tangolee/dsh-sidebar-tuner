@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.15-alpha.5 — 2026-12-31
+
+`0.5.15-alpha.5` 把 `dshstGetState()` 的只读契约落实为深层冻结快照（A-07），内部所有写回仍通过 `dshstSetState` 的可变草稿完成。
+
+### 加固：状态缓存只读契约（A-07）
+
+- 新增 `dshstDeepFreeze()`，对 sanitize 后的顶层状态、数组（`order` / `hidden` / `fontFeatures`）与嵌套映射（`icons` / `workspaceIcons` / `workspaceColors` / `railColors`）递归 `Object.freeze`。
+- `dshstGetState()` 首次加载缓存后冻结，`dshstSetState()` 每次生成新缓存后冻结；JSDoc 明确返回只读快照、写操作必须走 `dshstSetState`。`dshstSetState` 的 mutator 仍拿到可变 `draft`，正常写回不受影响。
+- 新增单测：断言顶层与嵌套数组/映射均已冻结，严格模式下直接改顶层字段、push 数组、写 `icons` / `workspaceColors` 均抛 `TypeError`；再次 `dshstSetState` 后新快照仍冻结且值已更新。
+- 验证：静态门禁 21/21、单测 58/58、build 产物一致、timeline + sidebar 浏览器 smoke 通过。
+
 ## 0.5.15-alpha.4 — 2026-12-31
 
 `0.5.15-alpha.4` 收紧 body 发布/清理的对称性（A-05）：旧宿主冲突手工清理不再漏掉 `data-dshst-depth` 与 `data-dshst-card-depth`。

@@ -307,6 +307,16 @@ function dshstHasCustomState(state) {
   return false;
 }
 
+/** Deep-freeze the sanitized state snapshot (objects and arrays) so callers of
+ *  dshstGetState() cannot bypass sanitize/persist by mutating the cache. */
+function dshstDeepFreeze(value) {
+  if (!value || typeof value !== 'object' || Object.isFrozen(value)) return value;
+  for (const key of Object.keys(value)) dshstDeepFreeze(value[key]);
+  return Object.freeze(value);
+}
+
+/** Return the current state snapshot as a deeply frozen, read-only object.
+ *  Use dshstSetState() (mutator receives a mutable draft) for all writes. */
 function dshstGetState() {
   if (dshstStateCache !== null) return dshstStateCache;
   let hadStoredState = true;
@@ -319,6 +329,7 @@ function dshstGetState() {
     dshstStateCache = dshstDefaultState();
   }
   if (!hadStoredState) dshstStartLegacyMigration();
+  dshstStateCache = dshstDeepFreeze(dshstStateCache);
   return dshstStateCache;
 }
 
@@ -367,7 +378,7 @@ function dshstSetState(mutator) {
     try { if (typeof dshstLog === 'function') dshstLog('state mutation failed', e); } catch (logError) { /* logging is best effort */ }
     return prev;
   }
-  dshstStateCache = dshstSanitizeState(next);
+  dshstStateCache = dshstDeepFreeze(dshstSanitizeState(next));
   try { window.localStorage.setItem(DSHST_STATE_KEY, JSON.stringify(dshstStateCache)); } catch (e) { /* private mode */ }
   try { window.localStorage.setItem('dst-foot-folded', dshstStateCache.footFolded ? '1' : '0'); } catch (e) { /* private mode */ }
   for (const listener of Array.from(dshstStateListeners)) {

@@ -375,3 +375,18 @@ test('setState: mutator throw rolls back atomically without persist or listeners
   assert.equal(memory.get('dst-foot-folded'), mirrorBefore);
   assert.equal(logs.some((args) => args[0] === 'state mutation failed'), true);
 });
+
+test('getState: returns a deeply frozen read-only snapshot; nested writes are rejected', () => {
+  const state = api.dshstGetState();
+  assert.equal(Object.isFrozen(state), true);
+  for (const key of ['order', 'hidden', 'fontFeatures', 'icons', 'workspaceIcons', 'workspaceColors', 'railColors']) {
+    assert.equal(Object.isFrozen(state[key]), true, `${key} is frozen`);
+  }
+  assert.throws(() => { state.listScale = 1.33; }, /TypeError/);
+  assert.throws(() => { state.order.push('bypass'); }, /TypeError/);
+  assert.throws(() => { state.icons.injected = 'star'; }, /TypeError/);
+  assert.throws(() => { state.workspaceColors.w1 = '#112233'; }, /TypeError/);
+  const next = api.dshstSetState((draft) => { draft.listScale = 1.05; return draft; });
+  assert.equal(Object.isFrozen(next), true);
+  assert.equal(api.dshstGetState().listScale, 1.05);
+});
