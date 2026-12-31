@@ -46,6 +46,8 @@ function dshstLocaleBase() {
   return ['zh', 'en', 'ja', 'es', 'fr', 'de', 'ru', 'pt'].includes(base) ? base : 'en';
 }
 
+/** @internal Test/helper convenience for Chinese locale checks; production UI
+ *  should branch on dshstLocaleBase() or translated keys instead. */
 function dshstIsZh() {
   return dshstLocaleBase() === 'zh';
 }
@@ -105,7 +107,8 @@ function dshstFmtEm(value) {
 function dshstFmtTimes(value) {
   return dshstT('common', 'units.times', { value: dshstFmtNumber(value, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) });
 }
-/** CLDR plural selection for future count strings: dshstPlural(n, 'items') → items.one/items.other */
+/** @internal Reserved public helper (documented in README) for future count
+ *  strings; no production copy uses plural forms yet. */
 function dshstPlural(ns, count, baseKey, params) {
   let category = 'other';
   try { category = new Intl.PluralRules(dshstLocaleId()).select(count); } catch (e) { /* other */ }
@@ -115,6 +118,8 @@ function dshstPlural(ns, count, baseKey, params) {
   const has = table.en && Object.prototype.hasOwnProperty.call(table.en, key);
   return dshstT(ns, has ? key : baseKey + '.other', merged);
 }
+/** @internal Reserved localized date helper for future date labels; current
+ *  production UI does not render dates through it yet. */
 function dshstFmtDate(value, options) {
   try { return new Intl.DateTimeFormat(dshstLocaleId(), options || { dateStyle: 'medium' }).format(value instanceof Date ? value : new Date(value)); } catch (e) { return String(value); }
 }

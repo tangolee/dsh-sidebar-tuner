@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.15-alpha.7 — 2026-12-31
+
+`0.5.15-alpha.7` 为测试/预留 i18n 辅助补文档标注（A-14），不改变任何翻译、格式化或公开行为。
+
+### 文档：预留 i18n 辅助标注（A-14）
+
+- `src/i18n.js`：`dshstIsZh` 标注 `@internal`（生产界面应使用 `dshstLocaleBase()` 或翻译 key）；`dshstPlural` 标注为 README 已说明的预留公开 helper；`dshstFmtDate` 标注为未来日期标签预留。
+- 保留三个函数及现有 i18n 单测，避免破坏未来使用与测试覆盖；本项只补语义标注与 CHANGELOG。
+- 验证：静态门禁 22/22、单测 58/58、build 产物一致、timeline + sidebar 浏览器 smoke 通过。
+
 ## 0.5.15-alpha.6 — 2026-12-31
 
 `0.5.15-alpha.6` 清理仓库忽略规则与实际跟踪状态的矛盾（A-12）。
