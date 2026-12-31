@@ -101,7 +101,7 @@ npm run test:e2e
 
 ### 2.2 npm 冷却结束后配置 Trusted Publisher
 
-冷却预计 **2027-01-01 13:06（Asia/Shanghai）左右**结束，以 npm 页面实际为准。此前不要做 npm login/trust/publish，也不要使用旧 bypass key。
+**以操作者最终规则为准：2027-01-01 20:00（Asia/Shanghai）以前禁止任何 npm 操作**，即使 npm 页面显示冷却更早结束也等到 20:00。此前不要做 npm login/trust/view/publish，也不要使用旧 bypass key。
 
 ```powershell
 npm login --registry=https://registry.npmjs.org/
@@ -119,6 +119,15 @@ npm trust list dsh-sidebar-tuner
 - Allow：`npm publish`
 
 旧 key 文件 `<旧机 npmkey 目录>/npm临时30天发布key.txt（已作废，不再使用）` 不要再用；恢复码 `<旧机 npmkey 目录>/npm_recovery_codes.txt（敏感，绝不提交）` 不要公开/提交。
+
+发布工作流默认不执行 npm 发布。Trusted Publisher 生效后才打开门禁，并保留 GitHub-only 能力：
+
+```powershell
+gh variable set NPM_TRUSTED_PUBLISH_ENABLED --body true
+gh variable list
+```
+
+未设置或值为 `false` 时，`release.yml` 仍运行构建/校验/打包并创建或更新 GitHub Release，但跳过 npm publish 步骤。
 
 ### 2.3 收口 `0.5.15` 正式版（在 alpha 分支上）
 
@@ -175,33 +184,19 @@ npm trust list dsh-sidebar-tuner
 
 ### 2.4 合并 main 并发布
 
-**先确认 Trusted Publisher 已配置成功再打 tag。**
+0.5.15 支持先发 GitHub、后发 npm：
+
+- GitHub-only 先行：合并 `main` 后推送稳定 tag `v0.5.15`；在 `NPM_TRUSTED_PUBLISH_ENABLED` 未设置或为 `false` 时，工作流只验证、打包、发布 GitHub Release，npm 步骤跳过。
+- 次日 npm 补发：冷却结束并配置好 Trusted Publisher 后，先确认运行中的工作流没有旧任务，再设置 `NPM_TRUSTED_PUBLISH_ENABLED=true`，对已存在的 tag 手动运行：
 
 ```powershell
-git switch main
-git pull --ff-only
-git merge --ff-only feat/0.5.15-alpha-audit-fixes
-git push origin main
-
-git tag -a v0.5.15 -m "v0.5.15"
-git push origin v0.5.15
-```
-
-- `v0.5.15` 是稳定三段 semver，才会进入 `release.yml`；alpha/beta/rc tag 会被 job `if` 跳过，不要用来发布。
-- `release.yml` 会依次跑 build → 产物一致性 → check → test → coverage → e2e → 提取 CHANGELOG → `npm pack` → OIDC `npm publish --provenance` → GitHub Release。
-- 观察：
-
-```powershell
+gh workflow run release.yml -f tag=v0.5.15
 gh run list --limit 5
 gh run watch <run-id> --exit-status
 ```
 
-若 npm 已发布但后续步骤失败，可重跑幂等工作流：
-
-```powershell
-gh workflow run release.yml -f tag=v0.5.15
-```
-
+- `v0.5.15` 是稳定三段 semver；标签必须已存在并与 package.json 一致。
+- `release.yml` 会依次跑 build → 产物一致性 → check → test → coverage → e2e → 提取 CHANGELOG → `npm pack`；npm 门禁开启时执行 OIDC `npm publish --provenance`，GitHub Release 已存在时用 canonical `npm pack` 资产 `--clobber` 替换。若 npm 已发布但后续失败，可幂等重跑同一 workflow_dispatch。
 - 发布后核对：
 
 ```powershell

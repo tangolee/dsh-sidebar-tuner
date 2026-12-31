@@ -128,6 +128,10 @@ jobs:
           test -f "dist/dsh-sidebar-tuner-$VERSION.tgz"
 
       - name: Publish to npm with Trusted Publishing
+        # Release channels are independent: tags/unset/false may publish the
+        # GitHub Release only; set repository variable
+        # NPM_TRUSTED_PUBLISH_ENABLED=true after cooldown + Trusted Publisher.
+        if: ${{ vars.NPM_TRUSTED_PUBLISH_ENABLED == 'true' }}
         shell: bash
         env:
           VERSION: ${{ steps.version.outputs.version }}
