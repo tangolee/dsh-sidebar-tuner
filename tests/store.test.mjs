@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const source = fs.readFileSync(path.join(root, 'src', 'store.js'), 'utf8');
 const memory = new Map([['dst-foot-folded', '1']]);
+const logs = [];
 const sandbox = {
   window: {
     localStorage: {
@@ -17,9 +18,10 @@ const sandbox = {
   },
   DSHST_LIBRARY: { folder: {}, palette: {}, star: {}, generic: {} },
   console,
+  dshstLog: (...args) => logs.push(args),
 };
 vm.createContext(sandbox);
-vm.runInContext(source + '\nthis.__api = { dshstDefaultState, dshstSanitizeState, dshstCloneState, dshstResetCustomState, dshstHasCustomState, dshstGetState, dshstSetState, dshstMapLegacyOverride, dshstOrderEntries, dshstNormalizeColor };', sandbox);
+vm.runInContext(source + '\nthis.__api = { dshstDefaultState, dshstSanitizeState, dshstCloneState, dshstResetCustomState, dshstHasCustomState, dshstGetState, dshstSetState, dshstSubscribeState, dshstMapLegacyOverride, dshstOrderEntries, dshstNormalizeColor };', sandbox);
 const api = sandbox.__api;
 
 test('defaults: new density/typography/migration-era fields and no custom map', () => {
@@ -325,4 +327,32 @@ test('floating style: legacy alpha persisted names migrate to canonical keys wit
   assert.equal(canonicalWins.floatingOffset, 5);
   const legacyWidth = api.dshstSanitizeState({ buttonSize: 36, railStyle: legacyStyle, railWidth: undefined });
   assert.equal(legacyWidth.railWidth, 'compact');
+});
+
+test('setState: mutator throw rolls back atomically without persist or listeners', () => {
+  const before = api.dshstGetState();
+  const persistedBefore = memory.get('dsh-sidebar-tuner:state');
+  const mirrorBefore = memory.get('dst-foot-folded');
+  let calls = 0;
+  const off = api.dshstSubscribeState(() => { calls += 1; });
+  let result;
+  try {
+    result = api.dshstSetState((s) => {
+      s.listScale = 1.55;
+      s.order.push('partial');
+      s.icons.a = 'palette';
+      throw new Error('boom');
+    });
+  } finally {
+    off();
+  }
+  assert.equal(result, before);
+  assert.equal(api.dshstGetState(), before);
+  assert.equal(api.dshstGetState().listScale, before.listScale);
+  assert.deepEqual(Array.from(api.dshstGetState().order), Array.from(before.order));
+  assert.deepEqual({ ...api.dshstGetState().icons }, { ...before.icons });
+  assert.equal(calls, 0);
+  assert.equal(memory.get('dsh-sidebar-tuner:state'), persistedBefore);
+  assert.equal(memory.get('dst-foot-folded'), mirrorBefore);
+  assert.equal(logs.some((args) => args[0] === 'state mutation failed'), true);
 });

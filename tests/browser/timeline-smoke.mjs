@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
+const PKG_VERSION = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version;
 const HTML = join(ROOT, 'tests', 'browser', 'timeline-fixture.html');
 const CHROME_CANDIDATES = [
   process.env.CHROME_PATH,
@@ -423,7 +424,7 @@ try {
 
   assert.deepEqual(pageErrors, [], 'browser page errors or plugin error-level logs');
   assert.deepEqual(consoleErrors, [], 'browser console errors');
-  assert.equal(infoLogs.filter((line) => line.includes('mounted 0.5.14')).length, 2, 'plugin booted on first load and reload');
+    assert.equal(infoLogs.filter((line) => line.includes(`mounted ${PKG_VERSION}`)).length, 2, 'plugin booted on first load and reload');
   console.log('timeline browser smoke: passed');
   console.log('  settings: native/right default (experimental skin off), real buttons update store and body');
   console.log('  geometry: native+right mirrored; studio+right/left; preview direction; right/left gutters');

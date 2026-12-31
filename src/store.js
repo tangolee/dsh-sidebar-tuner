@@ -359,7 +359,14 @@ function dshstSetState(mutator) {
   const prev = dshstGetState();
   const draft = dshstCloneState(prev);
   let next;
-  try { next = mutator(draft) || draft; } catch (e) { next = draft; }
+  try {
+    next = mutator(draft) || draft;
+  } catch (e) {
+    // A mutator failure must not publish a half-mutated draft. Keep the
+    // previous snapshot untouched (cache, storage, listeners) and log it.
+    try { if (typeof dshstLog === 'function') dshstLog('state mutation failed', e); } catch (logError) { /* logging is best effort */ }
+    return prev;
+  }
   dshstStateCache = dshstSanitizeState(next);
   try { window.localStorage.setItem(DSHST_STATE_KEY, JSON.stringify(dshstStateCache)); } catch (e) { /* private mode */ }
   try { window.localStorage.setItem('dst-foot-folded', dshstStateCache.footFolded ? '1' : '0'); } catch (e) { /* private mode */ }

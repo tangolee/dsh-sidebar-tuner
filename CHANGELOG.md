@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.15-alpha.1 — 2026-12-31
+
+`0.5.15-alpha.1` 启动审计整改 alpha 线。本项修复状态写回的原子性（A-06），并让浏览器 smoke 的挂载版本断言跟随 `package.json`，后续每个 alpha 无需手改测试里的版本字串。
+
+### 修复：mutator 抛异常时原子回滚（A-06）
+
+- `dshstSetState(mutator)` 的 `catch` 不再把改了一半的 `draft` 提交为 `next`；现在记录 `state mutation failed` 日志后直接返回 `prev`，不更新 `dshstStateCache`、不写 `localStorage`、不通知 state listener。
+- 新增 `setState: mutator throw rolls back atomically without persist or listeners` 单测：mutator 修改 `listScale` / `order` / `icons` 后抛出，断言返回引用与缓存保持 `prev`，`dsh-sidebar-tuner:state` 持久化内容、`dst-foot-folded` 镜像和 listener 调用次数均不变，且日志已记录。
+- 验证：静态门禁 20/20、单测 55/55、build 产物一致、timeline + sidebar 浏览器 smoke 通过。生产 `client.js` 与 `client.js.map` 已同步重建。
+
 ## 0.5.14 — 2026-12-29
 
 `0.5.14` 新增两组独立的互动质感三档设置（按钮与会话槽、悬浮卡片），补上拟物会话槽抬头微动效，精简设置页全部说明文案，并整理图标间距、正文与终端、彩虹文件夹跟随开关等设置项逻辑。
