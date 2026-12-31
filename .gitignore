@@ -2,8 +2,7 @@
 override.json
 live.css
 
-# 只在本机维护，不推送
-CHANGELOG.md
+# 只在本机维护，不推送（CHANGELOG.md 是版本化发布记录，不再忽略）
 docs/DEVELOPMENT.md
 
 # 依赖
@@ -22,6 +21,7 @@ Thumbs.db
 # 编辑器
 .vscode/
 .idea/
+# 本地审计草稿忽略；正式审计/ADR 放在未被忽略的 docs/audits/ 入库
 docs/AUDIT-*.md
 *.tgz
 docs/HANDOFF-CI-RELEASE.md

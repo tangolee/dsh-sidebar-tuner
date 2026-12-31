@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.5.15-alpha.6 — 2026-12-31
+
+`0.5.15-alpha.6` 清理仓库忽略规则与实际跟踪状态的矛盾（A-12）。
+
+### 清理：`.gitignore` 与文档策略（A-12）
+
+- 从 `.gitignore` 移除 `CHANGELOG.md`：该文件是版本化发布记录且已被 git 跟踪，旧忽略规则对已跟踪文件无效但会误导新贡献者与自动生成流程。
+- `docs/AUDIT-*.md` 继续作为本地审计草稿忽略，并补注释说明：正式审计/ADR 应放入未被忽略的 `docs/audits/` 入库，不再出现“正式审计被忽略”的歧义。
+- `scripts/check.mjs` 新增第 22 条静态不变量：解析 `.gitignore` 有效规则，断言不忽略 `CHANGELOG.md`、保留本地草稿规则、不误忽略 `docs/audits/`。
+- 验证：静态门禁 **22/22**、单测 58/58、build 产物一致、timeline + sidebar 浏览器 smoke 通过。
+
 ## 0.5.15-alpha.5 — 2026-12-31
 
 `0.5.15-alpha.5` 把 `dshstGetState()` 的只读契约落实为深层冻结快照（A-07），内部所有写回仍通过 `dshstSetState` 的可变草稿完成。

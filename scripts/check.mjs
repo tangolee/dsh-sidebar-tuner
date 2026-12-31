@@ -26,6 +26,7 @@ const timelineJs = read('src/timeline.js');
 const bridgeJs = read('src/bridge.js');
 const railHostJs = read('src/rail-host.js');
 const pluginJs = read('src/plugin.js');
+const gitignore = read('.gitignore');
 
 let failed = 0;
 let passed = 0;
@@ -110,6 +111,12 @@ check('body 发布/清理统一登记：18 属性 + 10 变量同源，手工冲�
     && pluginJs.includes('dshstClearBodyPublications();')
     && !rawLiteral.test(railHostJs) && !rawLiteral.test(timelineJs)
     && /dshstClearBodyPublications\(\);/.test(client);
+})());
+check('.gitignore 不再忽略 CHANGELOG.md；仅本地审计草稿使用 docs/AUDIT-*.md，正式审计走 docs/audits/', (() => {
+  const rules = gitignore.split(/\r?\n/).map((line) => line.trim()).filter((line) => line && !line.startsWith('#'));
+  return !rules.includes('CHANGELOG.md')
+    && rules.includes('docs/AUDIT-*.md')
+    && !rules.some((line) => line.includes('docs/audits'));
 })());
 
 console.log(`\n${failed ? `${failed} 项未通过` : '全部通过'}（${passed} 条静态不变量；行为由 npm test + npm run test:e2e 验证）`);
