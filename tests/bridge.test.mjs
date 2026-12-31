@@ -33,7 +33,7 @@ function makeSandbox() {
     },
   };
   vm.createContext(sandbox);
-  vm.runInContext(source + '\n;this.__api = { dshstWatchSidebar };', sandbox);
+  vm.runInContext(source + '\n;this.__api = { dshstWatchSidebar };', sandbox, { filename: 'src/bridge.js' });
   return {
     api: sandbox.__api,
     observers,
@@ -146,7 +146,7 @@ function makeDomSandbox() {
     },
   };
   vm.createContext(sandbox);
-  vm.runInContext(source + '\n;this.__api = { dshstInstallParts };', sandbox);
+  vm.runInContext(source + '\n;this.__api = { dshstInstallParts };', sandbox, { filename: 'src/bridge.js' });
   return { api: sandbox.__api, intervals, mk, mountSlot(el) { slot = el; }, getSlot: () => slot };
 }
 
@@ -184,7 +184,7 @@ function makeBodyPublicationSandbox() {
   };
   const sandbox = { console, document: { body } };
   vm.createContext(sandbox);
-  vm.runInContext(source + '\n;this.__api = { DSHST_BODY_ATTRS, DSHST_BODY_VARS, dshstClearBodyPublications };', sandbox);
+  vm.runInContext(source + '\n;this.__api = { DSHST_BODY_ATTRS, DSHST_BODY_VARS, dshstClearBodyPublications };', sandbox, { filename: 'src/bridge.js' });
   return { api: sandbox.__api, attrs, vars };
 }
 

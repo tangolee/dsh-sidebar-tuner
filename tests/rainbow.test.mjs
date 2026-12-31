@@ -90,7 +90,8 @@ function makeSandbox(initial) {
     dshstGlyphMarkup() { return '<svg></svg>'; },
   };
   vm.createContext(sandbox);
-  vm.runInContext(controls + '\n' + source + '\n;this.__api = { dshstInstallWorkspaceIcons, dshstRailColorProps };', sandbox);
+  vm.runInContext(controls + '\n;', sandbox, { filename: 'src/picker-controls.js' });
+  vm.runInContext(source + '\n;this.__api = { dshstInstallWorkspaceIcons, dshstRailColorProps };', sandbox, { filename: 'src/rail.js' });
   const attr = (i) => rows[i].getAttribute('data-dshst-rainbow-index');
   return {
     api: sandbox.__api,

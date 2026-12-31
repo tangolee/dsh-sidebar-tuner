@@ -9,7 +9,7 @@ const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const source = fs.readFileSync(path.join(root, 'src', 'picker-controls.js'), 'utf8');
 const sandbox = {};
 vm.createContext(sandbox);
-vm.runInContext(source + '\nthis.__api = { dshstCreatePickerRequestBus, dshstColorGridTargetIndex };', sandbox);
+vm.runInContext(source + '\nthis.__api = { dshstCreatePickerRequestBus, dshstColorGridTargetIndex };', sandbox, { filename: 'src/picker-controls.js' });
 const api = sandbox.__api;
 
 test('picker request bus: icon and colour requests share one queue, stay independent by kind, and flush once on mount', () => {

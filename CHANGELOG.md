@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.5.15-alpha.10 — 2026-12-31
+
+`0.5.15-alpha.10` 新增真实可复现的 VM 源码覆盖率度量（A-09），不再使用 Node 内置模块覆盖率对 VM 源码的无效/不可复现结论。
+
+### 测试基础：V8 inspector 覆盖率与真实阈值（A-09）
+
+- 新增 `scripts/coverage.mjs` 与 `npm run coverage`：在同进程 `node:test`（`isolation: 'none'`）运行全部单测，使用 `inspector.Session.Profiler.startPreciseCoverage` 捕获带 `filename` 的 `vm.runInContext` 脚本覆盖率，再按原始源码行映射统计真实行覆盖（忽略追加的测试导出代码、空行与注释）。
+- 现有 VM 单测（bridge / i18n / picker-controls / rail-geometry / rainbow / store）为 `vm.runInContext` 补 `{ filename: 'src/<file>.js' }`；rainbow 测试先把 `picker-controls.js` 与 `rail.js` 分两次加载，便于分别归属与统计。
+- 实测基线（58 个单测通过）：`bridge.js` 77.8%、`i18n.js` 97.6%、`picker-controls.js` 100%、`rail-geometry.js` 50.0%、`rail.js` 26.3%、`store.js` 95.7%，合计 **81.0%**（2037/2516 行）。原审计所称“纯逻辑模块 98.3%–100%”不准确；`rail-geometry.js` 仅纯函数部分被单测，React Hook 与部分分支未覆盖（需要后续补测，而不是虚报）。
+- 设置最低阈值防止回退：store 95%、i18n 97%、bridge 77%、picker-controls 100%、rail-geometry 50%、rail 26%、合计 80%；低于阈值或单测失败 `npm run coverage` 退出码为 1。
+- 说明：该指标只覆盖 Node 单测实际加载的 VM 源码，不等于全部 18 个源文件、React 组件或 CSS 覆盖率；这些仍由浏览器 smoke / 后续 ESM 化补充。
+- 验证：静态门禁 24/24、单测 58/58、`npm run coverage` 58/58 且全部文件/合计过阈值、build 产物一致、timeline + sidebar 浏览器 smoke 通过。
+
 ## 0.5.15-alpha.9 — 2026-12-31
 
 `0.5.15-alpha.9` 将旧宿主延迟冲突提示从阻塞式 `window.alert` 改为插件内非阻塞提示条（A-15）。

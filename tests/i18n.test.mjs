@@ -26,7 +26,7 @@ vm.runInContext(source + `
   this.__setLocale = (id) => {
     dshstLocaleService = { getSnapshot: () => ({ active: id }), subscribe: () => () => {} };
   };
-`, sandbox);
+`, sandbox, { filename: 'src/i18n.js' });
 const api = sandbox.__api;
 const settings = api.messages.settings;
 const uiMessages = api.messages.ui;

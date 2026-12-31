@@ -21,7 +21,7 @@ const sandbox = {
   dshstLog: (...args) => logs.push(args),
 };
 vm.createContext(sandbox);
-vm.runInContext(source + '\nthis.__api = { dshstDefaultState, dshstSanitizeState, dshstCloneState, dshstResetCustomState, dshstHasCustomState, dshstGetState, dshstSetState, dshstSubscribeState, dshstMapLegacyOverride, dshstOrderEntries, dshstNormalizeColor };', sandbox);
+vm.runInContext(source + '\nthis.__api = { dshstDefaultState, dshstSanitizeState, dshstCloneState, dshstResetCustomState, dshstHasCustomState, dshstGetState, dshstSetState, dshstSubscribeState, dshstMapLegacyOverride, dshstOrderEntries, dshstNormalizeColor };', sandbox, { filename: 'src/store.js' });
 const api = sandbox.__api;
 
 test('defaults: new density/typography/migration-era fields and no custom map', () => {

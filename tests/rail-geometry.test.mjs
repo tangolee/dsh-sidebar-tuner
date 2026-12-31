@@ -9,7 +9,7 @@ const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const source = fs.readFileSync(path.join(root, 'src', 'rail-geometry.js'), 'utf8');
 const sandbox = { Math };
 vm.createContext(sandbox);
-vm.runInContext(source + '\nthis.__api = { dshstRailGeometryFromRect, dshstRailCollapsedBoxFromRect, dshstRailHasLocalClass, dshstRailFallbackCollapsedGeometry, dshstSameGeometry, dshstFloatingTopBounds, dshstFloatingEffectiveOffset, dshstFloatingNudgeOffset, dshstFloatingDragOffset, dshstRailDropIndex, dshstRailMoveId, dshstRailCommitOrder, dshstComputeRailPlacement, useDshstRailGeometry };', sandbox);
+vm.runInContext(source + '\nthis.__api = { dshstRailGeometryFromRect, dshstRailCollapsedBoxFromRect, dshstRailHasLocalClass, dshstRailFallbackCollapsedGeometry, dshstSameGeometry, dshstFloatingTopBounds, dshstFloatingEffectiveOffset, dshstFloatingNudgeOffset, dshstFloatingDragOffset, dshstRailDropIndex, dshstRailMoveId, dshstRailCommitOrder, dshstComputeRailPlacement, useDshstRailGeometry };', sandbox, { filename: 'src/rail-geometry.js' });
 const api = sandbox.__api;
 
 test('rail geometry: scroll-rect measurements round the same four edges used by placement', () => {
