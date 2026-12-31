@@ -103,7 +103,7 @@ function dshstInstallParts() {
       walk(inner);
       return;
     }
-    const scope = root.matches && root.matches(SLOT) ? root : root;
+    const scope = root;
     tag(scope);
     const all = scope.querySelectorAll ? scope.querySelectorAll('[class]') : [];
     for (const el of all) tag(el);

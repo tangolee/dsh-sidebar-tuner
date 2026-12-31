@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.5.15-alpha.2 — 2026-12-31
+
+`0.5.15-alpha.2` 清理 `dshstInstallParts` 中无意义的条件分支（A-13），不改变观察器或标记行为。
+
+### 清理：移除冗余三元（A-13）
+
+- `src/bridge.js` 的 `walk(root)` 原先把 `root.matches(SLOT) ? root : root` 赋给 `scope`，两个分支都是 `root`；直接改为 `const scope = root;`，保留 `slot` 命中与 `walk(inner)` 递归逻辑不变。
+- 验证：静态门禁 20/20、单测 55/55、build 产物一致、timeline + sidebar 浏览器 smoke 通过。
+
 ## 0.5.15-alpha.1 — 2026-12-31
 
 `0.5.15-alpha.1` 启动审计整改 alpha 线。本项修复状态写回的原子性（A-06），并让浏览器 smoke 的挂载版本断言跟随 `package.json`，后续每个 alpha 无需手改测试里的版本字串。
