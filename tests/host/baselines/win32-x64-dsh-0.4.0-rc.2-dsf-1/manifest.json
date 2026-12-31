@@ -1,0 +1,73 @@
+{
+  "schema": 1,
+  "key": "win32-x64-dsh-0.4.0-rc.2-dsf-1",
+  "hostVersion": "0.4.0-rc.2",
+  "hostBuild": "327753d5d26552086d3a6d962d16abc45eea6434",
+  "pluginVersion": "0.5.15-alpha.11",
+  "platform": "win32",
+  "arch": "x64",
+  "deviceScaleFactor": 1,
+  "viewportCSS": [
+    1280,
+    820
+  ],
+  "language": "zh-CN",
+  "privacy": "goldens are plugin-owned rail/settings regions only; native account/footer identity is excluded",
+  "images": [
+    {
+      "name": "01-native-light.png",
+      "sha256RGBA": "8f497f0b18602ddc7b7c34267f3e1887e11ffc9c94bbb0dd13f0c7265f51a41e",
+      "width": 320,
+      "height": 660,
+      "region": {
+        "x": 0,
+        "y": 60,
+        "width": 320,
+        "height": 660
+      }
+    },
+    {
+      "name": "02-settings-light.png",
+      "sha256RGBA": "c65269b97da70f1d455cd23ef4c5d480d5c543592914fc82b1a2df7f0e7eeff6",
+      "width": 575,
+      "height": 706,
+      "region": {
+        "x": 456,
+        "y": 106,
+        "width": 575,
+        "height": 706
+      }
+    },
+    {
+      "name": "03-floating-light.png",
+      "sha256RGBA": "fdefd572d3d69f19b82d894473bd5ba8d7936fe64599560071672fd3269460cd",
+      "width": 320,
+      "height": 660,
+      "region": {
+        "x": 0,
+        "y": 60,
+        "width": 320,
+        "height": 660
+      }
+    },
+    {
+      "name": "04-floating-dark.png",
+      "sha256RGBA": "c7b1e189a77e8bb83ab1210c09d358ae27bbe1ad408e367b0c11f93448ae6057",
+      "width": 320,
+      "height": 660,
+      "region": {
+        "x": 0,
+        "y": 60,
+        "width": 320,
+        "height": 660
+      }
+    }
+  ],
+  "env": {
+    "colorSchemes": [
+      "light",
+      "dark"
+    ],
+    "reducedMotionChecked": true
+  }
+}

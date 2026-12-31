@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.5.15-alpha.11 — 2026-12-31
+
+`0.5.15-alpha.11` 完成当前真实宿主的基线覆盖（A-18）：在 DSH Desktop / dsh `0.4.0-rc.2` 上初始化并使用专用隔离 profile，新增 `win32-x64-dsh-0.4.0-rc.2-dsf-1` 基线，同时修复真实宿主 smoke 在 npm 12 下解析 `npm pack --json` 的兼容问题。
+
+### 测试基础：DSH 0.4.0-rc.2 真实宿主基线（A-18）
+
+- 专用隔离测试 profile：`E:/AI/cache/dsh-sidebar-tuner-host-profile`（仅测试使用，不读取/不写入用户 desktop profile）。本机真实宿主：`DeepSeek Harness.exe` / `@deepseek-ai/dsh` / `@deepseek-ai/dsh-desktop` 均为 `0.4.0-rc.2`（build `327753d5…`）；视口实测 `1280×820 CSS @1x`，语言 `zh-CN`。
+- 首次真实宿主初始化后通过 `npm run test:host:update` 重录当前宿主四张 golden 并生成 `tests/host/baselines/win32-x64-dsh-0.4.0-rc.2-dsf-1/manifest.json`（`pluginVersion: 0.5.15-alpha.11`）：
+  - `01-native-light.png` 320×660，RGBA SHA-256 `8f497f0b18602ddc…`
+  - `02-settings-light.png` 575×706（含 alpha.11 版本副标题），`c65269b97da70f1d…`
+  - `03-floating-light.png` 320×660，`fdefd572d3d69f19…`
+  - `04-floating-dark.png` 320×660，`c7b1e189a77e8bb8…`
+- 修复 `tests/host/real-host-smoke.mjs` 的 `packPlugin()`：npm 12 的 `npm pack --json` 返回按包名索引的对象而非旧版数组；现在兼容两种形状，并在存在前置日志时从首个 JSON 位置解析，避免误切 `"files":[` 导致 JSON 解析失败。
+- 真实宿主 `npm run test:host` 通过（不更新基线）：挂载/设置入口/悬浮条持久化/明暗 token/悬浮条无 backdrop-filter/原生折叠锚点/真实指针下拖与上拖夹紧/减弱动态均通过；四张 baseline 逐像素 identical。首次全新 profile 的 warm 轮曾出现一次折叠态拖拽 preview 未移动，随后 measure 与独立验证轮均通过；已在 DEBUG 探针保留拖拽命中/几何诊断，后续若复现需继续排查该初始化时序。
+- 统计：4 张旧基线（plugin 0.5.11 / 0.5.12，宿主最高 0.4.0-rc.1）保留为历史记录，不再视为当前版本通过证据；当前版本改为引用 rc.2 基线。
+- 验证：静态门禁 24/24、单测 58/58、`npm run coverage` 全部过阈值（合计 81.0%）、build 产物一致、timeline + sidebar fixture smoke 通过、真实宿主 `test:host` 四图 identical。
+
 ## 0.5.15-alpha.10 — 2026-12-31
 
 `0.5.15-alpha.10` 新增真实可复现的 VM 源码覆盖率度量（A-09），不再使用 Node 内置模块覆盖率对 VM 源码的无效/不可复现结论。

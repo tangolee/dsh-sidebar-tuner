@@ -167,8 +167,20 @@ function packPlugin(root) {
     const detail = result.error ? result.error.message : cleanLogs({ stdout: result.stdout || '', stderr: result.stderr || '' });
     throw new Error(`npm pack failed: ${detail}`);
   }
-  const start = result.stdout.lastIndexOf('\n[') >= 0 ? result.stdout.lastIndexOf('\n[') + 1 : result.stdout.indexOf('[');
-  const packed = JSON.parse(result.stdout.slice(start))[0];
+  // npm 11 and earlier return an array for one package; npm 12 returns an
+  // object keyed by package name. Accept both shapes (and tolerate leading
+  // log lines by falling back to the first JSON array/object in stdout).
+  let parsed;
+  try {
+    parsed = JSON.parse(result.stdout.trim());
+  } catch {
+    const objectStart = result.stdout.indexOf('{');
+    const arrayStart = result.stdout.indexOf('[');
+    const start = arrayStart >= 0 && (objectStart < 0 || arrayStart < objectStart) ? arrayStart : objectStart;
+    parsed = JSON.parse(result.stdout.slice(start));
+  }
+  const packed = Array.isArray(parsed) ? parsed[0] : (parsed[pkg.name] || Object.values(parsed)[0]);
+  if (!packed || typeof packed.filename !== 'string') throw new Error('npm pack did not return a package filename');
   const file = join(packDir, packed.filename);
   if (!existsSync(file)) throw new Error(`npm pack did not produce ${packed.filename}`);
   debug('packed', packed.filename, packed.size, 'bytes', packed.files.length, 'files');
@@ -531,6 +543,20 @@ async function main() {
     await page.mouse.move(gripX, gripY + 72, { steps: 8 });
     await page.waitForTimeout(180);
     const previewDown = await readHostFacts(page);
+    if (DEBUG) {
+      const hit = await page.evaluate(({ x, y }) => {
+        const el = document.elementFromPoint(x, y);
+        const rail = document.querySelector('.dshst-rail');
+        const grip = document.querySelector('.dshst-railGrip');
+        return {
+          hit: el ? { tag: el.tagName, id: el.id, cls: String(el.className).slice(0, 120), text: (el.innerText || '').slice(0, 40) } : null,
+          rail: rail ? { rect: rail.getBoundingClientRect().toJSON(), z: getComputedStyle(rail).zIndex, position: getComputedStyle(rail).position, pointerEvents: getComputedStyle(rail).pointerEvents } : null,
+          grip: grip ? { rect: grip.getBoundingClientRect().toJSON(), z: getComputedStyle(grip).zIndex, pointerEvents: getComputedStyle(grip).pointerEvents } : null,
+          active: document.activeElement ? { tag: document.activeElement.tagName, cls: String(document.activeElement.className).slice(0, 80) } : null,
+        };
+      }, { x: gripX, y: gripY + 36 });
+      debug('drag probe', JSON.stringify({ expandedAnchor, gripDownBox, previewRect: previewDown.rail && previewDown.rail.rect, previewState: previewDown.state, hit }));
+    }
     assert.ok(previewDown.rail.rect.y > expandedAnchor.y + 40, 'collapsed Floating rail still drags downward in RC1');
     await page.mouse.up();
     await waitUntil(() => page.evaluate(() => {
