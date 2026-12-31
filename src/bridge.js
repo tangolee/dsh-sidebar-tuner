@@ -11,8 +11,53 @@
  * simply not written and the rule goes quiet instead of hitting a neighbour.
  * ------------------------------------------------------------------------- */
 const DSHST_PART = 'data-dshst-part';
-const DSHST_SKIN = 'data-dshst-ui';
 const DSHST_LOCAL_RE = /^[A-Za-z][A-Za-z0-9]*$/;
+
+/** Single registry of every production body data-* publication. React effects
+ *  and the manual conflict cleanup both remove names from this table. */
+const DSHST_BODY_ATTRS = Object.freeze({
+  skin: 'data-dshst-ui',
+  off: 'data-dshst-off',
+  depth: 'data-dshst-depth',
+  cardDepth: 'data-dshst-card-depth',
+  treeScaled: 'data-dshst-tree-scaled',
+  bodyLh: 'data-dshst-body-lh',
+  bodyTrack: 'data-dshst-body-track',
+  bodyWeightOn: 'data-dshst-body-weight-on',
+  bodyFeats: 'data-dshst-body-feats',
+  terminalLigatures: 'data-dshst-terminal-ligatures',
+  rowHeight: 'data-dshst-row-height',
+  rainbow: 'data-dshst-rainbow',
+  footerScaled: 'data-dshst-footer-scaled',
+  accountScaled: 'data-dshst-account-scaled',
+  footFolded: 'data-dshst-foot-folded',
+  nativeCollapsed: 'data-dshst-native-collapsed',
+  timeline: 'data-dshst-timeline',
+  timelinePos: 'data-dshst-timeline-pos',
+});
+const DSHST_SKIN = DSHST_BODY_ATTRS.skin;
+/** Single registry of every production body CSS custom property. */
+const DSHST_BODY_VARS = Object.freeze({
+  railWidth: '--dshst-rail-w',
+  listScale: '--dshst-list-scale',
+  listScaleInv: '--dshst-list-scale-inv',
+  contentLh: '--dshst-content-lh',
+  bodyLetterSpacing: '--dshst-body-letter-spacing',
+  bodyWeight: '--dshst-body-weight',
+  fontFeatures: '--dshst-font-features',
+  rowHeight: '--dshst-row-height',
+  footerScale: '--dshst-footer-scale',
+  accountScale: '--dshst-account-scale',
+});
+/** Remove every plugin-owned body attribute/variable. Used by the legacy
+ *  conflict cleanup path, where React effects may still be mounted. */
+function dshstClearBodyPublications() {
+  try {
+    if (typeof document === 'undefined' || !document.body) return;
+    for (const name of Object.values(DSHST_BODY_ATTRS)) document.body.removeAttribute(name);
+    for (const name of Object.values(DSHST_BODY_VARS)) document.body.style.removeProperty(name);
+  } catch (e) { /* best effort on a partially mounted host */ }
+}
 
 /* Optional host services (layout / locale / contextMenus) are read on demand
  * instead of being listed in the plugin's `inject`. Their providers ship in a

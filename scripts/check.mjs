@@ -23,6 +23,9 @@ const conversationCss = read('src/styles/conversation.css');
 const composerCss = read('src/styles/composer.css');
 const depthCss = read('src/styles/depth.css');
 const timelineJs = read('src/timeline.js');
+const bridgeJs = read('src/bridge.js');
+const railHostJs = read('src/rail-host.js');
+const pluginJs = read('src/plugin.js');
 
 let failed = 0;
 let passed = 0;
@@ -76,7 +79,8 @@ check('层叠约束：全部样式域（含 DEV）不使用 !important；宿主�
   .some((text) => /!important/.test(text.replace(/\/\*[\s\S]*?\*\//g, ''))));
 check('timeline 外观模块保持纯声明：无 DOM query/观察器/事件/定时器/索引操作，无硬编码 CJK', !/querySelector|MutationObserver|ResizeObserver|addEventListener|setInterval|setTimeout|requestAnimationFrame|scrollIntoView|data-index/.test(timelineJs)
   && !/[\u3400-\u9fff]/.test(timelineJs));
-check('时间线属性成对清理，且 CSS 中有独立的 reduced-motion 分支', client.includes("'data-dshst-timeline', 'data-dshst-timeline-pos'")
+check('时间线属性由统一登记表成对清理，且 CSS 中有独立的 reduced-motion 分支', client.includes("timeline: 'data-dshst-timeline'")
+  && client.includes("timelinePos: 'data-dshst-timeline-pos'") && timelineJs.includes('DSHST_BODY_ATTRS.timelinePos')
   && timelineCss.includes('@media (prefers-reduced-motion: reduce)'));
 check('CSS 领域拆分：settings / conversation 独立进生产，dev.css 仅 DEV 构建包含', settingsCss.includes('.dshst-setRow--rainbowFollow') && devCss.includes('.dshst-devOpenBtn')
   && conversationCss.includes('--dshst-paper-edge-light') && conversationCss.includes('[data-message-bubble]') && conversationCss.includes('.md-code-block')
@@ -95,6 +99,18 @@ check('composer 控件样式只读且静态：稳定 slot/aria/data-model-menu �
 && !/@keyframes|animation\s*:|filter\s*:|backdrop-filter/.test(composerCss.replace(/\/\*[\s\S]*?\*\//g, '')));
 check('互动质感三档只读且完整：按钮/槽与卡片独立属性、flat / restrained / tactile 均有作用域规则与减弱动态兜底', ['flat', 'restrained', 'tactile'].every((tier) => depthCss.includes(`[data-dshst-depth="${tier}"]`) && depthCss.includes(`[data-dshst-card-depth="${tier}"]`))
 && depthCss.includes('prefers-reduced-motion') && client.includes('data-dshst-depth') && client.includes('data-dshst-card-depth'));
+check('body 发布/清理统一登记：18 属性 + 10 变量同源，手工冲突清理调用统一函数', (() => {
+  const attrBlock = bridgeJs.match(/const DSHST_BODY_ATTRS = Object\.freeze\(\{([\s\S]*?)\n\}\);/);
+  const varBlock = bridgeJs.match(/const DSHST_BODY_VARS = Object\.freeze\(\{([\s\S]*?)\n\}\);/);
+  const attrCount = attrBlock ? (attrBlock[1].match(/^\s+\w+: '[^']+'/gm) || []).length : 0;
+  const varCount = varBlock ? (varBlock[1].match(/^\s+\w+: '[^']+'/gm) || []).length : 0;
+  const rawLiteral = /setAttribute\(['"]data-dshst-|removeAttribute\(['"]data-dshst-|setProperty\(['"]--dshst-|removeProperty\(['"]--dshst-/;
+  return attrCount === 18 && varCount === 10
+    && bridgeJs.includes('function dshstClearBodyPublications()')
+    && pluginJs.includes('dshstClearBodyPublications();')
+    && !rawLiteral.test(railHostJs) && !rawLiteral.test(timelineJs)
+    && /dshstClearBodyPublications\(\);/.test(client);
+})());
 
 console.log(`\n${failed ? `${failed} 项未通过` : '全部通过'}（${passed} 条静态不变量；行为由 npm test + npm run test:e2e 验证）`);
 if (failed) process.exitCode = 1;

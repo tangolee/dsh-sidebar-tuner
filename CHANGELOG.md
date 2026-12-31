@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.5.15-alpha.4 — 2026-12-31
+
+`0.5.15-alpha.4` 收紧 body 发布/清理的对称性（A-05）：旧宿主冲突手工清理不再漏掉 `data-dshst-depth` 与 `data-dshst-card-depth`。
+
+### 修复：body 发布与清理统一登记（A-05）
+
+- 在 `src/bridge.js` 增加 `DSHST_BODY_ATTRS`（18 个 `data-dshst-*` 属性）与 `DSHST_BODY_VARS`（10 个 `--dshst-*` 变量）两张冻结登记表；`DSHST_SKIN` 改为登记表引用。
+- 新增 `dshstClearBodyPublications()`：一次性移除表内全部属性与 CSS 变量，只清理插件自有项（不触碰其它属性）。
+- `src/rail-host.js` 与 `src/timeline.js` 的所有 body 写入/移除/样式变量操作改用登记表键；`src/plugin.js` 的手工冲突清理改为调用统一清理函数，补上 `depth` / `card-depth` 两项。
+- 新增 bridge 单测：验证登记表数量为 18 属性 + 10 变量、键唯一、包含 `depth/card-depth`，全量写入后调用清理会全部移除且不误删外部属性/变量。
+- `scripts/check.mjs` 新增第 21 条静态不变量：登记表计数正确、`plugin.js` 使用统一清理函数、`rail-host.js` / `timeline.js` 不再残留裸 `data-dshst-*` / `--dshst-*` 写入字面量；原时间线清理断言同步改为登记表口径。
+- 验证：静态门禁 **21/21**、单测 **57/57**、build 产物一致、timeline + sidebar 浏览器 smoke 通过。
+
 ## 0.5.15-alpha.3 — 2026-12-31
 
 `0.5.15-alpha.3` 为图标映射补齐危险键防护（A-11），仅影响被状态清洗器接受的键集合与结果对象原型。

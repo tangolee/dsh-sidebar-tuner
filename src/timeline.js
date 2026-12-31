@@ -23,17 +23,17 @@ function useDshstTimelineAppearance(store) {
   React.useEffect(() => {
     const b = document.body;
     if (enabled) {
-      if (style === 'studio') b.setAttribute('data-dshst-timeline', 'studio');
-      else b.removeAttribute('data-dshst-timeline');
-      b.setAttribute('data-dshst-timeline-pos', position);
+      if (style === 'studio') b.setAttribute(DSHST_BODY_ATTRS.timeline, 'studio');
+      else b.removeAttribute(DSHST_BODY_ATTRS.timeline);
+      b.setAttribute(DSHST_BODY_ATTRS.timelinePos, position);
     } else {
-      b.removeAttribute('data-dshst-timeline');
-      b.removeAttribute('data-dshst-timeline-pos');
+      b.removeAttribute(DSHST_BODY_ATTRS.timeline);
+      b.removeAttribute(DSHST_BODY_ATTRS.timelinePos);
     }
     return () => {
       try {
-        b.removeAttribute('data-dshst-timeline');
-        b.removeAttribute('data-dshst-timeline-pos');
+        b.removeAttribute(DSHST_BODY_ATTRS.timeline);
+        b.removeAttribute(DSHST_BODY_ATTRS.timelinePos);
       } catch (e) { /* ignore */ }
     };
   }, [enabled, style, position]);

@@ -174,3 +174,37 @@ test('dshstInstallParts: slot mounted after apply → its existing subtree is ta
   assert.equal(leaf.getAttribute('data-dshst-part'), 'panel-list');
   stop();
 });
+
+function makeBodyPublicationSandbox() {
+  const attrs = new Map();
+  const vars = new Map();
+  const body = {
+    style: { removeProperty(name) { vars.delete(name); } },
+    removeAttribute(name) { attrs.delete(name); },
+  };
+  const sandbox = { console, document: { body } };
+  vm.createContext(sandbox);
+  vm.runInContext(source + '\n;this.__api = { DSHST_BODY_ATTRS, DSHST_BODY_VARS, dshstClearBodyPublications };', sandbox);
+  return { api: sandbox.__api, attrs, vars };
+}
+
+test('body publications: registry covers 18 attributes + 10 variables and clear removes each entry', () => {
+  const h = makeBodyPublicationSandbox();
+  const attrNames = Object.values(h.api.DSHST_BODY_ATTRS);
+  const varNames = Object.values(h.api.DSHST_BODY_VARS);
+  assert.equal(attrNames.length, 18);
+  assert.equal(varNames.length, 10);
+  assert.equal(new Set(attrNames).size, attrNames.length);
+  assert.equal(new Set(varNames).size, varNames.length);
+  assert.ok(attrNames.includes('data-dshst-depth'));
+  assert.ok(attrNames.includes('data-dshst-card-depth'));
+  for (const name of attrNames) h.attrs.set(name, '');
+  for (const name of varNames) h.vars.set(name, '1');
+  h.attrs.set('data-dshst-not-owned', 'keep');
+  h.vars.set('--dshst-not-owned', 'keep');
+  h.api.dshstClearBodyPublications();
+  for (const name of attrNames) assert.equal(h.attrs.has(name), false, `${name} cleared`);
+  for (const name of varNames) assert.equal(h.vars.has(name), false, `${name} cleared`);
+  assert.equal(h.attrs.get('data-dshst-not-owned'), 'keep');
+  assert.equal(h.vars.get('--dshst-not-owned'), 'keep');
+});

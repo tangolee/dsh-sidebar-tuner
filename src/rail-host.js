@@ -38,9 +38,9 @@ function useDshstRailBodyPublishers(store) {
   // every change to the native sidebar. The stored preferences stay intact.
   React.useEffect(() => {
     const b = document.body;
-    if (store.enabled === false) b.setAttribute('data-dshst-off', '');
-    else b.removeAttribute('data-dshst-off');
-    return () => { try { b.removeAttribute('data-dshst-off'); } catch (e) { /* ignore */ } };
+    if (store.enabled === false) b.setAttribute(DSHST_BODY_ATTRS.off, '');
+    else b.removeAttribute(DSHST_BODY_ATTRS.off);
+    return () => { try { b.removeAttribute(DSHST_BODY_ATTRS.off); } catch (e) { /* ignore */ } };
   }, [store.enabled]);
 
   // Interaction depth is scoped to main-conversation buttons and the session
@@ -49,17 +49,17 @@ function useDshstRailBodyPublishers(store) {
   React.useEffect(() => {
     const b = document.body;
     const depth = DSHST_SURFACE_DEPTHS.includes(store.surfaceDepth) ? store.surfaceDepth : 'restrained';
-    if (store.enabled !== false) b.setAttribute('data-dshst-depth', depth);
-    else b.removeAttribute('data-dshst-depth');
-    return () => { try { b.removeAttribute('data-dshst-depth'); } catch (e) { /* ignore */ } };
+    if (store.enabled !== false) b.setAttribute(DSHST_BODY_ATTRS.depth, depth);
+    else b.removeAttribute(DSHST_BODY_ATTRS.depth);
+    return () => { try { b.removeAttribute(DSHST_BODY_ATTRS.depth); } catch (e) { /* ignore */ } };
   }, [store.enabled, store.surfaceDepth]);
 
   React.useEffect(() => {
     const b = document.body;
     const depth = DSHST_SURFACE_DEPTHS.includes(store.cardDepth) ? store.cardDepth : 'restrained';
-    if (store.enabled !== false) b.setAttribute('data-dshst-card-depth', depth);
-    else b.removeAttribute('data-dshst-card-depth');
-    return () => { try { b.removeAttribute('data-dshst-card-depth'); } catch (e) { /* ignore */ } };
+    if (store.enabled !== false) b.setAttribute(DSHST_BODY_ATTRS.cardDepth, depth);
+    else b.removeAttribute(DSHST_BODY_ATTRS.cardDepth);
+    return () => { try { b.removeAttribute(DSHST_BODY_ATTRS.cardDepth); } catch (e) { /* ignore */ } };
   }, [store.enabled, store.cardDepth]);
 
   // Publish the chosen rail width to the sidebar subtree so the expanded
@@ -67,9 +67,9 @@ function useDshstRailBodyPublishers(store) {
   // the shipped region area starts at the sidebar's own inset, not at ours).
   React.useEffect(() => {
     const width = DSHST_RAIL_WIDTHS[store.railWidth] || DSHST_RAIL_WIDTHS.comfortable;
-    if (store.enabled !== false) document.body.style.setProperty('--dshst-rail-w', width + 'px');
-    else document.body.style.removeProperty('--dshst-rail-w');
-    return () => { try { document.body.style.removeProperty('--dshst-rail-w'); } catch (e) { /* ignore */ } };
+    if (store.enabled !== false) document.body.style.setProperty(DSHST_BODY_VARS.railWidth, width + 'px');
+    else document.body.style.removeProperty(DSHST_BODY_VARS.railWidth);
+    return () => { try { document.body.style.removeProperty(DSHST_BODY_VARS.railWidth); } catch (e) { /* ignore */ } };
   }, [store.railWidth, store.enabled]);
 
   // Session-tree zoom + body typography are published as body variables and
@@ -78,40 +78,40 @@ function useDshstRailBodyPublishers(store) {
     const b = document.body;
     const on = store.enabled !== false;
     if (on && store.listScale !== 1) {
-      b.style.setProperty('--dshst-list-scale', String(store.listScale));
-      b.style.setProperty('--dshst-list-scale-inv', String(1 / store.listScale));
-      b.setAttribute('data-dshst-tree-scaled', '');
+      b.style.setProperty(DSHST_BODY_VARS.listScale, String(store.listScale));
+      b.style.setProperty(DSHST_BODY_VARS.listScaleInv, String(1 / store.listScale));
+      b.setAttribute(DSHST_BODY_ATTRS.treeScaled, '');
     }
     if (on && store.contentLineHeight > 0) {
-      b.style.setProperty('--dshst-content-lh', String(store.contentLineHeight));
-      b.setAttribute('data-dshst-body-lh', '');
+      b.style.setProperty(DSHST_BODY_VARS.contentLh, String(store.contentLineHeight));
+      b.setAttribute(DSHST_BODY_ATTRS.bodyLh, '');
     }
     if (on && store.letterSpacing !== 0) {
-      b.style.setProperty('--dshst-body-letter-spacing', store.letterSpacing + 'em');
-      b.setAttribute('data-dshst-body-track', '');
+      b.style.setProperty(DSHST_BODY_VARS.bodyLetterSpacing, store.letterSpacing + 'em');
+      b.setAttribute(DSHST_BODY_ATTRS.bodyTrack, '');
     }
     if (on && store.fontWeight > 0) {
-      b.style.setProperty('--dshst-body-weight', String(store.fontWeight));
-      b.setAttribute('data-dshst-body-weight-on', '');
+      b.style.setProperty(DSHST_BODY_VARS.bodyWeight, String(store.fontWeight));
+      b.setAttribute(DSHST_BODY_ATTRS.bodyWeightOn, '');
     }
     if (on && store.fontFeatures.length > 0) {
-      b.style.setProperty('--dshst-font-features', store.fontFeatures.map((name) => '"' + name + '" 1').join(', '));
-      b.setAttribute('data-dshst-body-feats', '');
+      b.style.setProperty(DSHST_BODY_VARS.fontFeatures, store.fontFeatures.map((name) => '"' + name + '" 1').join(', '));
+      b.setAttribute(DSHST_BODY_ATTRS.bodyFeats, '');
     }
-    if (on && store.terminalLigatures === true) b.setAttribute('data-dshst-terminal-ligatures', '');
+    if (on && store.terminalLigatures === true) b.setAttribute(DSHST_BODY_ATTRS.terminalLigatures, '');
     return () => {
-      b.removeAttribute('data-dshst-tree-scaled');
-      b.removeAttribute('data-dshst-body-lh');
-      b.removeAttribute('data-dshst-body-track');
-      b.removeAttribute('data-dshst-body-weight-on');
-      b.removeAttribute('data-dshst-body-feats');
-      b.removeAttribute('data-dshst-terminal-ligatures');
-      b.style.removeProperty('--dshst-list-scale');
-      b.style.removeProperty('--dshst-list-scale-inv');
-      b.style.removeProperty('--dshst-content-lh');
-      b.style.removeProperty('--dshst-body-letter-spacing');
-      b.style.removeProperty('--dshst-body-weight');
-      b.style.removeProperty('--dshst-font-features');
+      b.removeAttribute(DSHST_BODY_ATTRS.treeScaled);
+      b.removeAttribute(DSHST_BODY_ATTRS.bodyLh);
+      b.removeAttribute(DSHST_BODY_ATTRS.bodyTrack);
+      b.removeAttribute(DSHST_BODY_ATTRS.bodyWeightOn);
+      b.removeAttribute(DSHST_BODY_ATTRS.bodyFeats);
+      b.removeAttribute(DSHST_BODY_ATTRS.terminalLigatures);
+      b.style.removeProperty(DSHST_BODY_VARS.listScale);
+      b.style.removeProperty(DSHST_BODY_VARS.listScaleInv);
+      b.style.removeProperty(DSHST_BODY_VARS.contentLh);
+      b.style.removeProperty(DSHST_BODY_VARS.bodyLetterSpacing);
+      b.style.removeProperty(DSHST_BODY_VARS.bodyWeight);
+      b.style.removeProperty(DSHST_BODY_VARS.fontFeatures);
     };
   }, [store.enabled, store.listScale, store.contentLineHeight, store.letterSpacing, store.fontWeight, store.fontFeatures.join(','), store.terminalLigatures]);
 
@@ -120,12 +120,12 @@ function useDshstRailBodyPublishers(store) {
   React.useEffect(() => {
     const b = document.body;
     if (store.enabled !== false && store.rowHeight !== 32) {
-      b.style.setProperty('--dshst-row-height', store.rowHeight + 'px');
-      b.setAttribute('data-dshst-row-height', '');
+      b.style.setProperty(DSHST_BODY_VARS.rowHeight, store.rowHeight + 'px');
+      b.setAttribute(DSHST_BODY_ATTRS.rowHeight, '');
     }
     return () => {
-      b.removeAttribute('data-dshst-row-height');
-      b.style.removeProperty('--dshst-row-height');
+      b.removeAttribute(DSHST_BODY_ATTRS.rowHeight);
+      b.style.removeProperty(DSHST_BODY_VARS.rowHeight);
     };
   }, [store.rowHeight, store.enabled]);
 
@@ -135,9 +135,9 @@ function useDshstRailBodyPublishers(store) {
   React.useEffect(() => {
     const b = document.body;
     const mode = DSHST_RAINBOW_MODES.includes(store.rainbowFolders) ? store.rainbowFolders : 'off';
-    if (store.enabled !== false && mode !== 'off') b.setAttribute('data-dshst-rainbow', mode);
-    else b.removeAttribute('data-dshst-rainbow');
-    return () => { try { b.removeAttribute('data-dshst-rainbow'); } catch (e) { /* ignore */ } };
+    if (store.enabled !== false && mode !== 'off') b.setAttribute(DSHST_BODY_ATTRS.rainbow, mode);
+    else b.removeAttribute(DSHST_BODY_ATTRS.rainbow);
+    return () => { try { b.removeAttribute(DSHST_BODY_ATTRS.rainbow); } catch (e) { /* ignore */ } };
   }, [store.rainbowFolders, store.enabled]);
 
   // Footer scales: the generic footer actions area (sidebar.footer.action —
@@ -150,34 +150,34 @@ function useDshstRailBodyPublishers(store) {
     const b = document.body;
     const on = store.enabled !== false;
     if (on && store.footerScale !== 1) {
-      b.style.setProperty('--dshst-footer-scale', String(store.footerScale));
-      b.setAttribute('data-dshst-footer-scaled', '');
+      b.style.setProperty(DSHST_BODY_VARS.footerScale, String(store.footerScale));
+      b.setAttribute(DSHST_BODY_ATTRS.footerScaled, '');
     }
     if (on && store.accountScale !== 1) {
-      b.style.setProperty('--dshst-account-scale', String(store.accountScale));
-      b.setAttribute('data-dshst-account-scaled', '');
+      b.style.setProperty(DSHST_BODY_VARS.accountScale, String(store.accountScale));
+      b.setAttribute(DSHST_BODY_ATTRS.accountScaled, '');
     }
     return () => {
-      b.removeAttribute('data-dshst-footer-scaled');
-      b.removeAttribute('data-dshst-account-scaled');
-      b.style.removeProperty('--dshst-footer-scale');
-      b.style.removeProperty('--dshst-account-scale');
+      b.removeAttribute(DSHST_BODY_ATTRS.footerScaled);
+      b.removeAttribute(DSHST_BODY_ATTRS.accountScaled);
+      b.style.removeProperty(DSHST_BODY_VARS.footerScale);
+      b.style.removeProperty(DSHST_BODY_VARS.accountScale);
     };
   }, [store.footerScale, store.accountScale, store.enabled]);
 
   // Footer actions fold state lives on body for the CSS gate.
   React.useEffect(() => {
-    if (store.enabled !== false && store.footFolded) document.body.setAttribute('data-dshst-foot-folded', '');
-    else document.body.removeAttribute('data-dshst-foot-folded');
-    return () => { try { document.body.removeAttribute('data-dshst-foot-folded'); } catch (e) { /* ignore */ } };
+    if (store.enabled !== false && store.footFolded) document.body.setAttribute(DSHST_BODY_ATTRS.footFolded, '');
+    else document.body.removeAttribute(DSHST_BODY_ATTRS.footFolded);
+    return () => { try { document.body.removeAttribute(DSHST_BODY_ATTRS.footFolded); } catch (e) { /* ignore */ } };
   }, [store.footFolded, store.enabled]);
 }
 
 /** Reserve the collapsed native rail column only while that geometry is active. */
 function useDshstNativeCollapsedFlag(enabled, nativeCollapsed) {
   React.useEffect(() => {
-    if (enabled !== false && nativeCollapsed) document.body.setAttribute('data-dshst-native-collapsed', '');
-    else document.body.removeAttribute('data-dshst-native-collapsed');
-    return () => { try { document.body.removeAttribute('data-dshst-native-collapsed'); } catch (e) { /* ignore */ } };
+    if (enabled !== false && nativeCollapsed) document.body.setAttribute(DSHST_BODY_ATTRS.nativeCollapsed, '');
+    else document.body.removeAttribute(DSHST_BODY_ATTRS.nativeCollapsed);
+    return () => { try { document.body.removeAttribute(DSHST_BODY_ATTRS.nativeCollapsed); } catch (e) { /* ignore */ } };
   }, [nativeCollapsed, enabled]);
 }

@@ -2,7 +2,7 @@
  * Plugin body (alpha.4). Concatenated last by build.mjs; runs inside the
  * module factory where `React`, `ReactDOM` and `CSS` are already in scope.
  * ------------------------------------------------------------------------- */
-const DSHST_VERSION = '0.5.15-alpha.3';
+const DSHST_VERSION = '0.5.15-alpha.4';
 
 function dshstLog() {
   try {
@@ -45,10 +45,10 @@ function dshstApply(ctx) {
     tag.dataset.plugin = 'dsh-sidebar-tuner';
     tag.textContent = CSS;
     document.head.appendChild(tag);
-    document.body.setAttribute(DSHST_SKIN, '');
+    document.body.setAttribute(DSHST_BODY_ATTRS.skin, '');
     try {
-      if (dshstGetState().enabled === false) document.body.setAttribute('data-dshst-off', '');
-      else document.body.removeAttribute('data-dshst-off');
+      if (dshstGetState().enabled === false) document.body.setAttribute(DSHST_BODY_ATTRS.off, '');
+      else document.body.removeAttribute(DSHST_BODY_ATTRS.off);
     } catch (e) { /* the mounted rail effect re-syncs the switch */ }
     const stopParts = dshstInstallParts();
     const stopFootToggle = dshstInstallFootToggle();
@@ -68,11 +68,7 @@ function dshstApply(ctx) {
       try { stopFootToggle(); } catch (e) {}
       try { stopWorkspaceIcons(); } catch (e) {}
       if (tag.parentNode) tag.parentNode.removeChild(tag);
-      document.body.removeAttribute(DSHST_SKIN);
-      document.body.removeAttribute('data-dshst-off');
-      document.body.removeAttribute('data-dshst-foot-folded');
-      for (const name of ['data-dshst-tree-scaled', 'data-dshst-native-collapsed', 'data-dshst-row-height', 'data-dshst-rainbow', 'data-dshst-footer-scaled', 'data-dshst-account-scaled', 'data-dshst-body-lh', 'data-dshst-body-track', 'data-dshst-body-weight-on', 'data-dshst-body-feats', 'data-dshst-terminal-ligatures', 'data-dshst-timeline', 'data-dshst-timeline-pos']) document.body.removeAttribute(name);
-      for (const name of ['--dshst-rail-w', '--dshst-row-height', '--dshst-list-scale', '--dshst-list-scale-inv', '--dshst-footer-scale', '--dshst-account-scale', '--dshst-content-lh', '--dshst-body-letter-spacing', '--dshst-body-weight', '--dshst-font-features']) document.body.style.removeProperty(name);
+      dshstClearBodyPublications();
       for (const el of document.querySelectorAll('[' + DSHST_PART + ']')) el.removeAttribute(DSHST_PART);
       dshstLog('unmounted', DSHST_VERSION);
     };
