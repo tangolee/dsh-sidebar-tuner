@@ -15,7 +15,7 @@
 - **全部消费方改用契约**：`bridge.js`、`i18n.js`、`rail.js`、`rail-host.js`、`rail-shared.js`、`rail-actions.js`、`settings-opener.js`、`plugin.js` 读取 `DSHST_HOST` 字段，不再各自复制宿主字面量；`dshstOpenSettings` 的 R-4 文本回退（精确 `sidebar-tuner` 后 `/sidebar-tuner/i`）作为 `section-name-fallback` 策略登记进契约，适用 0.3.x/0.4.x 并保留在精确 id 匹配之后。
 - **新增宿主契约审计 `scripts/host-contract-audit.mjs`**：校验契约深度冻结、`engineRange` 与 `package.json engines.dsh` 一致、回退 id 可解析、Chromium 下限覆盖全部 CSS 特性；扫描生产 CSS，拒绝未登记的宿主 data/ARIA/变量/类钩子，并要求登记的每一项都真实被使用（双向无漂移）；扫描全部 JS part 字符串字面量，拒绝重复的宿主选择器、槽名、服务名、插件 id、旧宿主标记与 `data-slot`/`data-row-key` 等字面量。`scripts/check.mjs` 新增第 28 条断言调用该审计；新增 4 项宿主契约/审计失败模式单测。
 - **文档**：双语 README 增加宿主契约与审计脚本说明；`docs/HANDOFF.md` 更新结构与校验说明；`docs/HANDOFF-NEXT-20270101.md` 清理残留的本机缓存路径（改为占位符）。
-- **验证**：静态门禁 **28/28**、单测 **77/77**（新增 4 项宿主契约测试 + 1 项 bridge 辅助函数测试）、VM 源码覆盖率 **85.7%（2318/2704）**（`src/host-contract.js` 163/163=100%，阈值 100%；所有既有阈值通过）、timeline/sidebar 两套真实 Chrome smoke 通过、真实 DSH 0.4.0-rc.2 四图像素回归 identical、`--dev` 构建通过；生产 `client.js` **544756 bytes**。新岁星火彩蛋与回归完整保留；版本号仍沿用 0.5.15（未发布）。
+- **验证**：静态门禁 **28/28**、单测 **77/77**（新增 4 项宿主契约测试 + 1 项 bridge 辅助函数测试）、VM 源码覆盖率 **85.7%（2318/2704）**（`src/host-contract.js` 163/163=100%，阈值 100%；所有既有阈值通过）、timeline/sidebar 两套真实 Chrome smoke 通过（sidebar 新增主设置对话框触发按钮 + 已登记 R-4 大小写不敏感 section 文本回退直达插件设置的断言，并确认 reveal 定时器清零）、真实 DSH 0.4.0-rc.2 四图像素回归 identical、`--dev` 构建通过；生产 `client.js` **544756 bytes**。新岁星火彩蛋与回归完整保留；版本号仍沿用 0.5.15（未发布）。
 
 ## 0.5.15 — 2027-01-01
 

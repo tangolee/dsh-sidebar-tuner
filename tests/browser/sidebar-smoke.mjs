@@ -1329,6 +1329,47 @@ try {
     delete window.__openerWrongItem;
   });
 
+  // Host-contract path: the primary settings-dialog trigger opens the dialog,
+  // and the registered R-4 section-name fallback (case-insensitive) reveals
+  // this plugin's section when no exact id text is present.
+  await page.evaluate(() => {
+    const sidebar = document.querySelector('[data-slot="sidebar"]');
+    const trigger = document.createElement('button');
+    trigger.id = 'fakeDialogTrigger';
+    trigger.type = 'button';
+    trigger.setAttribute('aria-haspopup', 'dialog');
+    trigger.addEventListener('click', () => {
+      const dialog = document.createElement('div');
+      dialog.id = 'fakeSettingsDialog2';
+      dialog.setAttribute('role', 'dialog');
+      dialog.setAttribute('aria-modal', 'true');
+      dialog.setAttribute('data-shortcut-modal', 'settings');
+      const other = document.createElement('button');
+      other.type = 'button';
+      other.textContent = 'General';
+      const ours = document.createElement('button');
+      ours.id = 'fakeFallbackNav';
+      ours.type = 'button';
+      ours.textContent = 'Sidebar-Tuner';
+      ours.addEventListener('click', () => { dialog.setAttribute('data-fallback-clicked', '1'); });
+      dialog.append(other, ours);
+      document.body.append(dialog);
+    });
+    sidebar.append(trigger);
+  });
+  await railCssButton.click();
+  await page.waitForFunction(() => document.getElementById('fakeSettingsDialog2')?.getAttribute('data-fallback-clicked') === '1');
+  const dialogOpenerResult = await page.evaluate(() => ({
+    clicked: document.getElementById('fakeSettingsDialog2')?.getAttribute('data-fallback-clicked') === '1',
+    activeIntervals: window.__openerActiveIntervals.size,
+    activeObservers: window.__openerActiveObservers.size,
+  }));
+  assert.deepEqual(dialogOpenerResult, { clicked: true, activeIntervals: 0, activeObservers: 0 });
+  await page.evaluate(() => {
+    document.getElementById('fakeSettingsDialog2')?.remove();
+    document.getElementById('fakeDialogTrigger')?.remove();
+  });
+
   // R-2: unmounting while the legacy account-menu opener is still waiting must
   // cancel its 1s timeout and MutationObserver immediately.
   await page.evaluate(() => {
@@ -1422,6 +1463,7 @@ try {
   console.log('  interaction depth: flat/restrained/tactile buttons, cards, tactile head-lift, reduced-motion and card shells');
   console.log('  settings logic: icon gap in rail group, text & terminal group, rainbow-follow dependency');
   console.log('  settings opener: account-menu first item (label-independent) reaches plugin section; reveal interval cleaned');
+  console.log('  settings dialog path: primary aria-haspopup=dialog trigger + registered R-4 section-name fallback reaches the plugin section; reveal interval cleaned');
   console.log('  unmount: pending legacy settings opener timeout/observer cancelled before plugin teardown completes');
   console.log('  new year spark: auto once per season in local window, colorful one-shot particles, replay entry, reduced-motion static greeting and cleanup');
   console.log('  legacy conflict: non-blocking role=alert notice (closeable), 0.5 cleanup removes style/body depth attrs');
