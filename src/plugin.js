@@ -1,3 +1,16 @@
+import { dshstT, dshstBindLocaleService } from './i18n.js';
+import { dshstSetSlots } from './rail-shared.js';
+import { dshstSetHostCtx, dshstLiveService, DSHST_BODY_ATTRS, dshstInstallParts, dshstGetLayout, dshstClearBodyPublications, DSHST_PART } from './bridge.js';
+import { DSHST_HOST } from './host-contract.js';
+import { dshstDevHooks } from './dev-hooks.js';
+import { dshstLog, DSHST_VERSION } from './meta.js';
+import { dshstGetState } from './store.js';
+import { dshstInstallFootToggle, dshstInstallWorkspaceIcons, SidebarRail } from './rail.js';
+import { dshstSettingsOpenCleanup } from './settings-opener.js';
+import { SidebarTunerSettingsPage, SidebarTunerSectionIcon } from './settings.js';
+import { dshstGlyph } from './icons.js';
+import { dshstRequestWorkspacePicker, dshstRequestWorkspaceColorPicker } from './workspace-requests.js';
+
 /* ---------------------------------------------------------------------------
  * Plugin body (alpha.4). Concatenated last by build.mjs; runs inside the
  * module factory where `React`, `ReactDOM` and `CSS` are already in scope.
@@ -174,4 +187,6 @@ function dshstApply(ctx) {
   } catch (e) { /* host without contextMenus: workspace menu item unavailable */ }
 }
 
-return { inject: [DSHST_HOST.services.slots], apply: dshstApply };
+
+export const inject = [DSHST_HOST.services.slots];
+export { dshstApply as apply };

@@ -1,3 +1,7 @@
+import { DSHST_TIMELINE_STYLES, DSHST_TIMELINE_POSITIONS, dshstSetState } from './store.js';
+import { DSHST_BODY_ATTRS } from './bridge.js';
+import { h } from './element.js';
+
 /* ---------------------------------------------------------------------------
  * Conversation timeline appearance settings (0.5.7-alpha.1).
  *
@@ -7,16 +11,16 @@
  * native rail while all click, history-loading, preview, keyboard and virtual
  * scrolling logic stays with DSH.
  * ------------------------------------------------------------------------- */
-function dshstTimelineStyle(store) {
+export function dshstTimelineStyle(store) {
   return DSHST_TIMELINE_STYLES.includes(store && store.timelineStyle) ? store.timelineStyle : 'native';
 }
-function dshstTimelinePosition(store) {
+export function dshstTimelinePosition(store) {
   return DSHST_TIMELINE_POSITIONS.includes(store && store.timelinePosition) ? store.timelinePosition : 'right';
 }
 
 /** Publish style + position independently while the master switch is on.
  *  "Native" means native mark skin only: the left/right placement still applies. */
-function useDshstTimelineAppearance(store) {
+export function useDshstTimelineAppearance(store) {
   const enabled = Boolean(store) && store.enabled !== false;
   const style = dshstTimelineStyle(store);
   const position = dshstTimelinePosition(store);
@@ -40,7 +44,7 @@ function useDshstTimelineAppearance(store) {
 }
 
 /** Appearance-only controls rendered inside DSH's native settings page. */
-function DshstTimelineSettingsSection(props) {
+export function DshstTimelineSettingsSection(props) {
   const state = props.state;
   const S = props.S;
   const style = dshstTimelineStyle(state);

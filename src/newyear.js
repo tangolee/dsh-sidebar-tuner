@@ -5,12 +5,12 @@
  * aria-hidden particles plus one polite status label; no focus or input is
  * taken, and the whole effect is removed after less than two seconds.
  * ------------------------------------------------------------------------- */
-const DSHST_NEWYEAR_SEEN_KEY = 'dsh-sidebar-tuner:newyear-seen';
-const DSHST_NEWYEAR_TOTAL_MS = 1900;
+export const DSHST_NEWYEAR_SEEN_KEY = 'dsh-sidebar-tuner:newyear-seen';
+export const DSHST_NEWYEAR_TOTAL_MS = 1900;
 let dshstNewYearPlayedYear = null;
 
 /** Local-time window: Dec 31 20:00 through Jan 3 23:59:59. */
-function dshstNewYearWindow(now) {
+export function dshstNewYearWindow(now) {
   const date = now instanceof Date ? now : new Date(now);
   if (Number.isNaN(date.getTime())) return { active: false, year: null };
   const year = date.getFullYear();
@@ -22,7 +22,7 @@ function dshstNewYearWindow(now) {
 }
 
 /** Decide whether this mount should auto-play, then remember the year. */
-function dshstNewYearClaim(storage, now) {
+export function dshstNewYearClaim(storage, now) {
   const info = dshstNewYearWindow(now);
   if (!info.active || dshstNewYearPlayedYear === info.year) return { play: false, year: null };
   if (storage) {
@@ -36,7 +36,7 @@ function dshstNewYearClaim(storage, now) {
 }
 
 /** Tiny sparks derived from the current colored icons; no network or images. */
-function dshstNewYearParticles(nav, year) {
+export function dshstNewYearParticles(nav, year) {
   const particles = [];
   if (!nav || typeof nav.querySelectorAll !== 'function') return particles;
   try {
@@ -76,7 +76,7 @@ function dshstNewYearParticles(nav, year) {
 }
 
 /** React hook used by SidebarRail; returns the active spark and replay action. */
-function useDshstNewYearSpark(input) {
+export function useDshstNewYearSpark(input) {
   const available = Boolean(input && input.available);
   const navRef = input && input.navRef;
   const [spark, setSpark] = React.useState(null);

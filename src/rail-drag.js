@@ -1,3 +1,5 @@
+import { dshstRailDropIndex, dshstRailMoveId, dshstRailCommitOrder } from './rail-geometry.js';
+
 /* ---------------------------------------------------------------------------
  * Rail item drag state machine (extracted from SidebarRail, 0.5.7 debt).
  *
@@ -8,7 +10,7 @@
  * Navigation, persistence, menus and rendering stay in SidebarRail. Placement/
  * drop-index math lives in rail-geometry.js and is reused unchanged.
  * ------------------------------------------------------------------------- */
-function useDshstRailDrag(input) {
+export function useDshstRailDrag(input) {
   const navRef = input.navRef;
   const ordered = input.ordered;
   const visibleAll = input.visibleAll;

@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import {
   loadHostContract, auditHostContract, auditCssTexts, auditJsSources,
 } from '../scripts/host-contract-audit.mjs';
-import { PRODUCTION_PARTS, DEV_PARTS } from '../scripts/parts-manifest.mjs';
+import { PRODUCTION_FILES, DEV_FILES } from '../scripts/source-parts.mjs';
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 
@@ -49,7 +49,7 @@ test('host contract: registry is deeply frozen, matches package engines, and eve
 });
 
 test('host contract: production JS and CSS audit clean; CSS hook registry has no drift in either direction', () => {
-  const report = auditHostContract(root, PRODUCTION_PARTS, DEV_PARTS);
+  const report = auditHostContract(root, PRODUCTION_FILES, DEV_FILES);
   assert.deepEqual(report.errors, []);
   assert.equal(report.cssUsed.dataAttrs.size, report.contract.css.dataAttrs.length);
   assert.equal(report.cssUsed.vars.size, report.contract.css.vars.length);

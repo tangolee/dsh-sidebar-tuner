@@ -1,3 +1,10 @@
+import { dshstUseLocaleRevision } from './i18n.js';
+import { DSHST_LIBRARY_KEYS, DSHST_LIBRARY, dshstGlyph } from './icons.js';
+import { dshstIconLabel, dshstUI, DSHST_COLOR_SWATCHES, dshstEntryGlyph } from './rail-shared.js';
+import { h } from './element.js';
+import { dshstNormalizeColor } from './store.js';
+import { dshstColorGridTargetIndex } from './picker-controls.js';
+
 /* ---------------------------------------------------------------------------
  * Rail overlay views (extracted from rail.js, 0.5.7 debt).
  *
@@ -7,7 +14,7 @@
  * restore-default action instead of two buttons for the same native reset.
  * ------------------------------------------------------------------------- */
 /* ------------------------------ icon picker ------------------------------ */
-function IconPicker(props) {
+export function IconPicker(props) {
   dshstUseLocaleRevision();
   const { entry, current, onPick, onClose, nativeLabel, note } = props;
   const [query, setQuery] = React.useState('');
@@ -88,7 +95,7 @@ function IconPicker(props) {
 /* One dialog serves workspace folders and rail icons. Preset swatches apply
  * immediately; the native colour well and #rrggbb field stage a custom colour
  * until Apply, so the OS picker can be adjusted without closing the card. */
-function ColorPicker(props) {
+export function ColorPicker(props) {
   dshstUseLocaleRevision();
   const { title, note, kind, current, onPick, onClose } = props;
   const [draft, setDraft] = React.useState(() => current || '#4176e6');
@@ -164,7 +171,7 @@ function ColorPicker(props) {
 /* ---------------------------- right-click menu --------------------------- */
 /* Portal markup only. Ordering, visibility writes, icon/color transitions and
  * focus restoration remain owned by SidebarRail / useDshstRailOverlays. */
-function RailContextMenu(props) {
+export function RailContextMenu(props) {
   const menu = props.menu;
   const ordered = props.ordered;
   const hiddenSet = props.hiddenSet;

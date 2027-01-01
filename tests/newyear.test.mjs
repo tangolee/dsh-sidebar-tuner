@@ -1,30 +1,24 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
-import vm from 'node:vm';
-import { fileURLToPath } from 'node:url';
+import { loadSourceModules } from './helpers/vm-modules.mjs';
 
-const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const source = fs.readFileSync(path.join(root, 'src', 'newyear.js'), 'utf8');
 const sandbox = {
   window: {
     matchMedia: () => ({ matches: false }),
     getComputedStyle: () => ({ color: 'rgb(12, 34, 56)' }),
   },
 };
-vm.createContext(sandbox);
-vm.runInContext(source + '\nthis.__api = { dshstNewYearWindow, dshstNewYearClaim, dshstNewYearParticles, useDshstNewYearSpark, DSHST_NEWYEAR_SEEN_KEY, DSHST_NEWYEAR_TOTAL_MS };', sandbox, { filename: 'src/newyear.js' });
-const api = sandbox.__api;
-const resetPlayed = () => vm.runInContext('dshstNewYearPlayedYear = null', sandbox);
+let api = await loadSourceModules(sandbox, ['newyear.js']);
+// Module state is private; a fresh module instance in the same context resets it.
+const resetPlayed = async () => { api = await loadSourceModules(sandbox, ['newyear.js']); };
 const local = (year, month, day, hour = 0, minute = 0, second = 0) => new Date(year, month, day, hour, minute, second).getTime();
 function memoryStorage() {
   const values = new Map();
   return { getItem: (key) => values.has(key) ? values.get(key) : null, setItem: (key, value) => values.set(key, String(value)), values };
 }
 
-test('new year spark: local window covers Dec 31 evening through Jan 3 end, including Jan 1 evening', () => {
-  resetPlayed();
+test('new year spark: local window covers Dec 31 evening through Jan 3 end, including Jan 1 evening', async () => {
+  await resetPlayed();
   assert.deepEqual({ ...api.dshstNewYearWindow(local(2026, 11, 31, 19, 59, 59)) }, { active: false, year: null });
   assert.deepEqual({ ...api.dshstNewYearWindow(local(2026, 11, 31, 20)) }, { active: true, year: 2027 });
   assert.deepEqual({ ...api.dshstNewYearWindow(local(2026, 11, 31, 23, 59, 59)) }, { active: true, year: 2027 });
@@ -36,19 +30,19 @@ test('new year spark: local window covers Dec 31 evening through Jan 3 end, incl
   assert.deepEqual({ ...api.dshstNewYearWindow('not-a-date') }, { active: false, year: null });
 });
 
-test('new year spark: claims once per year, persists the marker and tolerates storage failure', () => {
-  resetPlayed();
+test('new year spark: claims once per year, persists the marker and tolerates storage failure', async () => {
+  await resetPlayed();
   const storage = memoryStorage();
   assert.deepEqual({ ...api.dshstNewYearClaim(storage, local(2027, 6, 1)) }, { play: false, year: null });
   assert.equal(storage.getItem(api.DSHST_NEWYEAR_SEEN_KEY), null);
   assert.deepEqual({ ...api.dshstNewYearClaim(storage, local(2027, 0, 1, 20)) }, { play: true, year: 2027 });
   assert.equal(storage.getItem(api.DSHST_NEWYEAR_SEEN_KEY), '2027');
   assert.deepEqual({ ...api.dshstNewYearClaim(storage, local(2027, 0, 2, 12)) }, { play: false, year: null });
-  resetPlayed();
+  await resetPlayed();
   assert.deepEqual({ ...api.dshstNewYearClaim(storage, local(2027, 0, 3, 12)) }, { play: false, year: null }, 'new page load in the same year stays quiet');
   assert.deepEqual({ ...api.dshstNewYearClaim(storage, local(2028, 0, 1, 9)) }, { play: true, year: 2028 });
 
-  resetPlayed();
+  await resetPlayed();
   const broken = { getItem() { throw new Error('denied'); }, setItem() { throw new Error('denied'); } };
   assert.deepEqual({ ...api.dshstNewYearClaim(broken, local(2029, 0, 1, 9)) }, { play: true, year: 2029 });
   assert.deepEqual({ ...api.dshstNewYearClaim(broken, local(2029, 0, 1, 10)) }, { play: false, year: null }, 'in-memory guard still prevents repeats on one page');
@@ -81,7 +75,7 @@ test('new year spark: one-shot duration stays below two seconds so cleanup bound
   assert.ok(api.DSHST_NEWYEAR_TOTAL_MS > 1000 && api.DSHST_NEWYEAR_TOTAL_MS < 2000);
 });
 
-test('new year spark hook: auto claim, colored particle snapshot, replay timer replacement and unmount cleanup', () => {
+test('new year spark hook: auto claim, colored particle snapshot, replay timer replacement and unmount cleanup', async () => {
   const activeNow = new Date(2027, 0, 1, 20, 0, 0).getTime();
   const RealDate = Date;
   class FixedDate extends RealDate {
@@ -89,7 +83,7 @@ test('new year spark hook: auto claim, colored particle snapshot, replay timer r
     static now() { return activeNow; }
   }
   sandbox.Date = FixedDate;
-  resetPlayed();
+  await resetPlayed();
   const storage = memoryStorage();
   const timers = new Map();
   let nextTimer = 1;

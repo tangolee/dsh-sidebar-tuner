@@ -1,17 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
-import vm from 'node:vm';
-import { fileURLToPath } from 'node:url';
+import { loadSourceModules } from './helpers/vm-modules.mjs';
 
-const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const source = fs.readFileSync(path.join(root, 'src', 'rail.js'), 'utf8');
-const shared = fs.readFileSync(path.join(root, 'src', 'rail-shared.js'), 'utf8');
-const hostSource = fs.readFileSync(path.join(root, 'src', 'host-contract.js'), 'utf8');
-const controls = fs.readFileSync(path.join(root, 'src', 'picker-controls.js'), 'utf8');
-
-function makeSandbox(initial) {
+async function makeSandbox(initial) {
   const state = { enabled: true, workspaceIcons: {}, workspaceColors: {}, railColors: {}, ...initial };
   const frames = [];
   let nextFrame = 1;
@@ -91,14 +82,42 @@ function makeSandbox(initial) {
     dshstWatchSidebar() { return () => {}; },
     dshstGlyphMarkup() { return '<svg></svg>'; },
   };
-  vm.createContext(sandbox);
-  vm.runInContext(controls + '\n;', sandbox, { filename: 'src/picker-controls.js' });
-  vm.runInContext(hostSource + '\n;', sandbox, { filename: 'src/host-contract.js' });
-  vm.runInContext(shared + '\n;this.__sharedApi = { dshstRailColorProps };', sandbox, { filename: 'src/rail-shared.js' });
-  vm.runInContext(source + '\n;this.__api = { dshstInstallWorkspaceIcons, dshstRailColorProps: this.__sharedApi.dshstRailColorProps };', sandbox, { filename: 'src/rail.js' });
+  const synthetic = {
+    './element.js': { h: sandbox.React.createElement },
+    './store.js': {
+      dshstGetState: sandbox.dshstGetState,
+      dshstSetState() {},
+      dshstSubscribeState: sandbox.dshstSubscribeState,
+      DSHST_RAINBOW_MODES: sandbox.DSHST_RAINBOW_MODES,
+      DSHST_RAINBOW_TONES: sandbox.DSHST_RAINBOW_TONES,
+      dshstNormalizeColor: sandbox.dshstNormalizeColor,
+      dshstOrderEntries() {},
+      DSHST_RAIL_WIDTHS: {},
+      DSHST_ICON_SIZES: {},
+    },
+    './i18n.js': {
+      dshstLocaleLive: () => null, dshstLocaleWaiters: new Set(), dshstUseLocaleRevision() {},
+      dshstT: () => '', dshstLocaleBase: () => 'en',
+    },
+    './bridge.js': { dshstWatchSidebar: sandbox.dshstWatchSidebar },
+    './icons.js': {
+      DSHST_LIBRARY: sandbox.DSHST_LIBRARY, dshstGlyphMarkup: sandbox.dshstGlyphMarkup,
+      dshstGlyphName: () => 'generic', dshstGlyph: () => null,
+    },
+    './rail-host.js': { useDshstRailStore: null, useDshstRailEntries: null, useDshstRailBodyPublishers: null, useDshstNativeCollapsedFlag: null },
+    './rail-geometry.js': { useDshstRailGeometry: null },
+    './timeline.js': { useDshstTimelineAppearance: null },
+    './rail-overlays.js': { useDshstRailOverlays: null },
+    './rail-drag.js': { useDshstRailDrag: null },
+    './rail-actions.js': { useDshstRailActions: null },
+    './rail-grip.js': { useDshstRailGripMove: null },
+    './newyear.js': { useDshstNewYearSpark: null },
+    './rail-surface-view.js': { RailSurfaceView: null },
+  };
+  const api = await loadSourceModules(sandbox, ['rail.js', 'rail-shared.js'], { synthetic });
   const attr = (i) => rows[i].getAttribute('data-dshst-rainbow-index');
   return {
-    api: sandbox.__api,
+    api,
     rows, sessions, attr,
     sessionAttr(i, j = 0) { return sessions[i][j].getAttribute('data-dshst-rainbow-index'); },
     toneColor(node) { return node.style.getPropertyValue('--dshst-rainbow'); },
@@ -107,8 +126,8 @@ function makeSandbox(initial) {
   };
 }
 
-test('rainbow row tags: workspace order cycles six tones; each group shares its tone with active/other sessions; missing folder slots still advance', () => {
-  const h = makeSandbox({ rainbowFolders: 'surfaces' });
+test('rainbow row tags: workspace order cycles six tones; each group shares its tone with active/other sessions; missing folder slots still advance', async () => {
+  const h = await makeSandbox({ rainbowFolders: 'surfaces' });
   const stop = h.api.dshstInstallWorkspaceIcons();
   assert.deepEqual(Array.from({ length: 8 }, (_, i) => h.attr(i)), ['0', '1', '2', '3', '4', '5', '0', '1']);
   for (let i = 0; i < 8; i++) {
@@ -120,8 +139,8 @@ test('rainbow row tags: workspace order cycles six tones; each group shares its 
   assert.equal(h.sessions.flat().every((r) => !r.hasAttribute('data-dshst-rainbow-index')), true);
 });
 
-test('rainbow row tags: live mode changes keep tones; off/master off/bad modes clear workspaces and sessions; re-enable restores', () => {
-  const h = makeSandbox({ rainbowFolders: 'off' });
+test('rainbow row tags: live mode changes keep tones; off/master off/bad modes clear workspaces and sessions; re-enable restores', async () => {
+  const h = await makeSandbox({ rainbowFolders: 'off' });
   const stop = h.api.dshstInstallWorkspaceIcons();
   const cleared = () => h.rows.every((r) => !r.hasAttribute('data-dshst-rainbow-index')) && h.sessions.flat().every((r) => !r.hasAttribute('data-dshst-rainbow-index'));
   assert.equal(cleared(), true);
@@ -149,8 +168,8 @@ test('rainbow row tags: live mode changes keep tones; off/master off/bad modes c
   stop();
 });
 
-test('custom workspace colours: override only that workspace and its sessions; automatic neighbours keep CSS tone; reset/off clears inline var', () => {
-  const h = makeSandbox({ rainbowFolders: 'off', workspaceColors: { w2: '#123456', w7: '#aBcDeF' } });
+test('custom workspace colours: override only that workspace and its sessions; automatic neighbours keep CSS tone; reset/off clears inline var', async () => {
+  const h = await makeSandbox({ rainbowFolders: 'off', workspaceColors: { w2: '#123456', w7: '#aBcDeF' } });
   const stop = h.api.dshstInstallWorkspaceIcons();
   assert.equal(h.toneColor(h.rows[1]), '', 'custom colors stay hidden while the feature is off');
   h.change({ rainbowFolders: 'icons' });
@@ -186,8 +205,8 @@ test('custom workspace colours: override only that workspace and its sessions; a
   stop();
 });
 
-test('active-session follow switch: off clears only session tints while workspaces and custom colours stay; re-enable restores live', () => {
-  const h = makeSandbox({ rainbowFolders: 'surfaces', workspaceColors: { w2: '#a1b2c3' } });
+test('active-session follow switch: off clears only session tints while workspaces and custom colours stay; re-enable restores live', async () => {
+  const h = await makeSandbox({ rainbowFolders: 'surfaces', workspaceColors: { w2: '#a1b2c3' } });
   const stop = h.api.dshstInstallWorkspaceIcons();
   assert.equal(h.sessionAttr(1, 0), '1');
   assert.equal(h.toneColor(h.sessions[1][0]), '#a1b2c3');
@@ -226,8 +245,8 @@ test('active-session follow switch: off clears only session tints while workspac
   stop();
 });
 
-test('rail colour props: only normalised custom hex adds the marker and inline variable; absent/invalid returns empty', () => {
-  const h = makeSandbox({});
+test('rail colour props: only normalised custom hex adds the marker and inline variable; absent/invalid returns empty', async () => {
+  const h = await makeSandbox({});
   const api = h.api;
   const plain = (value) => JSON.parse(JSON.stringify(value));
   assert.deepEqual(plain(api.dshstRailColorProps(undefined, 'home')), {});

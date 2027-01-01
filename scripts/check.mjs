@@ -8,8 +8,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { validateParts } from './module-graph.mjs';
-import { PRODUCTION_PARTS, DEV_PARTS } from './parts-manifest.mjs';
+import { PRODUCTION_FILES, DEV_FILES } from './source-parts.mjs';
 import { auditHostContract } from './host-contract-audit.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -45,7 +44,7 @@ const check = (name, ok) => {
 
 console.log('== 发布边界 ==');
 check(`版本一致：package.json 与构建产物均为 ${pkg.version}`, /^0\.5\.\d+(?:-[0-9A-Za-z.-]+)?$/.test(pkg.version)
-  && client.includes(`const DSHST_VERSION = '${pkg.version}'`));
+  && client.includes(`var DSHST_VERSION = "${pkg.version}";`));
 check('包入口声明完整：web client、main、exports、DSH engines', pkg.dsh && pkg.dsh.client && pkg.dsh.client.platform === 'web'
   && pkg.main === 'index.js' && pkg.exports['./client'] === './client.js' && pkg.exports['.'] === './index.js'
   && Boolean(pkg.engines && pkg.engines.dsh && pkg.engines.node)
@@ -67,7 +66,8 @@ check('client.js 可解析，通过 DSH ModuleLoader 注册，且内联样式', 
   return client.includes('window.__ModuleLoader__.load({') && client.includes("id: 'dsh-sidebar-tuner'")
     && client.includes('const CSS = ') && client.includes('.dshst-rail');
 })());
-check('只强依赖 slots；layout/locale/contextMenus 经 ctx.get 或晚到子注入按需绑定', client.includes('return { inject: [DSHST_HOST.services.slots], apply: dshstApply };')
+check('只强依赖 slots；layout/locale/contextMenus 经 ctx.get 或晚到子注入按需绑定', pluginJs.includes('export const inject = [DSHST_HOST.services.slots];')
+  && pluginJs.includes('export { dshstApply as apply };') && client.includes('var inject = [DSHST_HOST.services.slots];')
   && !client.includes("inject: ['slots', 'layout'") && client.includes('function dshstLiveService(name)')
   && client.includes('ctx.inject([DSHST_HOST.services.locale], (scope) =>') && client.includes('ctx.inject([DSHST_HOST.services.contextMenus], (scope) =>')
   && client.includes('DSHST_HOST.services.layout'));
@@ -88,8 +88,8 @@ check('层叠约束：全部样式域（含 DEV）不使用 !important；宿主�
   .some((text) => /!important/.test(text.replace(/\/\*[\s\S]*?\*\//g, ''))));
 check('timeline 外观模块保持纯声明：无 DOM query/观察器/事件/定时器/索引操作，无硬编码 CJK', !/querySelector|MutationObserver|ResizeObserver|addEventListener|setInterval|setTimeout|requestAnimationFrame|scrollIntoView|data-index/.test(timelineJs)
   && !/[\u3400-\u9fff]/.test(timelineJs));
-check('时间线属性由统一登记表成对清理，且 CSS 中有独立的 reduced-motion 分支', client.includes("timeline: 'data-dshst-timeline'")
-  && client.includes("timelinePos: 'data-dshst-timeline-pos'") && timelineJs.includes('DSHST_BODY_ATTRS.timelinePos')
+check('时间线属性由统一登记表成对清理，且 CSS 中有独立的 reduced-motion 分支', client.includes('timeline: "data-dshst-timeline"')
+  && client.includes('timelinePos: "data-dshst-timeline-pos"') && timelineJs.includes('DSHST_BODY_ATTRS.timelinePos')
   && timelineCss.includes('@media (prefers-reduced-motion: reduce)'));
 check('CSS 领域拆分：settings / conversation 独立进生产，dev.css 仅 DEV 构建包含', settingsCss.includes('.dshst-setRow--rainbowFollow') && devCss.includes('.dshst-devOpenBtn')
   && conversationCss.includes('--dshst-paper-edge-light') && conversationCss.includes('[data-message-bubble]') && conversationCss.includes('.md-code-block')
@@ -127,26 +127,37 @@ check('.gitignore 不再忽略 CHANGELOG.md；仅本地审计草稿使用 docs/A
     && !rules.some((line) => line.includes('docs/audits'));
 })());
 check('生产非词典源文件无硬编码 CJK 文案（dev 面板除外）：设置入口旧宿主回退不匹配可见标签', (() => {
-  const files = ['host-contract.js', 'bridge.js', 'element.js', 'meta.js', 'dev-hooks.js', 'plugin.js', 'store.js', 'rail.js', 'rail-actions.js', 'rail-drag.js', 'rail-geometry.js', 'rail-grip.js', 'rail-host.js', 'rail-overlays.js', 'rail-overlays-view.js', 'rail-surface-view.js', 'rail-shared.js', 'workspace-requests.js', 'settings-opener.js', 'picker-controls.js', 'settings.js', 'timeline.js', 'newyear.js'];
-  return files.every((name) => !/[\u3400-\u9fff]/.test(read('src/' + name)))
+  const copyFree = PRODUCTION_FILES.filter((name) => name !== 'i18n.js' && name !== 'icons.js');
+  return copyFree.every((name) => !/[\u3400-\u9fff]/.test(read('src/' + name)))
     && read('src/host-contract.js').includes("settingsSection: 'sidebar-tuner'")
     && pluginJs.includes('id: DSHST_HOST.pluginIds.settingsSection')
     && read('src/settings-opener.js').includes('dshstSettingsOpenCleanup');
 })());
-check('模块边界：每个 part 独立 strict IIFE，manifest 依赖/导出与真实作用域一致，无跨 part 写入与未声明全局', (() => {
-  const report = validateParts(root, PRODUCTION_PARTS, DEV_PARTS);
-  const expectedStrict = PRODUCTION_PARTS.length;
-  const strictCount = (client.match(/^      'use strict';$/gm) || []).length;
-  const wrappers = PRODUCTION_PARTS.filter((part) => !part.entry)
-    .every((part) => client.includes(`const __dshstPart_${PRODUCTION_PARTS.indexOf(part)} = ((__deps) => {`));
-  return report.errors.length === 0
-    && wrappers
-    && strictCount === expectedStrict
-    && !/^var h\b/m.test(read('src/rail.js'))
-    && !/^var h\b/m.test(read('src/settings.js'))
-    && !/^var h\b/m.test(client);
+check('模块边界：源码为真实 ES modules（静态 import/export，本地导入全部可解析），esbuild 打包并保留 source map，无手写拼接', (() => {
+  const files = [...PRODUCTION_FILES, ...DEV_FILES];
+  const srcFiles = fs.readdirSync(path.join(root, 'src')).filter((name) => name.endsWith('.js')).sort();
+  const listed = files.slice().sort();
+  const allListed = srcFiles.length === listed.length && srcFiles.every((name, index) => name === listed[index]);
+  const specs = [];
+  for (const file of files) {
+    const source = read('src/' + file);
+    for (const match of source.matchAll(/^import [^;]+ from '([^']+)';$/gm)) specs.push({ file, spec: match[1] });
+  }
+  const staticImportsValid = specs.length >= 30 && specs.every(({ file, spec }) => /^\.\/[a-z0-9-]+\.js$/.test(spec)
+    && fs.existsSync(path.join(root, 'src', spec.slice(2))));
+  const esmFiles = PRODUCTION_FILES.every((file) => /^export\s/m.test(read('src/' + file)));
+  const plugin = read('src/plugin.js');
+  const notFlatScripts = !client.includes('const __dshstPart_');
+  const bundleShape = client.includes('var __dshstEntry = (() => {') && client.includes('return __dshstEntry;');
+  const map = JSON.parse(read('client.js.map'));
+  const mapCovers = ['src/rail.js', 'src/store.js', 'src/newyear.js', 'src/host-contract.js', 'src/plugin.js'].every((s) => map.sources.includes(s));
+  return allListed && staticImportsValid && esmFiles
+    && plugin.includes('export const inject = [DSHST_HOST.services.slots];')
+    && plugin.includes('export { dshstApply as apply };')
+    && notFlatScripts && bundleShape && mapCovers
+    && !/^var h\b/m.test(read('src/rail.js')) && !/^var h\b/m.test(read('src/settings.js'));
 })());
-const hostAudit = auditHostContract(root, PRODUCTION_PARTS, DEV_PARTS);
+const hostAudit = auditHostContract(root, PRODUCTION_FILES, DEV_FILES);
 check('宿主契约单点化：JS 不重复宿主字面量；CSS 宿主钩子全部登记且无多余条目；版本矩阵/引擎基线与 package engines 一致', hostAudit.errors.length === 0 && hostAudit.contract !== null);
 if (hostAudit.errors.length) for (const message of hostAudit.errors.slice(0, 12)) console.log('      ' + message);
 check('旧宿主冲突提示非阻塞：生产包不使用 window.alert/confirm，使用自包含 role="alert" 提示条', !/window\.(?:alert|confirm)\s*\(/.test(client)

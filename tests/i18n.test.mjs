@@ -2,34 +2,28 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
-import vm from 'node:vm';
 import { fileURLToPath } from 'node:url';
+import { loadSourceModules } from './helpers/vm-modules.mjs';
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const source = fs.readFileSync(path.join(root, 'src', 'i18n.js'), 'utf8');
-const hostSource = fs.readFileSync(path.join(root, 'src', 'host-contract.js'), 'utf8');
 const sandbox = { console, Intl, navigator: { language: 'en-US' } };
-vm.createContext(sandbox);
-vm.runInContext(hostSource + '\n;', sandbox, { filename: 'src/host-contract.js' });
-vm.runInContext(source + `
-  this.__api = {
-    messages: DSHST_MESSAGES,
-    t: dshstT,
-    locale: dshstLocaleId,
-    isZh: dshstIsZh,
-    fmtPercent: dshstFmtPercent,
-    fmtPx: dshstFmtPx,
-    fmtEm: dshstFmtEm,
-    fmtTimes: dshstFmtTimes,
-    fmtNumber: dshstFmtNumber,
-    fmtDate: dshstFmtDate,
-    plural: dshstPlural,
-  };
-  this.__setLocale = (id) => {
-    dshstLocaleService = { getSnapshot: () => ({ active: id }), subscribe: () => () => {} };
-  };
-`, sandbox, { filename: 'src/i18n.js' });
-const api = sandbox.__api;
+const mod = await loadSourceModules(sandbox, ['i18n.js']);
+const api = {
+  messages: mod.DSHST_MESSAGES,
+  t: mod.dshstT,
+  locale: mod.dshstLocaleId,
+  isZh: mod.dshstIsZh,
+  fmtPercent: mod.dshstFmtPercent,
+  fmtPx: mod.dshstFmtPx,
+  fmtEm: mod.dshstFmtEm,
+  fmtTimes: mod.dshstFmtTimes,
+  fmtNumber: mod.dshstFmtNumber,
+  fmtDate: mod.dshstFmtDate,
+  plural: mod.dshstPlural,
+};
+sandbox.__setLocale = (id) => {
+  mod.dshstBindLocaleService({ getSnapshot: () => ({ active: id }), subscribe: () => () => {} });
+};
 const settings = api.messages.settings;
 const uiMessages = api.messages.ui;
 const LOCALES = ['en', 'zh', 'ja', 'es', 'fr', 'de', 'ru', 'pt'];

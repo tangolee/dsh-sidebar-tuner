@@ -1,14 +1,22 @@
+import { dshstGlyph } from './icons.js';
+import { dshstGetState, dshstSubscribeState, dshstSetState, DSHST_RAIL_WIDTH_KEYS, DSHST_ICON_SIZE_KEYS, DSHST_RAINBOW_MODES, DSHST_SURFACE_DEPTHS, dshstDefaultState, dshstResetCustomState, dshstHasCustomState, DSHST_RAIL_WIDTHS, DSHST_ICON_SIZES, DSHST_FONT_FEATURES } from './store.js';
+import { dshstUseLocaleRevision, dshstT, dshstFmtNumber, dshstFmtTimes, dshstLocaleId, dshstFmtPx, dshstFmtPercent, dshstFmtEm } from './i18n.js';
+import { dshstDevHooks } from './dev-hooks.js';
+import { DSHST_VERSION } from './meta.js';
+import { h } from './element.js';
+import { DshstTimelineSettingsSection } from './timeline.js';
+
 /* ---------------------------------------------------------------------------
  * sidebar-tuner settings — registered into DSH's OWN settings modal through
  * the native settings.section slots. All user-visible copy comes from the
  * namespaced i18n catalog (`settings.*`), follows DSH's ctx.locale live, uses
  * placeholders/Intl for numbers and flex/logical CSS for long translations.
  * ------------------------------------------------------------------------- */
-function SidebarTunerSectionIcon(props) {
+export function SidebarTunerSectionIcon(props) {
   return dshstGlyph('sliders', (props && props.size) || 16);
 }
 
-function SidebarTunerSettingsPage() {
+export function SidebarTunerSettingsPage() {
   const [state, setState] = React.useState(() => dshstGetState());
   React.useEffect(() => dshstSubscribeState(setState), []);
   dshstUseLocaleRevision();

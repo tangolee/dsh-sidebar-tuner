@@ -2,20 +2,19 @@
 
 ## 未发布（0.5.16 开发中）
 
-### 第一刀：独立作用域与显式依赖
+### 模块边界：真实 ESM + esbuild 打包
 
-- **每个 part 独立 strict IIFE**：`build.mjs` 不再把各 part 拼进同一个 `factory` 函数作用域。每个 `src/*.js` 生成为一个独立 strict IIFE，只通过 `__deps` 接收 `scripts/parts-manifest.mjs` 显式声明的构建全局（`React` / `ReactDOM` / `CSS`）与更早 part 的导出；`plugin.js` 是唯一入口并返回模块对象。`rail.js` / `settings.js` 中重复的 `var h` 已删除，`h` 统一从新 `element.js` 导入。
-- **作用域校验器成为构建门禁**：新增 `scripts/module-graph.mjs`（acorn + eslint-scope），在构建前与 `scripts/check.mjs` 中校验 manifest 与真实源码一致；缺失或多余依赖、未声明全局、跨 part 写入、可变导出、顶层 `var`、非入口顶层 `return`、重复导出与前向依赖都会失败。新增 7 项失败模式单测。
-- **拆分共享声明、解除依赖环**：从 `rail.js` 拆出 `rail-shared.js`（UI 文案/色板/颜色属性/条目读取与标签/glyph；slots 状态改为显式 `dshstGetSlots` / `dshstSetSlots`）、`settings-opener.js`（稳定取消函数，插件卸载仍可取消 pending opener）与 `workspace-requests.js`；从 `plugin.js` 拆出 `meta.js`（版本号与日志）；新增 `dev-hooks.js`（DEV 构建的调试/热重载入口通过显式 hook 注册表提供，生产代码不再引用未声明的 dev 全局）；`bridge.js` 通过 `dshstSetHostCtx` 显式注入宿主上下文。`store↔plugin`、`rail↔rail-host`、`rail↔rail-overlays`、`rail↔surface-view`、`rail↔timeline`、`settings↔plugin` 等环全部解除，依赖图按拓扑顺序执行。
-- **验证**：静态门禁 **27/27**、单测 **72/72**、VM 源码覆盖率 **84.5%**、timeline/sidebar 两套真实 Chrome smoke 通过、真实 DSH 0.4.0-rc.2 四图像素回归 identical；生产 `client.js` **534008 bytes**。新岁星火彩蛋、样式、文案与回归断言完整保留。版本号暂沿用 0.5.15（未发布），`0.5.16` 正式段待本版收口时补写。
+- **真实 ES modules**：`src/*.js` 改为静态 `import` / `export`；`plugin.js` 是唯一入口并导出 `inject` / `apply`。从 `rail.js` / `plugin.js` 拆出 `rail-shared.js`、`settings-opener.js`、`workspace-requests.js`、`meta.js`、`dev-hooks.js`、`element.js`；`h` 统一从 `element.js` 导入，`rail.js` / `settings.js` 中重复的 `var h` 已删除；slots 与宿主上下文改为显式 getter/setter（`dshstGetSlots` / `dshstSetSlots`、`dshstSetHostCtx`）；DEV 调试/热重载入口通过 `dshstDevHooks` 注册表注入，生产代码不再引用未声明的 dev 全局。原 `store↔plugin`、`rail↔rail-host`、`rail↔rail-overlays`、`rail↔surface-view`、`rail↔timeline`、`settings↔plugin` 等依赖环由真实模块图消除。
+- **esbuild 打包**：`build.mjs` 改用 esbuild 0.28.2：从 `plugin.js`（或 DEV 虚拟入口，副作用导入 `dev.js`）打包为可读 IIFE（`globalName: __dshstEntry`），再包进 `window.__ModuleLoader__.load` 的 `factory(require)`，工厂提供 `React` / `ReactDOM` / 内联 `CSS`。source map 逐行映射回全部 `src/*.js` 模块（已按包装前缀调整行偏移），并保留原子写入与 `--watch` / `--dev`。旧的 `scripts/parts-manifest.mjs`、`scripts/module-graph.mjs` 作用域校验与逐 part IIFE 拼接退役；依赖由静态 import / export 与 esbuild 保证，缺失导出或不存在的本地导入会直接构建失败。`scripts/source-parts.mjs` 只保留文件清单供宿主契约审计与门禁核对（`check.mjs` 校验其与 `src/*.js` 一致）。
+- **单测与覆盖率迁移**：新增 `tests/helpers/vm-modules.mjs`，用 Node `vm.SourceTextModule` 在沙箱中加载真实 ESM（可按 specifier 注入 SyntheticModule 依赖 stub，store / rainbow 用例保持隔离），模块 identifier 仍为 `src/<file>.js`。`npm test` 与 `npm run coverage` 带 `--experimental-vm-modules --no-warnings`；覆盖率脚本跳过 import / re-export 行，仍使用 inspector 精确范围。退役 7 项 module-graph 旧测试后共 **70** 项单测。
 
-### 第二刀：宿主契约单点化
+### 宿主契约单点化
 
 - **单一宿主契约 `src/host-contract.js`**：集中登记槽名（`sidebar.panellist` / `shell.overlay` / `settings.section` / `settings.section.icon` / `contextMenu.icon`）、可选服务（`layout` / `locale` / `contextMenus`，仅 `slots` 必需）、插件注册 id 与顺序、设置入口与旧账号菜单回退、DOM 选择器（侧栏槽、设置对话框与触发按钮、菜单、工作区行、`data-sidebar-drawer`、`centerCol`）、workspace 树行键与文件夹类正则、本地 CSS-module 类名映射、旧宿主 0.4 冲突标记、CSS 侧 22 个宿主 data 属性 / 7 个 ARIA 钩子 / 28 个宿主 CSS 变量 / 2 个类钩子、宿主版本矩阵（0.3.x 与 0.4.x 的已验证探针及设置入口/呈现回退链）与内核基线（Electron 44.11.5；`:has()` 需 Chromium 105、`color-mix()` 需 111，基线 111）。
-- **全部消费方改用契约**：`bridge.js`、`i18n.js`、`rail.js`、`rail-host.js`、`rail-shared.js`、`rail-actions.js`、`settings-opener.js`、`plugin.js` 读取 `DSHST_HOST` 字段，不再各自复制宿主字面量；`dshstOpenSettings` 的 R-4 文本回退（精确 `sidebar-tuner` 后 `/sidebar-tuner/i`）作为 `section-name-fallback` 策略登记进契约，适用 0.3.x/0.4.x 并保留在精确 id 匹配之后。
-- **新增宿主契约审计 `scripts/host-contract-audit.mjs`**：校验契约深度冻结、`engineRange` 与 `package.json engines.dsh` 一致、回退 id 可解析、Chromium 下限覆盖全部 CSS 特性；扫描生产 CSS，拒绝未登记的宿主 data/ARIA/变量/类钩子，并要求登记的每一项都真实被使用（双向无漂移）；扫描全部 JS part 字符串字面量，拒绝重复的宿主选择器、槽名、服务名、插件 id、旧宿主标记与 `data-slot`/`data-row-key` 等字面量。`scripts/check.mjs` 新增第 28 条断言调用该审计；新增 4 项宿主契约/审计失败模式单测。
-- **文档**：双语 README 增加宿主契约与审计脚本说明；`docs/HANDOFF.md` 更新结构与校验说明；`docs/HANDOFF-NEXT-20270101.md` 清理残留的本机缓存路径（改为占位符）。
-- **验证**：静态门禁 **28/28**、单测 **77/77**（新增 4 项宿主契约测试 + 1 项 bridge 辅助函数测试）、VM 源码覆盖率 **85.7%（2318/2704）**（`src/host-contract.js` 163/163=100%，阈值 100%；所有既有阈值通过）、timeline/sidebar 两套真实 Chrome smoke 通过（sidebar 新增主设置对话框触发按钮 + 已登记 R-4 大小写不敏感 section 文本回退直达插件设置的断言，并确认 reveal 定时器清零）、真实 DSH 0.4.0-rc.2 四图像素回归 identical、`--dev` 构建通过；生产 `client.js` **544756 bytes**。新岁星火彩蛋与回归完整保留；版本号仍沿用 0.5.15（未发布）。
+- **全部消费方改用契约**：`bridge.js`、`i18n.js`、`rail.js`、`rail-host.js`、`rail-shared.js`、`rail-actions.js`、`settings-opener.js`、`plugin.js` 读取 `DSHST_HOST` 字段，不再各自复制宿主字面量；`dshstOpenSettings` 的 R-4 文本回退（精确 `sidebar-tuner` 后 `/sidebar-tuner/i`）作为 `section-name-fallback` 策略登记进契约，适用 0.3.x / 0.4.x 并保留在精确 id 匹配之后。
+- **宿主契约审计 `scripts/host-contract-audit.mjs`**：校验契约深度冻结、`engineRange` 与 `package.json engines.dsh` 一致、回退 id 可解析、Chromium 下限覆盖全部 CSS 特性；扫描生产 CSS，拒绝未登记的宿主 data / ARIA / 变量 / 类钩子，并要求登记的每一项都真实被使用（双向无漂移）；按 ESM 语法扫描全部 JS 源文件字符串字面量，拒绝重复的宿主选择器、槽名、服务名、插件 id、旧宿主标记与 `data-slot` / `data-row-key` 等字面量。`scripts/check.mjs` 第 28 条断言调用该审计；新增 4 项宿主契约 / 审计失败模式单测。
+- **文档**：双语 README 与 `docs/HANDOFF.md` 更新为 ESM / esbuild / SourceTextModule 说明；`docs/HANDOFF-NEXT-20270101.md` 清理残留的本机路径（改为占位符）。
+- **验证**：静态门禁 **28/28**、单测 **70/70**、VM 源码覆盖率 **86.4%（2335/2704）**（`src/host-contract.js` 163/163=100%，阈值 100%；`src/newyear.js` 100%、`src/picker-controls.js` 100%、`src/i18n.js` 98.1%、`src/store.js` 95.7%、`src/bridge.js` 81.0%、`src/rail-geometry.js` 50.6%、`src/rail.js` 35.9%，总阈值 80% 全部通过）、timeline / sidebar 两套真实 Chrome smoke 通过（含主设置对话框触发 + R-4 大小写不敏感 section 回退、旧账号菜单回退、reveal 定时器清零、新岁星火自动播放 / 重播 / 减弱动态 / 清理断言）、真实 DSH 0.4.0-rc.2 四图像素回归 identical、`--dev` 构建通过；生产 `client.js` **516811 bytes**。新岁星火彩蛋、样式、文案与回归完整保留；版本号仍沿用 0.5.15（未发布），`0.5.16` 正式段待收口时补写。
 
 ## 0.5.15 — 2027-01-01
 

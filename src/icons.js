@@ -8,8 +8,8 @@
  * Each entry: { name: 中文名, keys: searchable text, d: SVG child descriptors }
  * 24 grid, fill none, stroke currentColor, stroke-width 2 (Lucide default), round caps/joins.
  * ------------------------------------------------------------------------- */
-const DSHST_LUCIDE_VERSION = "1.94.0";
-const DSHST_LIBRARY = Object.freeze({
+export const DSHST_LUCIDE_VERSION = "1.94.0";
+export const DSHST_LIBRARY = Object.freeze({
   home: { name: "首页", keys: "home house 首页 主页 对话 lucide:house", d: [["p","M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"],["p","M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"]] },
   chat: { name: "对话", keys: "chat message bubble 对话 消息 气泡 lucide:message-circle", d: [["p","M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719"]] },
   folder: { name: "文件夹", keys: "folder workspace 文件夹 工作区 lucide:folder", d: [["p","M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"]] },
@@ -338,10 +338,10 @@ const DSHST_LIBRARY = Object.freeze({
   command: { name: "命令键", keys: "command command 命令 快捷键 lucide:command", d: [["p","M15 6v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3"]] },
 });
 
-const DSHST_LIBRARY_KEYS = Object.freeze(Object.keys(DSHST_LIBRARY));
+export const DSHST_LIBRARY_KEYS = Object.freeze(Object.keys(DSHST_LIBRARY));
 
 /** Pick a sensible default glyph for the rare entry that carries no component. */
-function dshstGlyphName(id, label) {
+export function dshstGlyphName(id, label) {
   const s = (String(id == null ? '' : id) + ' ' + String(label == null ? '' : label)).toLowerCase();
   if (/market|市场|store|商店/.test(s)) return 'store';
   if (/plugin|插件/.test(s)) return 'plugins';
@@ -357,7 +357,7 @@ function dshstGlyphName(id, label) {
 }
 
 /** Render one Lucide library glyph as a React element. */
-function dshstGlyph(name, size) {
+export function dshstGlyph(name, size) {
   const item = DSHST_LIBRARY[name] || DSHST_LIBRARY.generic;
   const box = typeof size === 'number' ? size : 16;
   const kids = [];
@@ -381,7 +381,7 @@ function dshstGlyph(name, size) {
 
 /** Serialise a library glyph to static SVG markup (for DOM-injected surfaces
  *  such as the workspace folder icon in the native session tree). */
-function dshstGlyphMarkup(name, size) {
+export function dshstGlyphMarkup(name, size) {
   const item = DSHST_LIBRARY[name] || DSHST_LIBRARY.generic;
   const box = typeof size === 'number' ? size : 16;
   const parts = [];

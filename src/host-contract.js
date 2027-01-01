@@ -7,7 +7,7 @@
  * its literal selectors, and scripts/host-contract-audit.mjs verifies that CSS
  * only uses hooks registered here.
  * ------------------------------------------------------------------------- */
-function dshstDeepFreeze(value) {
+export function dshstDeepFreeze(value) {
   if (value && typeof value === 'object' && !Object.isFrozen(value)) {
     Object.freeze(value);
     for (const key of Object.keys(value)) dshstDeepFreeze(value[key]);
@@ -15,7 +15,7 @@ function dshstDeepFreeze(value) {
   return value;
 }
 
-const DSHST_HOST = dshstDeepFreeze({
+export const DSHST_HOST = dshstDeepFreeze({
   schema: 1,
 
   /* DSH host engine range declared in package.json engines.dsh. */

@@ -1,3 +1,8 @@
+import { dshstGetState, dshstSubscribeState, DSHST_SURFACE_DEPTHS, DSHST_RAIL_WIDTHS, DSHST_RAINBOW_MODES } from './store.js';
+import { dshstReadEntries, dshstGetSlots } from './rail-shared.js';
+import { DSHST_HOST } from './host-contract.js';
+import { DSHST_BODY_ATTRS, DSHST_BODY_VARS } from './bridge.js';
+
 /* ---------------------------------------------------------------------------
  * Rail host-state coordination (extracted from SidebarRail, 0.5.7 debt).
  *
@@ -7,13 +12,13 @@
  * write conditions, dependencies and cleanup so disabling the plugin/master
  * switch restores the shipped sidebar in the same way.
  * ------------------------------------------------------------------------- */
-function useDshstRailStore() {
+export function useDshstRailStore() {
   const [store, setStore] = React.useState(() => dshstGetState());
   React.useEffect(() => dshstSubscribeState(setStore), []);
   return store;
 }
 
-function useDshstRailEntries() {
+export function useDshstRailEntries() {
   const [entries, setEntries] = React.useState(() => dshstReadEntries());
   React.useEffect(() => {
     const refresh = () => setEntries(dshstReadEntries());
@@ -33,7 +38,7 @@ function useDshstRailEntries() {
 }
 
 /** Publish all persisted appearance knobs to body attributes/variables. */
-function useDshstRailBodyPublishers(store) {
+export function useDshstRailBodyPublishers(store) {
   // Master switch (0.5.2). data-dshst-ui stays on so this plugin's own settings
   // page keeps its styling while management is off; data-dshst-off suppresses
   // every change to the native sidebar. The stored preferences stay intact.
@@ -175,7 +180,7 @@ function useDshstRailBodyPublishers(store) {
 }
 
 /** Reserve the collapsed native rail column only while that geometry is active. */
-function useDshstNativeCollapsedFlag(enabled, nativeCollapsed) {
+export function useDshstNativeCollapsedFlag(enabled, nativeCollapsed) {
   React.useEffect(() => {
     if (enabled !== false && nativeCollapsed) document.body.setAttribute(DSHST_BODY_ATTRS.nativeCollapsed, '');
     else document.body.removeAttribute(DSHST_BODY_ATTRS.nativeCollapsed);

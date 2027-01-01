@@ -1,15 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
-import vm from 'node:vm';
-import { fileURLToPath } from 'node:url';
+import { loadSourceModules } from './helpers/vm-modules.mjs';
 
-const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const source = fs.readFileSync(path.join(root, 'src', 'bridge.js'), 'utf8');
-const hostSource = fs.readFileSync(path.join(root, 'src', 'host-contract.js'), 'utf8');
-
-function makeSandbox() {
+async function makeSandbox() {
   let slot = null;
   const intervals = new Map();
   let nextId = 1;
@@ -33,11 +26,9 @@ function makeSandbox() {
       requestAnimationFrame() { return 0; },
     },
   };
-  vm.createContext(sandbox);
-  vm.runInContext(hostSource + '\n;', sandbox, { filename: 'src/host-contract.js' });
-  vm.runInContext(source + '\n;this.__api = { dshstWatchSidebar };', sandbox, { filename: 'src/bridge.js' });
+  const api = await loadSourceModules(sandbox, ['bridge.js']);
   return {
-    api: sandbox.__api,
+    api,
     observers,
     intervals,
     setSlot(next) { slot = next; },
@@ -45,8 +36,8 @@ function makeSandbox() {
   };
 }
 
-test('dshstWatchSidebar: slot arrives later → attach notifies the owner once with the existing slot', () => {
-  const h = makeSandbox();
+test('dshstWatchSidebar: slot arrives later → attach notifies the owner once with the existing slot', async () => {
+  const h = await makeSandbox();
   const calls = [];
   const stop = h.api.dshstWatchSidebar((records, attachedSlot) => calls.push({ records, attachedSlot }), { attributes: true });
 
@@ -80,8 +71,8 @@ test('dshstWatchSidebar: slot arrives later → attach notifies the owner once w
   stop();
 });
 
-test('dshstWatchSidebar: slot already present at apply → initial callback runs synchronously', () => {
-  const h = makeSandbox();
+test('dshstWatchSidebar: slot already present at apply → initial callback runs synchronously', async () => {
+  const h = await makeSandbox();
   const slot = { nodeType: 1, isConnected: true };
   h.setSlot(slot);
   const calls = [];
@@ -91,7 +82,7 @@ test('dshstWatchSidebar: slot already present at apply → initial callback runs
   stop();
 });
 
-function makeDomSandbox() {
+async function makeDomSandbox() {
   const intervals = new Map();
   let nextId = 1;
   class FakeMO { constructor(cb) { this.cb = cb; } observe() {} disconnect() {} }
@@ -147,14 +138,12 @@ function makeDomSandbox() {
       requestAnimationFrame() { return 0; }, cancelAnimationFrame() {},
     },
   };
-  vm.createContext(sandbox);
-  vm.runInContext(hostSource + '\n;', sandbox, { filename: 'src/host-contract.js' });
-  vm.runInContext(source + '\n;this.__api = { dshstInstallParts };', sandbox, { filename: 'src/bridge.js' });
-  return { api: sandbox.__api, intervals, mk, mountSlot(el) { slot = el; }, getSlot: () => slot };
+  const api = await loadSourceModules(sandbox, ['bridge.js']);
+  return { api, intervals, mk, mountSlot(el) { slot = el; }, getSlot: () => slot };
 }
 
-test('dshstInstallParts: slot mounted after apply → its existing subtree is tagged immediately, no further mutation needed', () => {
-  const h = makeDomSandbox();
+test('dshstInstallParts: slot mounted after apply → its existing subtree is tagged immediately, no further mutation needed', async () => {
+  const h = await makeDomSandbox();
   const stop = h.api.dshstInstallParts();
   // Early apply: no sidebar slot yet, the bridge is only retrying.
   assert.equal(h.intervals.size, 1);
@@ -178,7 +167,7 @@ test('dshstInstallParts: slot mounted after apply → its existing subtree is ta
   stop();
 });
 
-function makeBodyPublicationSandbox() {
+async function makeBodyPublicationSandbox() {
   const attrs = new Map();
   const vars = new Map();
   const body = {
@@ -186,14 +175,12 @@ function makeBodyPublicationSandbox() {
     removeAttribute(name) { attrs.delete(name); },
   };
   const sandbox = { console, document: { body } };
-  vm.createContext(sandbox);
-  vm.runInContext(hostSource + '\n;', sandbox, { filename: 'src/host-contract.js' });
-  vm.runInContext(source + '\n;this.__api = { DSHST_BODY_ATTRS, DSHST_BODY_VARS, dshstClearBodyPublications };', sandbox, { filename: 'src/bridge.js' });
-  return { api: sandbox.__api, attrs, vars };
+  const api = await loadSourceModules(sandbox, ['bridge.js']);
+  return { api, attrs, vars };
 }
 
-test('body publications: registry covers 18 attributes + 10 variables and clear removes each entry', () => {
-  const h = makeBodyPublicationSandbox();
+test('body publications: registry covers 18 attributes + 10 variables and clear removes each entry', async () => {
+  const h = await makeBodyPublicationSandbox();
   const attrNames = Object.values(h.api.DSHST_BODY_ATTRS);
   const varNames = Object.values(h.api.DSHST_BODY_VARS);
   assert.equal(attrNames.length, 18);
@@ -213,12 +200,9 @@ test('body publications: registry covers 18 attributes + 10 variables and clear 
   assert.equal(h.vars.get('--dshst-not-owned'), 'keep');
 });
 
-test('bridge helpers: local CSS-module name extraction and lazy host-service lookup via explicit ctx setter', () => {
+test('bridge helpers: local CSS-module name extraction and lazy host-service lookup via explicit ctx setter', async () => {
   const sandbox = { console };
-  vm.createContext(sandbox);
-  vm.runInContext(hostSource + '\n;', sandbox, { filename: 'src/host-contract.js' });
-  vm.runInContext(source + '\n;this.__api = { dshstLocalName, dshstSetHostCtx, dshstLiveService, dshstGetLayout, DSHST_LOCAL_PARTS };', sandbox, { filename: 'src/bridge.js' });
-  const api = sandbox.__api;
+  const api = await loadSourceModules(sandbox, ['bridge.js']);
   assert.equal(api.dshstLocalName('wtg9ga_root'), 'root');
   assert.equal(api.dshstLocalName('_77Pn0W_navCell'), 'navCell');
   assert.equal(api.dshstLocalName('_77Pn0W_'), null);

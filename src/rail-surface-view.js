@@ -1,3 +1,10 @@
+import { dshstUI, dshstRailColorProps, dshstEntryGlyph } from './rail-shared.js';
+import { h } from './element.js';
+import { dshstGlyph } from './icons.js';
+import { dshstOpenSettings } from './settings-opener.js';
+import { RailContextMenu, IconPicker, ColorPicker } from './rail-overlays-view.js';
+import { dshstNormalizeColor } from './store.js';
+
 /* ---------------------------------------------------------------------------
  * Rail surface view (extracted from SidebarRail, 0.5.7 debt).
  *
@@ -6,7 +13,7 @@
  * or business writes live here: hooks and handlers are passed in from
  * SidebarRail, preserving original DOM, ARIA, classes, callbacks and ordering.
  * ------------------------------------------------------------------------- */
-function RailSurfaceView(props) {
+export function RailSurfaceView(props) {
   const {
     floatingStyle, nativeCollapsed, collapsed, foldedFloating, geom,
     railLeftPx, railTopPx, railMaxHeightPx, railWidthPx, iconPx,

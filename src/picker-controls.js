@@ -6,7 +6,7 @@
  * queued per kind until the matching subscriber mounts. This keeps native
  * context-menu actions usable even when the rail mounts after the click.
  * ------------------------------------------------------------------------- */
-function dshstCreatePickerRequestBus() {
+export function dshstCreatePickerRequestBus() {
   const pending = new Map();
   const listeners = new Set();
   return {
@@ -38,7 +38,7 @@ function dshstCreatePickerRequestBus() {
  * when that row does not exist; Home/End jump to the first/last swatch.
  * Returns null for keys the grid does not own.
  */
-function dshstColorGridTargetIndex(key, at, length, columns) {
+export function dshstColorGridTargetIndex(key, at, length, columns) {
   if (!Number.isInteger(length) || length <= 0 || !Number.isInteger(at) || at < 0 || at >= length) return null;
   if (key === 'Home') return 0;
   if (key === 'End') return length - 1;

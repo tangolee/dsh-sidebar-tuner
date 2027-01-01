@@ -1,3 +1,20 @@
+import { h } from './element.js';
+import { dshstGetState, dshstSetState, dshstSubscribeState, DSHST_RAINBOW_MODES, DSHST_RAINBOW_TONES, dshstNormalizeColor, dshstOrderEntries, DSHST_RAIL_WIDTHS, DSHST_ICON_SIZES } from './store.js';
+import { dshstUI } from './rail-shared.js';
+import { dshstLocaleLive, dshstLocaleWaiters, dshstUseLocaleRevision } from './i18n.js';
+import { dshstWatchSidebar } from './bridge.js';
+import { DSHST_HOST } from './host-contract.js';
+import { DSHST_LIBRARY, dshstGlyphMarkup } from './icons.js';
+import { useDshstRailStore, useDshstRailEntries, useDshstRailBodyPublishers, useDshstNativeCollapsedFlag } from './rail-host.js';
+import { useDshstRailGeometry } from './rail-geometry.js';
+import { useDshstTimelineAppearance } from './timeline.js';
+import { useDshstRailOverlays } from './rail-overlays.js';
+import { useDshstRailDrag } from './rail-drag.js';
+import { useDshstRailActions } from './rail-actions.js';
+import { useDshstRailGripMove } from './rail-grip.js';
+import { useDshstNewYearSpark } from './newyear.js';
+import { RailSurfaceView } from './rail-surface-view.js';
+
 /* ---------------------------------------------------------------------------
  * SidebarRail (0.5.0-alpha.3)
  *
@@ -8,7 +25,7 @@
  * ------------------------------------------------------------------------- */
 
 /* ------------------------------ tooltip ---------------------------------- */
-function useRailTip() {
+export function useRailTip() {
   const [tip, setTip] = React.useState(null);
   const timerRef = React.useRef(0);
   const shownRef = React.useRef(false);
@@ -59,7 +76,7 @@ function useRailTip() {
   // footerActions (footer action widgets, e.g. billing/quota cards) and above settingsArea (avatar). Folded
 // state hides only footerActions via body[data-dshst-foot-folded]; the avatar
 // stays. State lives in store.footFolded and mirrors legacy dst-foot-folded.
-function dshstInstallFootToggle() {
+export function dshstInstallFootToggle() {
   let button = null;
   let stopWatch = null;
   let frame = 0;
@@ -126,7 +143,7 @@ function dshstInstallFootToggle() {
 // touching React's own children: tag the native folder slot and hide its svg
 // via CSS, append one serialised library svg. A body childList observer
 // re-applies after React remounts/toggles rows; store changes drive updates.
-function dshstInstallWorkspaceIcons() {
+export function dshstInstallWorkspaceIcons() {
   let stopWatch = null;
   let frame = 0;
   let unsubscribe = null;
@@ -248,7 +265,7 @@ function dshstInstallWorkspaceIcons() {
 }
 
 /* ------------------------------ main rail -------------------------------- */
-function SidebarRail(props) {
+export function SidebarRail(props) {
   dshstUseLocaleRevision();
   const usePanelInfo = props && props.usePanelInfo;
   const active = usePanelInfo((info) => (info && info.activePanelId != null ? info.activePanelId : null));

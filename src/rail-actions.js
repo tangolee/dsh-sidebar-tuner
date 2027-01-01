@@ -1,3 +1,7 @@
+import { dshstGetLayout } from './bridge.js';
+import { DSHST_HOST } from './host-contract.js';
+import { dshstSetState, dshstNormalizeColor, DSHST_RAINBOW_MODES } from './store.js';
+
 /* ---------------------------------------------------------------------------
  * Sidebar rail action wiring.
  *
@@ -7,7 +11,7 @@
  * respective rail-* modules; this hook only translates user intent into the
  * existing store writes and cleanup calls, with no behaviour changes.
  * ------------------------------------------------------------------------- */
-function useDshstRailActions({ tip, overlays, dragRef }) {
+export function useDshstRailActions({ tip, overlays, dragRef }) {
   const select = React.useCallback((id) => {
     tip.hide();
     try {

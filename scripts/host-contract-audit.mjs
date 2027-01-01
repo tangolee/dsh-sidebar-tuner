@@ -18,7 +18,9 @@ import * as acorn from 'acorn';
 
 export function loadHostContract(rootDir) {
   const file = path.join(rootDir, 'src', 'host-contract.js');
-  const source = fs.readFileSync(file, 'utf8');
+  // host-contract.js has no imports; strip ESM export prefixes for this
+  // synchronous VM probe (the production build consumes the real ESM module).
+  const source = fs.readFileSync(file, 'utf8').replace(/^export\s+/gm, '');
   const sandbox = {};
   vm.createContext(sandbox);
   vm.runInContext(source + '\n;this.__hostContract = DSHST_HOST;', sandbox, { filename: 'src/host-contract.js' });
@@ -47,7 +49,7 @@ function walk(node, visit) {
 }
 
 export function collectStringLiterals(source, filename) {
-  const ast = acorn.parse(source, { ecmaVersion: 'latest', sourceType: 'script', allowReturnOutsideFunction: true, locations: true });
+  const ast = acorn.parse(source, { ecmaVersion: 'latest', sourceType: 'module', locations: true });
   const out = [];
   walk(ast, (node) => {
     if (node.type === 'Literal' && typeof node.value === 'string') out.push({ value: node.value, line: node.loc.start.line });
@@ -159,7 +161,7 @@ export function auditJsSources(sources, contract) {
   return errors;
 }
 
-export function auditHostContract(rootDir, productionParts, devParts = []) {
+export function auditHostContract(rootDir, productionFiles, devFiles = []) {
   const errors = [];
   let contract;
   try { contract = loadHostContract(rootDir); } catch (error) {
@@ -190,9 +192,10 @@ export function auditHostContract(rootDir, productionParts, devParts = []) {
   errors.push(...cssResult.errors);
 
   const jsSources = {};
-  for (const part of [...productionParts, ...devParts]) {
-    if (part.file === 'host-contract.js') continue;
-    jsSources['src/' + part.file] = fs.readFileSync(path.join(rootDir, 'src', part.file), 'utf8');
+  for (const part of [...productionFiles, ...devFiles]) {
+    const file = typeof part === 'string' ? part : part.file;
+    if (file === 'host-contract.js') continue;
+    jsSources['src/' + file] = fs.readFileSync(path.join(rootDir, 'src', file), 'utf8');
   }
   errors.push(...auditJsSources(jsSources, contract));
   return { errors, contract, cssUsed: cssResult.used };

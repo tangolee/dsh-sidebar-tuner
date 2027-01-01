@@ -1,12 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
-import vm from 'node:vm';
-import { fileURLToPath } from 'node:url';
+import { loadSourceModules } from './helpers/vm-modules.mjs';
 
-const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const source = fs.readFileSync(path.join(root, 'src', 'store.js'), 'utf8');
 const memory = new Map([['dst-foot-folded', '1']]);
 const logs = [];
 const sandbox = {
@@ -16,13 +11,14 @@ const sandbox = {
       setItem: (key, value) => { memory.set(key, String(value)); },
     },
   },
-  DSHST_LIBRARY: { folder: {}, palette: {}, star: {}, generic: {} },
   console,
-  dshstLog: (...args) => logs.push(args),
 };
-vm.createContext(sandbox);
-vm.runInContext(source + '\nthis.__api = { dshstDefaultState, dshstSanitizeState, dshstCloneState, dshstResetCustomState, dshstHasCustomState, dshstGetState, dshstSetState, dshstSubscribeState, dshstMapLegacyOverride, dshstOrderEntries, dshstNormalizeColor };', sandbox, { filename: 'src/store.js' });
-const api = sandbox.__api;
+const api = await loadSourceModules(sandbox, ['store.js'], {
+  synthetic: {
+    './icons.js': { DSHST_LIBRARY: { folder: {}, palette: {}, star: {}, generic: {} } },
+    './meta.js': { dshstLog: (...args) => logs.push(args) },
+  },
+});
 
 test('defaults: new density/typography/migration-era fields and no custom map', () => {
   const s = api.dshstDefaultState();

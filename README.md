@@ -297,10 +297,10 @@ dsh-sidebar-tuner@0.5.15
 ```powershell
 node build.mjs            # 生产构建：单文件 client.js + sourcemap
 node scripts/check.mjs    # 静态断言（对生产构建运行）
-npm test                  # node --test tests/*.test.mjs（store/迁移/i18n 单测）
+npm test                  # node --experimental-vm-modules --no-warnings --test tests/*.test.mjs
 ```
 
-构建把每个 `src/*.js` part 生成为独立的 strict IIFE：`scripts/parts-manifest.mjs` 显式列出各 part 的 `deps` / `exports`（`plugin.js` 是唯一入口，负责返回模块对象），`scripts/module-graph.mjs` 用 acorn + eslint-scope 对照真实作用域校验。缺失或多余的依赖、未声明全局、跨 part 写入、可变导出、顶层 `var`、非入口顶层 `return`、前向依赖都会让构建与 `node scripts/check.mjs` 失败；新增或移动声明时同步维护 manifest。
+`src/*.js` 是真实 ES modules，依赖完全由静态 `import` / `export` 决定。`build.mjs` 用 esbuild 从 `plugin.js` 入口打包为可读的 IIFE，再包进 DSH 的 `__ModuleLoader__` 工厂（工厂注入 React、ReactDOM 与内联 CSS）；`plugin.js` 导出 `inject` / `apply`，DEV 构建通过虚拟入口副作用导入 `dev.js`。source map 逐行映射回各源文件。缺失导出或不存在的本地导入会让构建直接失败；`scripts/source-parts.mjs` 只保留文件清单供宿主契约审计与门禁核对。单测用 Node `vm.SourceTextModule`（`--experimental-vm-modules`）把真实 ESM 加载进沙箱，覆盖率脚本沿用 inspector 精确范围并跳过 import / re-export 行。
 
 宿主侧契约统一登记在 `src/host-contract.js`：槽名与服务、设置入口/旧账号菜单回退、DOM 选择器、本地 CSS-module 类名、工作区行键、插件注册 id，以及 CSS 侧的 data 属性/ARIA 钩子/宿主 CSS 变量/类钩子清单与宿主版本矩阵、内核基线。`scripts/host-contract-audit.mjs` 校验 JS 不再重复宿主字面量、CSS 只使用已登记的钩子且无多余条目、版本矩阵与 `package.json` 的 engines 一致。
 
@@ -332,10 +332,9 @@ src/
   styles/rail.css 全部样式（body[data-dshst-ui] 门控，逻辑属性与弹性布局）
 tests/store.test.mjs  默认值/范围/迁移/排序单测
 tests/i18n.test.mjs   8 语言 settings/ui 覆盖/占位符/硬编码检查/locale 切换/Intl 单测
-tests/module-graph.test.mjs  作用域校验器失败模式单测
 tests/host-contract.test.mjs 宿主契约/审计失败模式单测
-scripts/parts-manifest.mjs   每个 part 的显式 deps/exports 与执行顺序
-scripts/module-graph.mjs     acorn + eslint-scope 真实作用域校验
+tests/helpers/vm-modules.mjs SourceTextModule 测试加载器（支持依赖 stub）
+scripts/source-parts.mjs     源码文件清单（审计/门禁核对用）
 scripts/host-contract-audit.mjs  宿主契约审计（JS/CSS 漂移、版本矩阵与引擎基线）
 scripts/check.mjs     生产包静态断言
 ```

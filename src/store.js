@@ -1,3 +1,6 @@
+import { DSHST_LIBRARY } from './icons.js';
+import { dshstLog } from './meta.js';
+
 /* ---------------------------------------------------------------------------
  * Local preference store for the rail (alpha.3).
  * One namespaced localStorage record; invalid/unknown data falls back safely.
@@ -22,49 +25,49 @@
  * spelling is accepted on read and normalized immediately.
  * `icons[id] === 'native'` or absent → the entry's own native component.
  * ------------------------------------------------------------------------- */
-const DSHST_STATE_KEY = 'dsh-sidebar-tuner:state';
-const DSHST_STATE_VERSION = 3;
+export const DSHST_STATE_KEY = 'dsh-sidebar-tuner:state';
+export const DSHST_STATE_VERSION = 3;
 // Legacy pre-0.5.13 persisted spelling; never shown in UI.
-const DSHST_LEGACY_FLOATING_STYLE = ['qo', 'der'].join('');
-const DSHST_LEGACY_FLOATING_OFFSET = DSHST_LEGACY_FLOATING_STYLE + 'Offset';
-const DSHST_RAIL_WIDTHS = Object.freeze({ compact: 36, comfortable: 40, wide: 48 });
-const DSHST_ICON_SIZES = Object.freeze({ small: 14, medium: 16, large: 20 });
-const DSHST_RAIL_WIDTH_KEYS = Object.freeze(Object.keys(DSHST_RAIL_WIDTHS));
-const DSHST_ICON_SIZE_KEYS = Object.freeze(Object.keys(DSHST_ICON_SIZES));
-const DSHST_FONT_FEATURES = Object.freeze(['calt', 'case', 'tnum', 'ss01', 'cv11']);
-const DSHST_RAINBOW_MODES = Object.freeze(['off', 'icons', 'labels', 'surfaces']);
-const DSHST_RAINBOW_TONES = 6;
-const DSHST_TIMELINE_STYLES = Object.freeze(['native', 'studio']);
-const DSHST_TIMELINE_POSITIONS = Object.freeze(['right', 'left']);
-const DSHST_SURFACE_DEPTHS = Object.freeze(['flat', 'restrained', 'tactile']);
-const DSHST_HEX_COLOR = /^#[0-9a-f]{6}$/i;
+export const DSHST_LEGACY_FLOATING_STYLE = ['qo', 'der'].join('');
+export const DSHST_LEGACY_FLOATING_OFFSET = DSHST_LEGACY_FLOATING_STYLE + 'Offset';
+export const DSHST_RAIL_WIDTHS = Object.freeze({ compact: 36, comfortable: 40, wide: 48 });
+export const DSHST_ICON_SIZES = Object.freeze({ small: 14, medium: 16, large: 20 });
+export const DSHST_RAIL_WIDTH_KEYS = Object.freeze(Object.keys(DSHST_RAIL_WIDTHS));
+export const DSHST_ICON_SIZE_KEYS = Object.freeze(Object.keys(DSHST_ICON_SIZES));
+export const DSHST_FONT_FEATURES = Object.freeze(['calt', 'case', 'tnum', 'ss01', 'cv11']);
+export const DSHST_RAINBOW_MODES = Object.freeze(['off', 'icons', 'labels', 'surfaces']);
+export const DSHST_RAINBOW_TONES = 6;
+export const DSHST_TIMELINE_STYLES = Object.freeze(['native', 'studio']);
+export const DSHST_TIMELINE_POSITIONS = Object.freeze(['right', 'left']);
+export const DSHST_SURFACE_DEPTHS = Object.freeze(['flat', 'restrained', 'tactile']);
+export const DSHST_HEX_COLOR = /^#[0-9a-f]{6}$/i;
 /** Trimmed lower-case #rrggbb for persisted custom colours, or null. */
-function dshstNormalizeColor(value) {
+export function dshstNormalizeColor(value) {
   if (typeof value !== 'string') return null;
   const color = value.trim().toLowerCase();
   return DSHST_HEX_COLOR.test(color) ? color : null;
 }
-function dshstSafeColorKey(id) {
+export function dshstSafeColorKey(id) {
   return typeof id === 'string' && id !== '' && id !== '__proto__' && id !== 'constructor' && id !== 'prototype';
 }
 let dshstStateCache = null;
-const dshstStateListeners = new Set();
+export const dshstStateListeners = new Set();
 let dshstLegacyMigrationStarted = false;
 
-function dshstIsFiniteNumber(value) {
+export function dshstIsFiniteNumber(value) {
   return typeof value === 'number' && Number.isFinite(value);
 }
-function dshstRoundedClamp(value, min, max, decimals) {
+export function dshstRoundedClamp(value, min, max, decimals) {
   const factor = Math.pow(10, decimals);
   return Math.round(Math.max(min, Math.min(max, value)) * factor) / factor;
 }
-function dshstIsRecord(value) {
+export function dshstIsRecord(value) {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
 }
-function dshstStringArray(value) {
+export function dshstStringArray(value) {
   return Array.isArray(value) ? value.filter((item) => typeof item === 'string') : undefined;
 }
-function dshstColorMap(value) {
+export function dshstColorMap(value) {
   if (!dshstIsRecord(value)) return undefined;
   const out = {};
   for (const [id, rawColor] of Object.entries(value)) {
@@ -73,7 +76,7 @@ function dshstColorMap(value) {
   }
   return out;
 }
-function dshstIconMap(value) {
+export function dshstIconMap(value) {
   if (!dshstIsRecord(value)) return undefined;
   const out = Object.create(null);
   for (const [id, key] of Object.entries(value)) {
@@ -83,7 +86,7 @@ function dshstIconMap(value) {
   }
   return out;
 }
-function dshstWorkspaceIconMap(value) {
+export function dshstWorkspaceIconMap(value) {
   if (!dshstIsRecord(value)) return undefined;
   const out = Object.create(null);
   for (const [id, key] of Object.entries(value)) {
@@ -98,7 +101,7 @@ function dshstWorkspaceIconMap(value) {
  * sanitize(rawValue, wholeRaw) → valid value, undefined keeps the default;
  * clone → explicit deep-enough copy for the setState draft;
  * custom → included in resetCustom and the "customised" indicator. */
-const DSHST_STATE_FIELDS = Object.freeze({
+export const DSHST_STATE_FIELDS = Object.freeze({
   enabled: {
     initial: true,
     sanitize: (value) => (typeof value === 'boolean' ? value : undefined),
@@ -259,17 +262,17 @@ const DSHST_STATE_FIELDS = Object.freeze({
     custom: true,
   },
 });
-const DSHST_FIELD_ENTRIES = Object.freeze(Object.entries(DSHST_STATE_FIELDS));
+export const DSHST_FIELD_ENTRIES = Object.freeze(Object.entries(DSHST_STATE_FIELDS));
 
-function dshstInitialValue(def) {
+export function dshstInitialValue(def) {
   return typeof def.initial === 'function' ? def.initial() : def.initial;
 }
-function dshstDefaultState() {
+export function dshstDefaultState() {
   const state = { version: DSHST_STATE_VERSION };
   for (const [key, def] of DSHST_FIELD_ENTRIES) state[key] = dshstInitialValue(def);
   return state;
 }
-function dshstSanitizeState(raw) {
+export function dshstSanitizeState(raw) {
   const base = dshstDefaultState();
   if (!raw || typeof raw !== 'object') return base;
   for (const [key, def] of DSHST_FIELD_ENTRIES) {
@@ -279,7 +282,7 @@ function dshstSanitizeState(raw) {
   return base;
 }
 /** Explicit mutation draft: structured values are copied by the field schema. */
-function dshstCloneState(state) {
+export function dshstCloneState(state) {
   const draft = { version: DSHST_STATE_VERSION };
   for (const [key, def] of DSHST_FIELD_ENTRIES) {
     const value = state[key];
@@ -288,12 +291,12 @@ function dshstCloneState(state) {
   return draft;
 }
 /** Reset the appearance/order customisation subset tracked by the settings UI. */
-function dshstResetCustomState(state) {
+export function dshstResetCustomState(state) {
   const next = Object.assign({}, state);
   for (const [key, def] of DSHST_FIELD_ENTRIES) if (def.custom) next[key] = dshstInitialValue(def);
   return next;
 }
-function dshstHasCustomState(state) {
+export function dshstHasCustomState(state) {
   for (const [key, def] of DSHST_FIELD_ENTRIES) {
     if (!def.custom) continue;
     const initial = dshstInitialValue(def);
@@ -309,7 +312,7 @@ function dshstHasCustomState(state) {
 
 /** Deep-freeze the sanitized state snapshot (objects and arrays) so callers of
  *  dshstGetState() cannot bypass sanitize/persist by mutating the cache. */
-function dshstDeepFreeze(value) {
+export function dshstDeepFreeze(value) {
   if (!value || typeof value !== 'object' || Object.isFrozen(value)) return value;
   for (const key of Object.keys(value)) dshstDeepFreeze(value[key]);
   return Object.freeze(value);
@@ -317,7 +320,7 @@ function dshstDeepFreeze(value) {
 
 /** Return the current state snapshot as a deeply frozen, read-only object.
  *  Use dshstSetState() (mutator receives a mutable draft) for all writes. */
-function dshstGetState() {
+export function dshstGetState() {
   if (dshstStateCache !== null) return dshstStateCache;
   let hadStoredState = true;
   try {
@@ -336,7 +339,7 @@ function dshstGetState() {
 /** Map the handful of legacy 0.4.x override.json fields that still have a
  *  meaning in 0.5. Old icon rowHeight (24–36) is intentionally not mapped to
  * the new session-tree rowHeight; other retired fields are dropped. */
-function dshstMapLegacyOverride(raw) {
+export function dshstMapLegacyOverride(raw) {
   if (!raw || typeof raw !== 'object') return null;
   const out = {};
   if (typeof raw.listScale === 'number' && Number.isFinite(raw.listScale)) out.listScale = Math.round(Math.max(0.7, Math.min(1.6, raw.listScale)) * 100) / 100;
@@ -350,7 +353,7 @@ function dshstMapLegacyOverride(raw) {
   return Object.keys(out).length > 0 ? out : null;
 }
 
-function dshstStartLegacyMigration() {
+export function dshstStartLegacyMigration() {
   if (dshstLegacyMigrationStarted) return;
   dshstLegacyMigrationStarted = true;
   try {
@@ -366,7 +369,7 @@ function dshstStartLegacyMigration() {
   } catch (e) { /* migration is best effort */ }
 }
 
-function dshstSetState(mutator) {
+export function dshstSetState(mutator) {
   const prev = dshstGetState();
   const draft = dshstCloneState(prev);
   let next;
@@ -387,13 +390,13 @@ function dshstSetState(mutator) {
   return dshstStateCache;
 }
 
-function dshstSubscribeState(listener) {
+export function dshstSubscribeState(listener) {
   dshstStateListeners.add(listener);
   return () => dshstStateListeners.delete(listener);
 }
 
 /** Order entries: stored order first (stable by index), the rest in registration order. */
-function dshstOrderEntries(entries, order) {
+export function dshstOrderEntries(entries, order) {
   const index = new Map();
   (order || []).forEach((id, i) => { if (!index.has(id)) index.set(id, i); });
   return entries

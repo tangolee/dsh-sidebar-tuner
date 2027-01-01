@@ -1,3 +1,5 @@
+import { DSHST_HOST } from './host-contract.js';
+
 /* ---------------------------------------------------------------------------
  * Host bridge (minimal, alpha.1).
  *
@@ -10,12 +12,12 @@
  * Local names are the only fragile input; if the host renames one, the part is
  * simply not written and the rule goes quiet instead of hitting a neighbour.
  * ------------------------------------------------------------------------- */
-const DSHST_PART = 'data-dshst-part';
-const DSHST_LOCAL_RE = DSHST_HOST.localClassPattern;
+export const DSHST_PART = 'data-dshst-part';
+export const DSHST_LOCAL_RE = DSHST_HOST.localClassPattern;
 
 /** Single registry of every production body data-* publication. React effects
  *  and the manual conflict cleanup both remove names from this table. */
-const DSHST_BODY_ATTRS = Object.freeze({
+export const DSHST_BODY_ATTRS = Object.freeze({
   skin: 'data-dshst-ui',
   off: 'data-dshst-off',
   depth: 'data-dshst-depth',
@@ -35,9 +37,9 @@ const DSHST_BODY_ATTRS = Object.freeze({
   timeline: 'data-dshst-timeline',
   timelinePos: 'data-dshst-timeline-pos',
 });
-const DSHST_SKIN = DSHST_BODY_ATTRS.skin;
+export const DSHST_SKIN = DSHST_BODY_ATTRS.skin;
 /** Single registry of every production body CSS custom property. */
-const DSHST_BODY_VARS = Object.freeze({
+export const DSHST_BODY_VARS = Object.freeze({
   railWidth: '--dshst-rail-w',
   listScale: '--dshst-list-scale',
   listScaleInv: '--dshst-list-scale-inv',
@@ -51,7 +53,7 @@ const DSHST_BODY_VARS = Object.freeze({
 });
 /** Remove every plugin-owned body attribute/variable. Used by the legacy
  *  conflict cleanup path, where React effects may still be mounted. */
-function dshstClearBodyPublications() {
+export function dshstClearBodyPublications() {
   try {
     if (typeof document === 'undefined' || !document.body) return;
     for (const name of Object.values(DSHST_BODY_ATTRS)) document.body.removeAttribute(name);
@@ -65,8 +67,8 @@ function dshstClearBodyPublications() {
 let dshstHostCtx = null;
 
 /** Publish the host plugin context; read lazily by dshstLiveService. */
-function dshstSetHostCtx(ctx) { dshstHostCtx = ctx || null; }
-function dshstLiveService(name) {
+export function dshstSetHostCtx(ctx) { dshstHostCtx = ctx || null; }
+export function dshstLiveService(name) {
   try {
     const ctx = dshstHostCtx;
     if (ctx && typeof ctx.get === 'function') return ctx.get(name) || null;
@@ -74,15 +76,15 @@ function dshstLiveService(name) {
   return null;
 }
 /** `ctx.layout` resolved at call time; null until the provider is active. */
-function dshstGetLayout() {
+export function dshstGetLayout() {
   return dshstLiveService(DSHST_HOST.services.layout);
 }
 
 /** Local CSS-module name -> our part token (registered in host-contract.js). */
-const DSHST_LOCAL_PARTS = DSHST_HOST.localParts;
+export const DSHST_LOCAL_PARTS = DSHST_HOST.localParts;
 
 /** Extract the local segment from `<hash>_<local>` or `_<hash>_<local>`. */
-function dshstLocalName(token) {
+export function dshstLocalName(token) {
   const parts = String(token).split('_');
   if (parts.length < 2) return null;
   const last = parts[parts.length - 1];
@@ -95,7 +97,7 @@ function dshstLocalName(token) {
  * class flips. One observer on body, coalesced through rAF; work is limited to
  * elements inside the sidebar slot.
  */
-function dshstInstallParts() {
+export function dshstInstallParts() {
   if (typeof document === 'undefined' || document.body === null) return () => {};
   const SLOT = DSHST_HOST.selectors.sidebarSlot;
   let frame = 0;
@@ -218,7 +220,7 @@ function dshstInstallParts() {
 }
 
 /** The stable sidebar slot element; all plugin observers scope to it. */
-function dshstSidebarSlot() {
+export function dshstSidebarSlot() {
   return document.querySelector(DSHST_HOST.selectors.sidebarSlot);
 }
 
@@ -228,7 +230,7 @@ function dshstSidebarSlot() {
  * is not mounted yet, retry briefly and stop as soon as it appears; callbacks
  * are the owner's responsibility to coalesce via rAF.
  */
-function dshstWatchSidebar(callback, options) {
+export function dshstWatchSidebar(callback, options) {
   let observer = null;
   let observed = null;
   let retry = 0;

@@ -1,16 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
-import vm from 'node:vm';
-import { fileURLToPath } from 'node:url';
+import { loadSourceModules } from './helpers/vm-modules.mjs';
 
-const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const source = fs.readFileSync(path.join(root, 'src', 'picker-controls.js'), 'utf8');
-const sandbox = {};
-vm.createContext(sandbox);
-vm.runInContext(source + '\nthis.__api = { dshstCreatePickerRequestBus, dshstColorGridTargetIndex };', sandbox, { filename: 'src/picker-controls.js' });
-const api = sandbox.__api;
+const api = await loadSourceModules({}, ['picker-controls.js']);
 
 test('picker request bus: icon and colour requests share one queue, stay independent by kind, and flush once on mount', () => {
   const bus = api.dshstCreatePickerRequestBus();

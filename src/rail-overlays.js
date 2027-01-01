@@ -1,3 +1,5 @@
+import { dshstSubscribeWorkspaceRequests } from './workspace-requests.js';
+
 /* ---------------------------------------------------------------------------
  * Rail overlay state and lifecycle (extracted from SidebarRail, 0.5.7 debt).
  *
@@ -9,7 +11,7 @@
  * in SidebarRail. All closing transitions preserve the original setState order
  * and tip.hide() timing.
  * ------------------------------------------------------------------------- */
-function useDshstRailOverlays(tip) {
+export function useDshstRailOverlays(tip) {
   const [menu, setMenu] = React.useState(null);
   const [picker, setPicker] = React.useState(null);
   const [wsPicker, setWsPicker] = React.useState(null);

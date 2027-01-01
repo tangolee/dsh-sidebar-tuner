@@ -4,7 +4,7 @@
  * dev-reload and visual-lab entry points here after all parts are defined.
  * Production parts therefore never reference undeclared globals.
  * ------------------------------------------------------------------------- */
-const dshstDevHooks = {
+export const dshstDevHooks = {
   startReload: null,
   startPanel: null,
   panelIsOpen: null,

@@ -299,10 +299,10 @@ For contributors only — these are not user installation steps:
 ```powershell
 node build.mjs            # production build: single client.js + sourcemap
 node scripts/check.mjs    # static assertions against the production build
-npm test                  # node --test tests/*.test.mjs (store/migration/i18n)
+npm test                  # node --experimental-vm-modules --no-warnings --test tests/*.test.mjs
 ```
 
-Every `src/*.js` part is emitted as its own strict IIFE. `scripts/parts-manifest.mjs` lists each part's explicit `deps` / `exports` (`plugin.js` is the single entry that returns the module object), and `scripts/module-graph.mjs` checks the manifest against real scopes with acorn + eslint-scope. Missing or unused deps, undeclared globals, writes to imported bindings, mutable exports, top-level `var`, top-level `return` outside the entry, and forward dependencies all fail the build and `node scripts/check.mjs`. Keep the manifest in sync when adding or moving declarations.
+`src/*.js` are real ES modules; dependencies come from static `import` / `export` only. `build.mjs` uses esbuild to bundle from the `plugin.js` entry into a readable IIFE, then wraps it in DSH's `__ModuleLoader__` factory (which supplies React, ReactDOM and the inlined CSS). `plugin.js` exports `inject` / `apply`; DEV builds side-effect-import `dev.js` through a virtual entry. The source map maps lines back to each source module. A missing export or unresolved local import fails the build. `scripts/source-parts.mjs` is only the file list used by the host-contract audit and static checks. Unit tests load the real ES modules into sandboxes through Node `vm.SourceTextModule` (`--experimental-vm-modules`); coverage keeps inspector precise ranges and skips import / re-export lines.
 
 The host contract lives in `src/host-contract.js`: slot names and services, settings entry / legacy account-menu fallbacks, DOM selectors, local CSS-module class names, workspace row keys, plugin registration ids, the CSS-facing data/ARIA/variable/class hook lists, the host version matrix and the engine floor. `scripts/host-contract-audit.mjs` rejects repeated host literals in JS, unregistered or stale CSS hooks, and version-matrix drift against `package.json` engines.
 
@@ -334,10 +334,9 @@ src/
   styles/rail.css all styles gated by body[data-dshst-ui], flex/logical properties
 tests/store.test.mjs  defaults, ranges, legacy mapping and ordering
 tests/i18n.test.mjs   settings/ui coverage in 8 locales, placeholders, hardcoded-copy check, locale switching, Intl
-tests/module-graph.test.mjs  failure-mode tests for the scope validator
 tests/host-contract.test.mjs failure-mode tests for the host contract audit
-scripts/parts-manifest.mjs   explicit deps/exports and execution order per part
-scripts/module-graph.mjs     acorn + eslint-scope scope validation
+tests/helpers/vm-modules.mjs SourceTextModule test loader (with dependency stubs)
+scripts/source-parts.mjs     source file list used by audits and static checks
 scripts/host-contract-audit.mjs  host contract audit (JS/CSS drift, engine floor, version matrix)
 scripts/check.mjs     production bundle assertions
 ```

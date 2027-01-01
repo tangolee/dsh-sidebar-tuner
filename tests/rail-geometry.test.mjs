@@ -1,16 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
-import path from 'node:path';
-import vm from 'node:vm';
-import { fileURLToPath } from 'node:url';
+import { loadSourceModules } from './helpers/vm-modules.mjs';
 
-const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const source = fs.readFileSync(path.join(root, 'src', 'rail-geometry.js'), 'utf8');
-const sandbox = { Math };
-vm.createContext(sandbox);
-vm.runInContext(source + '\nthis.__api = { dshstRailGeometryFromRect, dshstRailCollapsedBoxFromRect, dshstRailHasLocalClass, dshstRailFallbackCollapsedGeometry, dshstSameGeometry, dshstFloatingTopBounds, dshstFloatingEffectiveOffset, dshstFloatingNudgeOffset, dshstFloatingDragOffset, dshstRailDropIndex, dshstRailMoveId, dshstRailCommitOrder, dshstComputeRailPlacement, useDshstRailGeometry };', sandbox, { filename: 'src/rail-geometry.js' });
-const api = sandbox.__api;
+const api = await loadSourceModules({ Math }, ['rail-geometry.js']);
 
 test('rail geometry: scroll-rect measurements round the same four edges used by placement', () => {
   assert.deepEqual({ ...api.dshstRailGeometryFromRect({ left: 12.4, top: 39.6, height: 598.5 }) }, { left: 12, top: 40, maxHeight: 599 });

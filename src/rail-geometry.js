@@ -1,3 +1,5 @@
+import { dshstWatchSidebar } from './bridge.js';
+
 /* ---------------------------------------------------------------------------
  * Rail geometry and drag calculations (extracted from SidebarRail, 0.5.7 debt).
  *
@@ -6,14 +8,14 @@
  * sidebar remount observation); DOM events, rendering and persistence remain
  * in SidebarRail.
  * ------------------------------------------------------------------------- */
-function dshstRailGeometryFromRect(rect) {
+export function dshstRailGeometryFromRect(rect) {
   return { left: Math.round(rect.left), top: Math.round(rect.top), maxHeight: Math.round(rect.height) };
 }
-function dshstRailCollapsedBoxFromRect(rect) {
+export function dshstRailCollapsedBoxFromRect(rect) {
   return { top: Math.round(rect.top - 7), maxHeight: Math.round(rect.height) };
 }
 /** True when a host class carries the CSS-module local name `collapsed`. */
-function dshstRailHasLocalClass(classes, name) {
+export function dshstRailHasLocalClass(classes, name) {
   if (!classes) return false;
   for (const token of classes) {
     const parts = String(token).split('_');
@@ -21,25 +23,25 @@ function dshstRailHasLocalClass(classes, name) {
   }
   return false;
 }
-function dshstRailFallbackCollapsedGeometry(innerHeight, titlebarHeight) {
+export function dshstRailFallbackCollapsedGeometry(innerHeight, titlebarHeight) {
   const tb = titlebarHeight || 0;
   const top = Math.round(tb > 0 ? tb + 96 : 136);
   return { left: 8, top, maxHeight: Math.max(240, innerHeight - top - 12) };
 }
-function dshstSameGeometry(a, b) {
+export function dshstSameGeometry(a, b) {
   return Boolean(a && b) && a.left === b.left && a.top === b.top && a.maxHeight === b.maxHeight;
 }
 
 /** Bounds for the floating rail: never above its anchor, never covering the footer. */
-function dshstFloatingTopBounds(anchorTop, bottomLimit, railHeight) {
+export function dshstFloatingTopBounds(anchorTop, bottomLimit, railHeight) {
   return { minTop: anchorTop, maxTop: Math.max(anchorTop, Math.round(bottomLimit - 8 - (railHeight || 0))) };
 }
-function dshstFloatingEffectiveOffset(savedOffset, anchorTop, maxTop) {
+export function dshstFloatingEffectiveOffset(savedOffset, anchorTop, maxTop) {
   const clampedTop = Math.min(maxTop, Math.max(anchorTop, anchorTop + savedOffset));
   return Math.round(clampedTop - anchorTop);
 }
 /** One ArrowUp/ArrowDown nudge; returns the current offset unchanged at a bound. */
-function dshstFloatingNudgeOffset(currentOffset, currentTop, key, minTop, maxTop) {
+export function dshstFloatingNudgeOffset(currentOffset, currentTop, key, minTop, maxTop) {
   const delta = key === 'ArrowDown' ? 8 : key === 'ArrowUp' ? -8 : 0;
   if (delta === 0) return currentOffset;
   const top = Math.min(maxTop, Math.max(minTop, currentTop + delta));
@@ -47,13 +49,13 @@ function dshstFloatingNudgeOffset(currentOffset, currentTop, key, minTop, maxTop
   return next === currentOffset ? currentOffset : next;
 }
 /** Live pointer-move preview: follows raw vertical delta, clamped to the same rail bounds. */
-function dshstFloatingDragOffset(startOffset, startTop, startY, clientY, minTop, maxTop) {
+export function dshstFloatingDragOffset(startOffset, startTop, startY, clientY, minTop, maxTop) {
   const top = Math.min(maxTop, Math.max(minTop, startTop + (clientY - startY)));
   return Math.round(startOffset + (top - startTop));
 }
 
 /** First mark whose vertical midpoint is below the pointer; otherwise the last slot. */
-function dshstRailDropIndex(rects, clientY) {
+export function dshstRailDropIndex(rects, clientY) {
   let target = rects.length - 1;
   for (let i = 0; i < rects.length; i += 1) {
     if (!rects[i]) continue;
@@ -62,7 +64,7 @@ function dshstRailDropIndex(rects, clientY) {
   return target;
 }
 /** Reproduce the rail's existing preview reorder semantics (target index before removal). */
-function dshstRailMoveId(ids, id, target) {
+export function dshstRailMoveId(ids, id, target) {
   const from = ids.indexOf(id);
   if (from === -1 || target === from || target < 0) return ids;
   const next = ids.slice();
@@ -71,13 +73,13 @@ function dshstRailMoveId(ids, id, target) {
   return next;
 }
 /** Committed order keeps visible entries first and preserves hidden entries after them. */
-function dshstRailCommitOrder(finalVisible, orderedIds) {
+export function dshstRailCommitOrder(finalVisible, orderedIds) {
   const hiddenIds = orderedIds.filter((id) => !finalVisible.includes(id));
   return finalVisible.concat(hiddenIds);
 }
 
 /** Resolve rendered rail placement from measured geometry and the persisted offset. */
-function dshstComputeRailPlacement(input) {
+export function dshstComputeRailPlacement(input) {
   const geom = input.geom;
   const nativeCollapsed = input.nativeCollapsed;
   const floatingStyle = input.floatingStyle;
@@ -100,7 +102,7 @@ function dshstComputeRailPlacement(input) {
  * extraction from SidebarRail: it reads/normalises the same host measurements
  * as before and deliberately performs no rendering or navigation.
  */
-function useDshstRailGeometry(navRef, footFolded) {
+export function useDshstRailGeometry(navRef, footFolded) {
   const [geom, setGeom] = React.useState(null);
   const [collapsed, setCollapsed] = React.useState(false);
   const [collapsedBox, setCollapsedBox] = React.useState(null);

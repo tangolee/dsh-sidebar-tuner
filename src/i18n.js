@@ -1,3 +1,6 @@
+import { dshstLiveService } from './bridge.js';
+import { DSHST_HOST } from './host-contract.js';
+
 /* ---------------------------------------------------------------------------
  * i18n (0.5.0) — namespaced message catalog, placeholders, Intl number/plural
  * helpers and DSH locale-service binding. The active locale follows DSH's
@@ -6,10 +9,10 @@
  * ------------------------------------------------------------------------- */
 let dshstLocaleService = null;
 let dshstLocaleEpoch = 0;
-const dshstLocaleWaiters = new Set();
+export const dshstLocaleWaiters = new Set();
 
 /** Resolve the optional locale service on first use; null until it is provided. */
-function dshstLocaleLive() {
+export function dshstLocaleLive() {
   if (dshstLocaleService !== null) return dshstLocaleService;
   const live = typeof dshstLiveService === 'function' ? dshstLiveService(DSHST_HOST.services.locale) : null;
   if (live) dshstLocaleService = live;
@@ -17,7 +20,7 @@ function dshstLocaleLive() {
 }
 
 /** Bind (or clear) the locale service. A late arrival re-renders subscribers. */
-function dshstBindLocaleService(service) {
+export function dshstBindLocaleService(service) {
   dshstLocaleService = service || null;
   dshstLocaleEpoch += 1;
   for (const ping of Array.from(dshstLocaleWaiters)) {
@@ -25,7 +28,7 @@ function dshstBindLocaleService(service) {
   }
 }
 
-function dshstLocaleId() {
+export function dshstLocaleId() {
   try {
     const service = dshstLocaleLive();
     if (service && typeof service.getSnapshot === 'function') {
@@ -39,7 +42,7 @@ function dshstLocaleId() {
   return 'en';
 }
 
-function dshstLocaleBase() {
+export function dshstLocaleBase() {
   const id = dshstLocaleId().toLowerCase().replace('_', '-');
   if (id.startsWith('zh')) return 'zh';
   const base = id.split('-')[0];
@@ -48,12 +51,12 @@ function dshstLocaleBase() {
 
 /** @internal Test/helper convenience for Chinese locale checks; production UI
  *  should branch on dshstLocaleBase() or translated keys instead. */
-function dshstIsZh() {
+export function dshstIsZh() {
   return dshstLocaleBase() === 'zh';
 }
 
 /** Subscribe a component to DSH locale changes; returns the reactive locale. */
-function dshstUseLocaleRevision() {
+export function dshstUseLocaleRevision() {
   const [, force] = React.useState(0);
   // The locale service is optional here: dshstBindLocaleService bumps this
   // epoch and pings the waiters when the provider arrives, which re-runs the
@@ -78,7 +81,7 @@ function dshstUseLocaleRevision() {
 }
 
 /** Translate a key inside a namespace: active locale → English → key. */
-function dshstT(ns, key, params) {
+export function dshstT(ns, key, params) {
   let value = key;
   const table = DSHST_MESSAGES[ns];
   if (table) {
@@ -91,25 +94,25 @@ function dshstT(ns, key, params) {
   return value.replace(/\{(\w+)\}/g, (match, name) => (Object.prototype.hasOwnProperty.call(params, name) ? String(params[name]) : match));
 }
 
-function dshstFmtNumber(value, options) {
+export function dshstFmtNumber(value, options) {
   try { return new Intl.NumberFormat(dshstLocaleId(), options || {}).format(value); } catch (e) { return String(value); }
 }
-function dshstFmtPercent(value) {
+export function dshstFmtPercent(value) {
   try { return new Intl.NumberFormat(dshstLocaleId(), { style: 'percent', maximumFractionDigits: 0 }).format(value); } catch (e) { return Math.round(value * 100) + '%'; }
 }
-function dshstFmtPx(value, fractionDigits) {
+export function dshstFmtPx(value, fractionDigits) {
   const digits = typeof fractionDigits === 'number' ? fractionDigits : 0;
   return dshstT('common', 'units.px', { value: dshstFmtNumber(value, { minimumFractionDigits: digits, maximumFractionDigits: digits }) });
 }
-function dshstFmtEm(value) {
+export function dshstFmtEm(value) {
   return dshstT('common', 'units.em', { value: dshstFmtNumber(value, { minimumFractionDigits: 3, maximumFractionDigits: 3, signDisplay: 'exceptZero' }) });
 }
-function dshstFmtTimes(value) {
+export function dshstFmtTimes(value) {
   return dshstT('common', 'units.times', { value: dshstFmtNumber(value, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) });
 }
 /** @internal Reserved public helper (documented in README) for future count
  *  strings; no production copy uses plural forms yet. */
-function dshstPlural(ns, count, baseKey, params) {
+export function dshstPlural(ns, count, baseKey, params) {
   let category = 'other';
   try { category = new Intl.PluralRules(dshstLocaleId()).select(count); } catch (e) { /* other */ }
   const merged = Object.assign({}, params || {}, { count: dshstFmtNumber(count) });
@@ -120,12 +123,12 @@ function dshstPlural(ns, count, baseKey, params) {
 }
 /** @internal Reserved localized date helper for future date labels; current
  *  production UI does not render dates through it yet. */
-function dshstFmtDate(value, options) {
+export function dshstFmtDate(value, options) {
   try { return new Intl.DateTimeFormat(dshstLocaleId(), options || { dateStyle: 'medium' }).format(value instanceof Date ? value : new Date(value)); } catch (e) { return String(value); }
 }
 
 /* ------------------------------- messages -------------------------------- */
-const DSHST_MESSAGES = {
+export const DSHST_MESSAGES = {
   common: {
     zh: { 'units.px': '{value}px', 'units.em': '{value}em', 'units.times': '{value}×' },
     en: { 'units.px': '{value}px', 'units.em': '{value}em', 'units.times': '{value}×' },

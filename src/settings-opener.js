@@ -1,16 +1,18 @@
+import { DSHST_HOST } from './host-contract.js';
+
 /* ---------------------------------------------------------------------------
  * Native settings opener (0.5.16): opens DSH's settings dialog and reveals
  * this plugin's section. Owns the pending interval / timeout / MutationObserver
  * and exposes a stable cancel function that cancels whichever opener is live.
  * ------------------------------------------------------------------------- */
-const DSHST_SETTINGS_DIALOG = DSHST_HOST.selectors.settingsDialog;
-const DSHST_SETTINGS_SECTION = DSHST_HOST.settings.sectionId;
+export const DSHST_SETTINGS_DIALOG = DSHST_HOST.selectors.settingsDialog;
+export const DSHST_SETTINGS_SECTION = DSHST_HOST.settings.sectionId;
 let dshstSettingsOpenCancel = null;
 
 /** Older hosts put Settings in the account menu. Its settings row is the first
  *  menuitem (verified in DSH 0.3.0-rc.5 and 0.4.0-rc.2 AccountMenu); target the
  *  open menu structurally instead of matching localized visible labels. */
-function dshstLegacySettingsMenu() {
+export function dshstLegacySettingsMenu() {
   try {
     const menus = Array.from(document.querySelectorAll(DSHST_HOST.selectors.menu));
     return menus.find((menu) => !menu.hasAttribute(DSHST_HOST.attributes.contextMenu) && !menu.hasAttribute(DSHST_HOST.attributes.modelMenu)
@@ -22,13 +24,13 @@ function dshstLegacySettingsMenu() {
 /** Open the host Settings dialog on this plugin's section. Returns a cancel
  *  function; any previous pending opener is cancelled before starting anew. */
 /** Cancel a pending settings opener; safe to call repeatedly at plugin teardown. */
-function dshstSettingsOpenCleanup() {
+export function dshstSettingsOpenCleanup() {
   if (typeof dshstSettingsOpenCancel === 'function') {
     try { dshstSettingsOpenCancel(); } catch (e) { /* cancel stale opener */ }
   }
 }
 
-function dshstOpenSettings() {
+export function dshstOpenSettings() {
   dshstSettingsOpenCleanup();
   let stopped = false;
   let pollTimer = 0;

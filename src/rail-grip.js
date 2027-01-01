@@ -1,3 +1,6 @@
+import { dshstComputeRailPlacement, dshstFloatingTopBounds, dshstFloatingDragOffset, dshstFloatingNudgeOffset } from './rail-geometry.js';
+import { dshstSetState } from './store.js';
+
 /* ---------------------------------------------------------------------------
  * Floating rail vertical-move state machine (extracted from SidebarRail, 0.5.7 debt).
  *
@@ -8,7 +11,7 @@
  * Bounds, clamping, placement and nudge math live in rail-geometry.js and are
  * reused unchanged. Rendering and CSS stay in SidebarRail.
  * ------------------------------------------------------------------------- */
-function useDshstRailGripMove(input) {
+export function useDshstRailGripMove(input) {
   const navRef = input.navRef;
   const geom = input.geom;
   const collapsedBox = input.collapsedBox;

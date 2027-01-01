@@ -1,3 +1,6 @@
+import { dshstDevHooks } from './dev-hooks.js';
+import { DSHST_VERSION, dshstLog } from './meta.js';
+
 /* ---------------------------------------------------------------------------
  * Dev-only hot reload poller (alpha.2).
  *
@@ -6,7 +9,7 @@
  * revision marker and reloads the page when a newer build has landed — no
  * dsh-unlag, no third-party refresh plugin, no host restart.
  * ------------------------------------------------------------------------- */
-function dshstStartDevReload() {
+export function dshstStartDevReload() {
   let stopped = false;
   let timer = 0;
   let base = null;
@@ -45,7 +48,7 @@ function dshstStartDevReload() {
  * variables. Remove the .dev-hot marker and rebuild in production mode to
  * ship without any of this code.
  * ------------------------------------------------------------------------- */
-function dshstDevLabAssets() {
+export function dshstDevLabAssets() {
 const KEY = 'dshst:dev-lab:v1';
 const SPECS = [
   { key: '--dshst-float-gap-start', label: '展开左间隙', def: 0, min: 0, max: 24, step: 1, unit: 'px' },
@@ -141,7 +144,7 @@ const CSS = `
 return { KEY: KEY, SPECS: SPECS, CSS: CSS };
 }
 
-function dshstDevPanelLoad(key) {
+export function dshstDevPanelLoad(key) {
   try {
     const raw = window.localStorage.getItem(key);
     const data = raw ? JSON.parse(raw) : null;
@@ -152,22 +155,22 @@ function dshstDevPanelLoad(key) {
 /* Shared controller between the settings-page button (src/settings.js) and the
  * mounted Dev Lab. Kept on window because this file is concatenated after the
  * plugin factory's return statement; only function declarations are hoisted. */
-function dshstDevPanelStore() {
+export function dshstDevPanelStore() {
   if (typeof window === 'undefined') return null;
   if (!window.__dshstDevPanelState) window.__dshstDevPanelState = { open: false, listeners: new Set(), api: null };
   return window.__dshstDevPanelState;
 }
-function dshstDevPanelIsOpen() {
+export function dshstDevPanelIsOpen() {
   const store = dshstDevPanelStore();
   return !!(store && store.open);
 }
-function dshstDevPanelSubscribe(listener) {
+export function dshstDevPanelSubscribe(listener) {
   const store = dshstDevPanelStore();
   if (!store || typeof listener !== 'function') return () => {};
   store.listeners.add(listener);
   return () => { try { store.listeners.delete(listener); } catch (e) { /* ignore */ } };
 }
-function dshstDevPanelSetOpen(open) {
+export function dshstDevPanelSetOpen(open) {
   const store = dshstDevPanelStore();
   if (!store) return;
   const next = !!open;
@@ -176,7 +179,7 @@ function dshstDevPanelSetOpen(open) {
   try { store.listeners.forEach((listener) => { try { listener(next); } catch (e) { /* ignore */ } }); } catch (e) { /* ignore */ }
 }
 
-function dshstStartDevPanel() {
+export function dshstStartDevPanel() {
   if (typeof document === 'undefined' || !document.body || typeof window === 'undefined') return () => {};
   try { if (document.getElementById('dshst-devlab')) return () => {}; } catch (e) { /* mount */ }
   const assets = dshstDevLabAssets();

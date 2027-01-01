@@ -1,15 +1,15 @@
 #!/usr/bin/env node
 /**
- * Real line-coverage report for source files loaded through vm.runInContext.
+ * Real line-coverage report for source files loaded as ES modules through
+ * vm.SourceTextModule (run this script with --experimental-vm-modules).
  *
- * Node's --experimental-test-coverage / NODE_V8_COVERAGE only report module
- * scripts here; the unit tests load src/*.js as VM scripts. This runner enables
- * V8 precise coverage in-process, runs the existing node:test files with
- * isolation:'none', and maps the VM script ranges back to source lines.
+ * This runner enables V8 precise coverage in-process, runs the node:test files
+ * with isolation:'none', and maps the module script ranges back to source lines.
  *
- * Tests pass { filename: 'src/<file>.js' } to vm.runInContext so each script
- * has a stable URL. Only original source lines are counted (appended test
- * export snippets are ignored). Blank/comment-only lines are not executable.
+ * tests/helpers/vm-modules.mjs compiles each src module with identifier
+ * 'src/<file>.js' so inspector coverage reports the original module URL.
+ * Blank/comment-only lines plus import statements and re-export lists are not
+ * counted as executable lines.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -69,6 +69,12 @@ function executableLines(source) {
   const out = [];
   for (let index = 0; index < lines.length; index += 1) {
     const line = lines[index];
+    const trimmed = line.trim();
+    const skip = trimmed === ''
+      || /^import\s/.test(trimmed)
+      || /^export\s+(?:\{[^}]*\}|\*)\s+from\s/.test(trimmed)
+      || /^export\s*\{[^}]*\}\s*;?$/.test(trimmed);
+    if (skip) { offset += line.length + 1; continue; }
     const first = line.search(/\S/);
     if (first !== -1) out.push({ line: index + 1, offset: offset + first });
     offset += line.length + 1;
@@ -175,7 +181,7 @@ if (totalPct + 1e-9 < MIN_TOTAL_COVERAGE) thresholdFailed = true;
 console.log(`  tests: ${passed} passed, ${failed} failed`);
 if (liveFailures.length) console.log('  failures:\n    ' + liveFailures.join('\n    '));
 if (rows.length === 0) {
-  console.error('No src/*.js VM scripts were captured. Give vm.runInContext calls a filename.');
+  console.error('No src/*.js module scripts were captured. Load sources through vm.SourceTextModule with identifier src/<file>.js.');
   process.exitCode = 1;
 }
 if (failed > 0 || thresholdFailed) process.exitCode = 1;
