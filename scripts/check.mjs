@@ -64,7 +64,7 @@ console.log('== 产物与宿主契约 ==');
 check('client.js 可解析，通过 DSH ModuleLoader 注册，且内联样式', (() => {
   try { new Function('window', client); } catch { return false; }
   return client.includes('window.__ModuleLoader__.load({') && client.includes("id: 'dsh-sidebar-tuner'")
-    && client.includes('const CSS = ') && client.includes('.dshst-rail');
+    && client.includes('const DSHST_CSS = ') && client.includes('.dshst-rail');
 })());
 check('只强依赖 slots；layout/locale/contextMenus 经 ctx.get 或晚到子注入按需绑定', pluginJs.includes('export const inject = [DSHST_HOST.services.slots];')
   && pluginJs.includes('export { dshstApply as apply };') && client.includes('var inject = [DSHST_HOST.services.slots];')

@@ -16,6 +16,14 @@
 - **文档**：双语 README 与 `docs/HANDOFF.md` 更新为 ESM / esbuild / SourceTextModule 说明；`docs/HANDOFF-NEXT-20270101.md` 清理残留的本机路径（改为占位符）。
 - **验证**：静态门禁 **28/28**、单测 **70/70**、VM 源码覆盖率 **86.4%（2335/2704）**（`src/host-contract.js` 163/163=100%，阈值 100%；`src/newyear.js` 100%、`src/picker-controls.js` 100%、`src/i18n.js` 98.1%、`src/store.js` 95.7%、`src/bridge.js` 81.0%、`src/rail-geometry.js` 50.6%、`src/rail.js` 35.9%，总阈值 80% 全部通过）、timeline / sidebar 两套真实 Chrome smoke 通过（含主设置对话框触发 + R-4 大小写不敏感 section 回退、旧账号菜单回退、reveal 定时器清零、新岁星火自动播放 / 重播 / 减弱动态 / 清理断言）、真实 DSH 0.4.0-rc.2 四图像素回归 identical、`--dev` 构建通过；生产 `client.js` **516811 bytes**。新岁星火彩蛋、样式、文案与回归完整保留；版本号仍沿用 0.5.15（未发布），`0.5.16` 正式段待收口时补写。
 
+### 工程化：ESLint 与 TypeScript checkJs 门禁
+
+- **ESLint 10 flat config**：新增 `eslint.config.js`（`@eslint/js` recommended + `globals`；`src` 使用浏览器 globals 并声明工厂注入的 `React` / `ReactDOM` / `DSHST_CSS`；scripts / tests / build / index 使用 Node globals；`tests/browser` 与 `tests/host` 同时启用 Node + 浏览器 globals 以覆盖 `page.evaluate` 回调；空 `catch` 通过 `allowEmptyCatch` 放行）。首轮清理 26 项问题：移除未使用变量 / 绑定（`import-lucide.mjs` 的 `consumed`、`rail-overlays-view.js` 未用 `item`、测试未用 `contract` / `basename` 导入）、无意义初始化赋值（`newyear` 的 `color`、`plugin` 的 `service`、`store` 的 `hadStoredState` 改为无初值声明）、正则双空格改写为 `{2}`、删除失效的 eslint-disable 注释。`npm run lint` 0 错误。
+- **TypeScript 7 `allowJs` + `checkJs`**：新增 `tsconfig.json`（`noEmit`、`skipLibCheck`、ES2022 + DOM、Bundler 解析、非 strict）与 `types/dsh-globals.d.ts`（用 `@types/react` / `@types/react-dom` 声明注入的 `React` / `ReactDOM`，声明 `DSHST_CSS: string` 与 `window.__dshstDevPanelState`）。构建工厂注入的样式常量由 `CSS` 改名为 `DSHST_CSS`，避免与 DOM 的 `CSS` 全局冲突。等价类型修复：`dshstLog(...args)` 用剩余参数替代 `arguments`；store 与 picker 订阅返回的 cleanup 从 `() => Set.delete(...)`（返回 boolean）改为块体返回 void，满足 React effect 清理类型；`DSHST_STATE_FIELDS` 增加 JSDoc 记录类型（可选 `clone` / `custom`）；6 处 input 事件 `event.target` 用 JSDoc 收窄为 `HTMLInputElement`。`npm run typecheck` 0 错误。
+- **门禁接入**：`package.json` 增加 `lint` / `typecheck` 脚本；`.github/workflows/ci.yml` 与 `release.yml` 在 Static invariants 之后分别执行 `npm run lint`、`npm run typecheck`。开发依赖新增 `eslint@^10.17.0`、`@eslint/js@^10.0.1`、`globals`、`typescript@^7.1.2`、`@types/react@^18.3.33`、`@types/react-dom@^18.3.7`。
+- **文档**：双语 README 与 `docs/HANDOFF.md` 补充工具链、配置与文件清单；HANDOFF 的检查命令与结果数字更新。
+- **验证**（2027-01-01）：`npm run lint` **0 错误**、`npm run typecheck` **0 错误**、静态门禁 **28/28**、单测 **70/70**、VM 源码覆盖率 **86.4%（2335/2704）** 全部阈值通过、timeline / sidebar 两套 Chrome smoke 通过、真实 DSH 0.4.0-rc.2 四图像素回归 identical；生产 `client.js` **517375 bytes**、source map **538505 bytes**、`--dev` 构建 **539717 bytes**。新岁星火彩蛋回归通过（仅按 lint 做等价 `let color;` 初始化清理）。版本号仍沿用 0.5.15（未发布）。
+
 ## 0.5.15 — 2027-01-01
 
 ### 审计整改正式版：状态正确性、生命周期与工程门禁

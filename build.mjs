@@ -63,7 +63,7 @@ async function build() {
     '  factory(require) {',
     "    const React = require('react');",
     "    const ReactDOM = require('react-dom');",
-    '    const CSS = ' + JSON.stringify(css) + ';',
+    '    const DSHST_CSS = ' + JSON.stringify(css) + ';',
     '',
   ].join('\n');
   const prefixLines = prefix.split('\n').length - 1;
@@ -72,7 +72,6 @@ async function build() {
   const js = prefix + bundle + suffix;
 
   // syntax gate before touching the published artifact
-  // eslint-disable-next-line no-new-func
   new Function('window', js);
   const tmp = OUT + '.tmp-' + process.pid;
   fs.writeFileSync(tmp, js, 'utf8');

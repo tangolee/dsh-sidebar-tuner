@@ -94,6 +94,12 @@ jobs:
       - name: Static invariants
         run: node scripts/check.mjs
 
+      - name: ESLint
+        run: npm run lint
+
+      - name: TypeScript checkJs
+        run: npm run typecheck
+
       - name: Unit tests
         run: npm test
       - name: VM source coverage thresholds

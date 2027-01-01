@@ -27,7 +27,7 @@ export function dshstCreatePickerRequestBus() {
         pending.delete(kind);
         try { listener(kind, payload); } catch (e) { /* ignore */ }
       }
-      return () => listeners.delete(listener);
+      return () => { listeners.delete(listener); };
     },
   };
 }

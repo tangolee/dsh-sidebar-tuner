@@ -57,9 +57,7 @@ function parseSvg(name) {
   const nodes = [];
   const re = /<(path|circle|rect|line|polyline|polygon|ellipse)\b([^>]*?)\/?>/g;
   let m;
-  let consumed = 0;
   while ((m = re.exec(inner)) !== null) {
-    consumed += m[0].length;
     const attrs = {};
     const are = /([\w:-]+)="([^"]*)"/g;
     let a;
@@ -82,7 +80,7 @@ const legacyLabels = {};
 const backup = path.join(root, 'tmp', 'icons-legacy-alpha4.js');
 if (fs.existsSync(backup)) {
   const old = fs.readFileSync(backup, 'utf8');
-  const re = /^  ([A-Za-z]+): \{ name: '([^']*)', keys: '([^']*)', d: \[/gm;
+  const re = /^ {2}([A-Za-z]+): \{ name: '([^']*)', keys: '([^']*)', d: \[/gm;
   let m;
   while ((m = re.exec(old)) !== null) legacyLabels[m[1]] = { name: m[2], keys: m[3] };
 }

@@ -46,7 +46,7 @@ export function dshstNewYearParticles(nav, year) {
     buttons.forEach((button, index) => {
       const rect = button.getBoundingClientRect();
       if (rect.width <= 0 || rect.height <= 0) return;
-      let color = '';
+      let color;
       try { color = window.getComputedStyle(button).color; } catch (e) { color = ''; }
       if (!color || color === 'rgba(0, 0, 0, 0)') color = '#fbbf24';
       if (button.classList && button.classList.contains('dshst-railSettings')) color = '#fbbf24';

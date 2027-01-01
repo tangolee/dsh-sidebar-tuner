@@ -57,7 +57,6 @@ test('host contract: production JS and CSS audit clean; CSS hook registry has no
 });
 
 test('host contract audit: unknown CSS hooks fail and stale registry rows fail', () => {
-  const contract = loadHostContract(root);
   const cssContract = {
     dataAttrs: ['data-foo', 'data-slot', 'data-stale'],
     dataSlotValues: ['conversation.input.model'],

@@ -76,6 +76,8 @@
     "build": "node build.mjs",
     "dev": "node build.mjs --watch --dev",
     "check": "node scripts/check.mjs",
+    "lint": "eslint .",
+    "typecheck": "tsc -p tsconfig.json",
     "coverage": "node --experimental-vm-modules --no-warnings scripts/coverage.mjs",
     "test": "node --experimental-vm-modules --no-warnings --test tests/*.test.mjs",
     "test:e2e": "node tests/browser/timeline-smoke.mjs && node tests/browser/sidebar-smoke.mjs",
@@ -87,10 +89,16 @@
     "test:host:web:update": "node build.mjs && node tests/host/dsh040-web-smoke.mjs --update"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/react": "^18.3.33",
+    "@types/react-dom": "^18.3.7",
     "acorn": "^8.19.2",
     "esbuild": "^0.28.2",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
     "playwright-core": "1.66.1",
     "react": "18.3.1",
-    "react-dom": "18.3.1"
+    "react-dom": "18.3.1",
+    "typescript": "^7.1.2"
   }
 }

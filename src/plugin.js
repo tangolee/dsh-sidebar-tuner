@@ -74,7 +74,7 @@ function dshstApply(ctx) {
   ctx.effect(() => {
     const tag = document.createElement('style');
     tag.dataset.plugin = 'dsh-sidebar-tuner';
-    tag.textContent = CSS;
+    tag.textContent = DSHST_CSS;
     document.head.appendChild(tag);
     document.body.setAttribute(DSHST_BODY_ATTRS.skin, '');
     try {
@@ -118,7 +118,7 @@ function dshstApply(ctx) {
     if (typeof ctx.inject === 'function') {
       ctx.inject([DSHST_HOST.services.locale], (scope) => {
         scope.effect(() => {
-          let service = null;
+          let service;
           try { service = scope.get(DSHST_HOST.services.locale) || null; } catch (e) { service = null; }
           dshstBindLocaleService(service);
           return () => { dshstBindLocaleService(null); };

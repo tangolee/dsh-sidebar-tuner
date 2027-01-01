@@ -299,12 +299,16 @@ For contributors only — these are not user installation steps:
 ```powershell
 node build.mjs            # production build: single client.js + sourcemap
 node scripts/check.mjs    # static assertions against the production build
+npm run lint              # ESLint flat config (src / tests / scripts / build / index)
+npm run typecheck         # TypeScript allowJs + checkJs (JSDoc type check, no emit)
 npm test                  # node --experimental-vm-modules --no-warnings --test tests/*.test.mjs
 ```
 
 `src/*.js` are real ES modules; dependencies come from static `import` / `export` only. `build.mjs` uses esbuild to bundle from the `plugin.js` entry into a readable IIFE, then wraps it in DSH's `__ModuleLoader__` factory (which supplies React, ReactDOM and the inlined CSS). `plugin.js` exports `inject` / `apply`; DEV builds side-effect-import `dev.js` through a virtual entry. The source map maps lines back to each source module. A missing export or unresolved local import fails the build. `scripts/source-parts.mjs` is only the file list used by the host-contract audit and static checks. Unit tests load the real ES modules into sandboxes through Node `vm.SourceTextModule` (`--experimental-vm-modules`); coverage keeps inspector precise ranges and skips import / re-export lines.
 
 The host contract lives in `src/host-contract.js`: slot names and services, settings entry / legacy account-menu fallbacks, DOM selectors, local CSS-module class names, workspace row keys, plugin registration ids, the CSS-facing data/ARIA/variable/class hook lists, the host version matrix and the engine floor. `scripts/host-contract-audit.mjs` rejects repeated host literals in JS, unregistered or stale CSS hooks, and version-matrix drift against `package.json` engines.
+
+Tooling gates: `eslint.config.js` (`@eslint/js` recommended + browser/Node globals; `src` additionally declares the factory-injected `React` / `ReactDOM` / `DSHST_CSS`; browser/host smoke files get both Node and browser globals) and `tsconfig.json` (`allowJs` + `checkJs`, `noEmit`, ES2022 + DOM, with `types/dsh-globals.d.ts` declaring injected globals). CI and Release run `npm run lint` and then `npm run typecheck` after the static invariants.
 
 Dev hot reload: place a `.dev-hot` marker in the plugin folder, load the host once so `index.js` registers the dev route, then run `node build.mjs --watch --dev`. The page polls the revision every 600ms and reloads on change. Remove `.dev-hot` and run `node build.mjs` when finished; production builds contain no polling or dev route references.
 
@@ -339,6 +343,9 @@ tests/helpers/vm-modules.mjs SourceTextModule test loader (with dependency stubs
 scripts/source-parts.mjs     source file list used by audits and static checks
 scripts/host-contract-audit.mjs  host contract audit (JS/CSS drift, engine floor, version matrix)
 scripts/check.mjs     production bundle assertions
+eslint.config.js      ESLint flat config
+tsconfig.json         TypeScript allowJs/checkJs configuration
+types/dsh-globals.d.ts  declarations for injected React / ReactDOM / DSHST_CSS and the DEV panel window field
 ```
 
 ## License

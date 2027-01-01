@@ -101,6 +101,7 @@ export function dshstWorkspaceIconMap(value) {
  * sanitize(rawValue, wholeRaw) → valid value, undefined keeps the default;
  * clone → explicit deep-enough copy for the setState draft;
  * custom → included in resetCustom and the "customised" indicator. */
+/** @type {Record<string, { initial: any, sanitize: (value: any, raw?: any) => any, clone?: (value: any) => any, custom?: boolean }>} */
 export const DSHST_STATE_FIELDS = Object.freeze({
   enabled: {
     initial: true,
@@ -322,7 +323,7 @@ export function dshstDeepFreeze(value) {
  *  Use dshstSetState() (mutator receives a mutable draft) for all writes. */
 export function dshstGetState() {
   if (dshstStateCache !== null) return dshstStateCache;
-  let hadStoredState = true;
+  let hadStoredState;
   try {
     const raw = window.localStorage.getItem(DSHST_STATE_KEY);
     hadStoredState = raw !== null;
@@ -392,7 +393,7 @@ export function dshstSetState(mutator) {
 
 export function dshstSubscribeState(listener) {
   dshstStateListeners.add(listener);
-  return () => dshstStateListeners.delete(listener);
+  return () => { dshstStateListeners.delete(listener); };
 }
 
 /** Order entries: stored order first (stable by index), the rest in registration order. */

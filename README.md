@@ -297,12 +297,16 @@ dsh-sidebar-tuner@0.5.15
 ```powershell
 node build.mjs            # 生产构建：单文件 client.js + sourcemap
 node scripts/check.mjs    # 静态断言（对生产构建运行）
+npm run lint              # ESLint flat config（src / tests / scripts / build / index）
+npm run typecheck         # TypeScript allowJs + checkJs（JSDoc 类型检查，无输出）
 npm test                  # node --experimental-vm-modules --no-warnings --test tests/*.test.mjs
 ```
 
 `src/*.js` 是真实 ES modules，依赖完全由静态 `import` / `export` 决定。`build.mjs` 用 esbuild 从 `plugin.js` 入口打包为可读的 IIFE，再包进 DSH 的 `__ModuleLoader__` 工厂（工厂注入 React、ReactDOM 与内联 CSS）；`plugin.js` 导出 `inject` / `apply`，DEV 构建通过虚拟入口副作用导入 `dev.js`。source map 逐行映射回各源文件。缺失导出或不存在的本地导入会让构建直接失败；`scripts/source-parts.mjs` 只保留文件清单供宿主契约审计与门禁核对。单测用 Node `vm.SourceTextModule`（`--experimental-vm-modules`）把真实 ESM 加载进沙箱，覆盖率脚本沿用 inspector 精确范围并跳过 import / re-export 行。
 
 宿主侧契约统一登记在 `src/host-contract.js`：槽名与服务、设置入口/旧账号菜单回退、DOM 选择器、本地 CSS-module 类名、工作区行键、插件注册 id，以及 CSS 侧的 data 属性/ARIA 钩子/宿主 CSS 变量/类钩子清单与宿主版本矩阵、内核基线。`scripts/host-contract-audit.mjs` 校验 JS 不再重复宿主字面量、CSS 只使用已登记的钩子且无多余条目、版本矩阵与 `package.json` 的 engines 一致。
+
+工具链门禁：`eslint.config.js`（`@eslint/js` recommended + 浏览器/Node globals；`src` 额外声明工厂注入的 `React` / `ReactDOM` / `DSHST_CSS`；browser/host smoke 同时获得 Node 与浏览器 globals）与 `tsconfig.json`（`allowJs` + `checkJs`、`noEmit`、ES2022 + DOM、`types/dsh-globals.d.ts` 声明注入全局）。CI 与 Release 工作流在静态不变量之后依次运行 `npm run lint` 与 `npm run typecheck`。
 
 开发热重载：在插件目录放 `.dev-hot` 标志并加载一次宿主让 `index.js` 注册 dev 路由，再运行 `node build.mjs --watch --dev`；页面每 600ms 轮询 revision，变化即重载。结束后删除 `.dev-hot` 并重新 `node build.mjs`。生产构建不含任何轮询或 dev 路由引用。
 
@@ -337,6 +341,9 @@ tests/helpers/vm-modules.mjs SourceTextModule 测试加载器（支持依赖 stu
 scripts/source-parts.mjs     源码文件清单（审计/门禁核对用）
 scripts/host-contract-audit.mjs  宿主契约审计（JS/CSS 漂移、版本矩阵与引擎基线）
 scripts/check.mjs     生产包静态断言
+eslint.config.js      ESLint flat config
+tsconfig.json         TypeScript allowJs/checkJs 配置
+types/dsh-globals.d.ts  声明构建注入的 React / ReactDOM / DSHST_CSS 与 DEV 面板 window 字段
 ```
 
 ## 许可

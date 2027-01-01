@@ -4,10 +4,10 @@
  * ------------------------------------------------------------------------- */
 export const DSHST_VERSION = '0.5.15';
 
-export function dshstLog() {
+export function dshstLog(...args) {
   try {
     if (typeof console !== 'undefined' && typeof console.info === 'function') {
-      console.info.apply(console, ['[dsh-sidebar-tuner]'].concat(Array.prototype.slice.call(arguments)));
+      console.info.apply(console, ['[dsh-sidebar-tuner]'].concat(args));
     }
   } catch (e) { /* logging must never break the plugin */ }
 }

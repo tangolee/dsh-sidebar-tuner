@@ -61,7 +61,7 @@ export function IconPicker(props) {
         h('input', {
           className: 'dshst-pickerSearch', type: 'search', autoFocus: true,
           placeholder: dshstUI('picker.search'),
-          value: query, onChange: (event) => setQuery(event.target.value),
+          value: query, onChange: (event) => setQuery(/** @type {HTMLInputElement} */ (event.target).value),
         }),
         h('div', { className: 'dshst-pickerNote' }, note || dshstUI('picker.note')),
         h('button', {
@@ -72,7 +72,6 @@ export function IconPicker(props) {
           nativeActive ? h('span', { className: 'dshst-pickerCheck' }, '✓') : null),
         h('div', { className: 'dshst-pickerGrid', role: 'listbox', 'aria-label': dshstUI('picker.library') },
           keys.map((key) => {
-            const item = DSHST_LIBRARY[key];
             const active = current === key;
             const label = dshstIconLabel(key);
             return h('button', {
@@ -152,12 +151,12 @@ export function ColorPicker(props) {
           h('span', { className: 'dshst-colorCustomLabel' }, dshstUI('color.custom')),
           h('input', {
             type: 'color', className: 'dshst-colorWell', value: draftColor || '#4176e6',
-            'aria-label': dshstUI('color.custom'), onChange: (event) => setDraft(String(event.target.value || '').toLowerCase()),
+            'aria-label': dshstUI('color.custom'), onChange: (event) => setDraft(String(/** @type {HTMLInputElement} */ (event.target).value || '').toLowerCase()),
           }),
           h('input', {
             type: 'text', className: 'dshst-colorHex', value: draft, placeholder: '#RRGGBB', maxLength: 7,
             spellCheck: false, autoComplete: 'off', 'aria-label': dshstUI('color.hex'),
-            onChange: (event) => setDraft(String(event.target.value || '')),
+            onChange: (event) => setDraft(String(/** @type {HTMLInputElement} */ (event.target).value || '')),
             onKeyDown: (event) => { if (event.key === 'Enter') { event.preventDefault(); applyDraft(); } },
           }),
           h('button', { type: 'button', className: 'dshst-colorApply', disabled: draftColor === null, onClick: applyDraft }, dshstUI('color.apply')),

@@ -109,6 +109,9 @@ src/
 client.js         build.mjs 产物，不要手改
 client.js.map     行级 source map 产物
 build.mjs         esbuild 从 plugin.js 入口打包真实 ES modules 为可读 IIFE，再包进 DSH 的 __ModuleLoader__ 工厂；DEV 虚拟入口副作用导入 dev.js；CSS = rail.css + settings.css + timeline.css + newyear.css（DEV 再加 dev.css）；原子写入
+eslint.config.js  ESLint flat config（recommended + 浏览器/Node globals；src 声明 React / ReactDOM / DSHST_CSS；browser/host smoke 双环境 globals）
+tsconfig.json     TypeScript allowJs + checkJs（noEmit、ES2022 + DOM、types/dsh-globals.d.ts）
+types/dsh-globals.d.ts  声明工厂注入的 React / ReactDOM / DSHST_CSS 与 window.__dshstDevPanelState
 scripts/
   check.mjs       28 条发布/架构/领域不变量（行为由单元与浏览器 smoke 覆盖）
   source-parts.mjs    生产/DEV 源码文件清单（仅审计与门禁核对，构建按真实 import 图）
@@ -124,8 +127,9 @@ docs/
 构建与模块边界（0.5.16 起）：
 
 - `src/*.js` 是真实 ES modules：每个模块用静态 `import` / `export` 声明依赖与导出；`plugin.js` 是唯一入口并导出 `inject` / `apply`。模块之间不再共享函数作用域，依赖环由 ESM 模块图自然消除；重复 `var h` 已删除，`h` 从 `element.js` 导入。
-- `build.mjs` 用 esbuild 打包（`format: iife`、`globalName: __dshstEntry`、保留可读输出与 source map）：产物再包进 `window.__ModuleLoader__.load` 的 `factory(require)`，工厂提供 `React` / `ReactDOM` / `CSS`。`--dev` 通过虚拟入口 `import './dev.js'` 注册 DEV hook 后导出入口；不存在的导入或缺失导出由 esbuild 直接报错。旧的 parts-manifest / module-graph 作用域校验与手写拼接已退役。
+- `build.mjs` 用 esbuild 打包（`format: iife`、`globalName: __dshstEntry`、保留可读输出与 source map）：产物再包进 `window.__ModuleLoader__.load` 的 `factory(require)`，工厂提供 `React` / `ReactDOM` / `DSHST_CSS`（内联样式文本；原名 `CSS` 与 DOM 的 `CSS` 全局重名，类型门禁后改名）。`--dev` 通过虚拟入口 `import './dev.js'` 注册 DEV hook 后导出入口；不存在的导入或缺失导出由 esbuild 直接报错。旧的 parts-manifest / module-graph 作用域校验与手写拼接已退役。
 - 单测用 `tests/helpers/vm-modules.mjs` 的 `vm.SourceTextModule` 加载真实 ESM（`--experimental-vm-modules --no-warnings`，已写入 npm scripts）；`tests/helpers` 支持按 specifier 注入 SyntheticModule 依赖 stub（store/rainbow 用例保持隔离）。`scripts/coverage.mjs` 仍以 `src/<file>.js` 为模块 identifier 读取 inspector 精确范围，只跳过 import / re-export 行。
+- 工具链门禁：`npm run lint`（ESLint 10 flat config，0 错误）与 `npm run typecheck`（TypeScript 7 `allowJs` + `checkJs`，0 错误）；类型修复采用等价 JSDoc/代码收敛：`dshstLog(...args)`、store/picker 订阅的 cleanup 返回 void、字段表 JSDoc 可选 `clone`/`custom`、input 事件 `target` 收窄为 `HTMLInputElement`、全局声明补齐 `DSHST_CSS` 与 `window.__dshstDevPanelState`。CI/Release 在静态不变量之后运行这两步。
 - `src/host-contract.js` 是宿主侧唯一登记处：槽名与服务、设置入口/旧账号菜单回退、DOM 选择器、本地 CSS-module 类名、workspace 行键、插件 id、CSS 侧的 data/ARIA/变量/类钩子清单、宿主版本矩阵（0.3.x / 0.4.x 已验证探针与回退链）与内核基线（Electron 44.11.5，`:has()`/`color-mix()` 要求 Chromium ≥ 111）。`scripts/host-contract-audit.mjs` 拒绝 JS 中重复的宿主字面量、CSS 未登记或过期的钩子、版本矩阵与 `package.json` engines 不一致。
 - 新增源码文件时更新 `scripts/source-parts.mjs`（`check.mjs` 会核对 `src/*.js` 与清单一致）；不要手改 `client.js`。
 
@@ -165,13 +169,15 @@ cd D:\Develop\gitrepository\dsh-sidebar-tuner
 node build.mjs               # 更新 client.js（生产）
 node --check client.js
 node scripts/check.mjs       # 静态门禁
-npm test                     # 44 项单测（store / schema / bridge / i18n / rainbow / rail-geometry）
+npm run lint                 # ESLint
+npm run typecheck            # TypeScript checkJs
+npm test                     # 70 项单测（store / bridge / i18n / rainbow / rail-geometry / host-contract / newyear 等）
 npm run test:e2e             # 两套 Playwright smoke：时间线 + 通用侧栏（真实 client.js/设置/交互，本地 Chrome）
 npm run test:e2e:timeline    # 仅时间线 smoke
 npm run test:e2e:sidebar     # 仅通用侧栏 smoke
 ```
 
-当前结果：构建成功；`check.mjs` 15/15 通过；`npm test` 44/44 通过；`npm run test:e2e` 两套 smoke 均通过。
+当前结果（2027-01-01）：构建成功；`check.mjs` 28/28；`npm test` 70/70；`coverage` 86.4%；`lint` 与 `typecheck` 0 错误；`npm run test:e2e` 两套 smoke 均通过。
 
 ### 3.3 实机验收（桌面窗口）
 

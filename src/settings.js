@@ -78,7 +78,7 @@ export function SidebarTunerSettingsPage() {
         h('input', {
           type: 'range', className: 'dshst-slider', min, max, step, value: state[key],
           'aria-label': label,
-          onChange: (event) => setNum(key, min, max, event.target.value),
+          onChange: (event) => setNum(key, min, max, /** @type {HTMLInputElement} */ (event.target).value),
           ...sliderResetProps(key),
         }),
         h('span', { className: 'dshst-sliderVal' }, display(state[key])),
@@ -198,7 +198,7 @@ export function SidebarTunerSettingsPage() {
           h('input', {
             type: 'range', className: 'dshst-slider', min: 0, max: 12, step: 1,
             value: effectiveGap, 'aria-label': S('aria.iconGap'),
-            onChange: (event) => setNum('railGap', 0, 12, event.target.value),
+            onChange: (event) => setNum('railGap', 0, 12, /** @type {HTMLInputElement} */ (event.target).value),
             ...sliderResetProps('railGap'),
           }),
           h('span', { className: 'dshst-sliderVal' }, state.railGap === null ? S('iconGap.auto') : dshstFmtPx(state.railGap)),
@@ -254,7 +254,7 @@ export function SidebarTunerSettingsPage() {
             h('button', { type: 'button', role: 'radio', 'aria-checked': state.contentLineHeight > 0 ? 'true' : 'false', className: 'dshst-segBtn' + (state.contentLineHeight > 0 ? ' is-active' : ''), onClick: () => { if (!(state.contentLineHeight > 0)) setNum('contentLineHeight', 1.1, 2.4, 1.5); } }, S('custom')),
           ),
           state.contentLineHeight > 0 ? h('div', { className: 'dshst-sliderWrap' },
-            h('input', { type: 'range', className: 'dshst-slider', min: 1.1, max: 2.4, step: 0.05, value: state.contentLineHeight, 'aria-label': S('aria.lineHeightValue'), onChange: (event) => setNum('contentLineHeight', 1.1, 2.4, event.target.value), ...sliderResetProps('contentLineHeight') }),
+            h('input', { type: 'range', className: 'dshst-slider', min: 1.1, max: 2.4, step: 0.05, value: state.contentLineHeight, 'aria-label': S('aria.lineHeightValue'), onChange: (event) => setNum('contentLineHeight', 1.1, 2.4, /** @type {HTMLInputElement} */ (event.target).value), ...sliderResetProps('contentLineHeight') }),
             h('span', { className: 'dshst-sliderVal' }, fmtLh(state.contentLineHeight)),
           ) : null,
         ),

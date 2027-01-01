@@ -23,7 +23,7 @@ import {
   existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync, rmSync, copyFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { basename, dirname, join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
