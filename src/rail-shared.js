@@ -51,7 +51,7 @@ function dshstEntryLabel(entry) {
 function dshstReadEntries() {
   try {
     const source = dshstSlots && typeof dshstSlots.entriesOfSlot === 'function'
-      ? dshstSlots.entriesOfSlot('sidebar.panellist')
+      ? dshstSlots.entriesOfSlot(DSHST_HOST.slots.panelList)
       : [];
     const seen = new Set();
     const out = [];

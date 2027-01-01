@@ -11,7 +11,7 @@
  * simply not written and the rule goes quiet instead of hitting a neighbour.
  * ------------------------------------------------------------------------- */
 const DSHST_PART = 'data-dshst-part';
-const DSHST_LOCAL_RE = /^[A-Za-z][A-Za-z0-9]*$/;
+const DSHST_LOCAL_RE = DSHST_HOST.localClassPattern;
 
 /** Single registry of every production body data-* publication. React effects
  *  and the manual conflict cleanup both remove names from this table. */
@@ -75,32 +75,11 @@ function dshstLiveService(name) {
 }
 /** `ctx.layout` resolved at call time; null until the provider is active. */
 function dshstGetLayout() {
-  return dshstLiveService('layout');
+  return dshstLiveService(DSHST_HOST.services.layout);
 }
 
-/** Local CSS-module name -> our part token. Only stable, observed names. */
-const DSHST_LOCAL_PARTS = Object.freeze({
-  root: 'sidebar-root',
-  collapsed: 'sidebar-collapsed',
-  panelList: 'panel-list',
-  logoRow: 'logo-row',
-  brand: 'brand-button',
-  newSessionRow: 'new-session-row',
-  newSession: 'new-session-button',
-  scrollRegion: 'scroll-region',
-  scrollFade: 'scroll-fade',
-  regionArea: 'region-area',
-  sectionHeader: 'section-header',
-  searchButton: 'section-search-button',
-  iconButton: 'section-icon-button',
-  dropBefore: 'drop-before',
-  dropAfter: 'drop-after',
-  list: 'workspace-list',
-  footArea: 'foot-area',
-  footerActions: 'footer-actions',
-  settingsArea: 'settings-area',
-  centerCol: 'center-col',
-});
+/** Local CSS-module name -> our part token (registered in host-contract.js). */
+const DSHST_LOCAL_PARTS = DSHST_HOST.localParts;
 
 /** Extract the local segment from `<hash>_<local>` or `_<hash>_<local>`. */
 function dshstLocalName(token) {
@@ -118,7 +97,7 @@ function dshstLocalName(token) {
  */
 function dshstInstallParts() {
   if (typeof document === 'undefined' || document.body === null) return () => {};
-  const SLOT = '[data-slot="sidebar"]';
+  const SLOT = DSHST_HOST.selectors.sidebarSlot;
   let frame = 0;
   const queue = new Set();
 
@@ -162,9 +141,9 @@ function dshstInstallParts() {
   // CSS-module hash; tag() removes our attribute when the class is gone.
   const walkCenters = (root) => {
     if (!root || root.nodeType !== 1) return;
-    if (root.matches && root.matches('[class*="centerCol"]')) tag(root);
+    if (root.matches && root.matches(DSHST_HOST.selectors.centerCol)) tag(root);
     if (!root.querySelectorAll) return;
-    for (const el of root.querySelectorAll('[class*="centerCol"]')) tag(el);
+    for (const el of root.querySelectorAll(DSHST_HOST.selectors.centerCol)) tag(el);
   };
 
   const flush = () => {
@@ -185,7 +164,7 @@ function dshstInstallParts() {
   let centerObserver = null;
   let observedCenter = null;
   const attachCenters = () => {
-    const center = document.querySelector('[class*="centerCol"]');
+    const center = document.querySelector(DSHST_HOST.selectors.centerCol);
     if (!center) return;
     walkCenters(center);
     if (center === observedCenter && centerObserver !== null) return;
@@ -240,7 +219,7 @@ function dshstInstallParts() {
 
 /** The stable sidebar slot element; all plugin observers scope to it. */
 function dshstSidebarSlot() {
-  return document.querySelector('[data-slot="sidebar"]');
+  return document.querySelector(DSHST_HOST.selectors.sidebarSlot);
 }
 
 /**

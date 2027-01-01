@@ -9,6 +9,14 @@
 - **拆分共享声明、解除依赖环**：从 `rail.js` 拆出 `rail-shared.js`（UI 文案/色板/颜色属性/条目读取与标签/glyph；slots 状态改为显式 `dshstGetSlots` / `dshstSetSlots`）、`settings-opener.js`（稳定取消函数，插件卸载仍可取消 pending opener）与 `workspace-requests.js`；从 `plugin.js` 拆出 `meta.js`（版本号与日志）；新增 `dev-hooks.js`（DEV 构建的调试/热重载入口通过显式 hook 注册表提供，生产代码不再引用未声明的 dev 全局）；`bridge.js` 通过 `dshstSetHostCtx` 显式注入宿主上下文。`store↔plugin`、`rail↔rail-host`、`rail↔rail-overlays`、`rail↔surface-view`、`rail↔timeline`、`settings↔plugin` 等环全部解除，依赖图按拓扑顺序执行。
 - **验证**：静态门禁 **27/27**、单测 **72/72**、VM 源码覆盖率 **84.5%**、timeline/sidebar 两套真实 Chrome smoke 通过、真实 DSH 0.4.0-rc.2 四图像素回归 identical；生产 `client.js` **534008 bytes**。新岁星火彩蛋、样式、文案与回归断言完整保留。版本号暂沿用 0.5.15（未发布），`0.5.16` 正式段待本版收口时补写。
 
+### 第二刀：宿主契约单点化
+
+- **单一宿主契约 `src/host-contract.js`**：集中登记槽名（`sidebar.panellist` / `shell.overlay` / `settings.section` / `settings.section.icon` / `contextMenu.icon`）、可选服务（`layout` / `locale` / `contextMenus`，仅 `slots` 必需）、插件注册 id 与顺序、设置入口与旧账号菜单回退、DOM 选择器（侧栏槽、设置对话框与触发按钮、菜单、工作区行、`data-sidebar-drawer`、`centerCol`）、workspace 树行键与文件夹类正则、本地 CSS-module 类名映射、旧宿主 0.4 冲突标记、CSS 侧 22 个宿主 data 属性 / 7 个 ARIA 钩子 / 28 个宿主 CSS 变量 / 2 个类钩子、宿主版本矩阵（0.3.x 与 0.4.x 的已验证探针及设置入口/呈现回退链）与内核基线（Electron 44.11.5；`:has()` 需 Chromium 105、`color-mix()` 需 111，基线 111）。
+- **全部消费方改用契约**：`bridge.js`、`i18n.js`、`rail.js`、`rail-host.js`、`rail-shared.js`、`rail-actions.js`、`settings-opener.js`、`plugin.js` 读取 `DSHST_HOST` 字段，不再各自复制宿主字面量；`dshstOpenSettings` 的 R-4 文本回退（精确 `sidebar-tuner` 后 `/sidebar-tuner/i`）作为 `section-name-fallback` 策略登记进契约，适用 0.3.x/0.4.x 并保留在精确 id 匹配之后。
+- **新增宿主契约审计 `scripts/host-contract-audit.mjs`**：校验契约深度冻结、`engineRange` 与 `package.json engines.dsh` 一致、回退 id 可解析、Chromium 下限覆盖全部 CSS 特性；扫描生产 CSS，拒绝未登记的宿主 data/ARIA/变量/类钩子，并要求登记的每一项都真实被使用（双向无漂移）；扫描全部 JS part 字符串字面量，拒绝重复的宿主选择器、槽名、服务名、插件 id、旧宿主标记与 `data-slot`/`data-row-key` 等字面量。`scripts/check.mjs` 新增第 28 条断言调用该审计；新增 4 项宿主契约/审计失败模式单测。
+- **文档**：双语 README 增加宿主契约与审计脚本说明；`docs/HANDOFF.md` 更新结构与校验说明；`docs/HANDOFF-NEXT-20270101.md` 清理残留的本机缓存路径（改为占位符）。
+- **验证**：静态门禁 **28/28**、单测 **77/77**（新增 4 项宿主契约测试 + 1 项 bridge 辅助函数测试）、VM 源码覆盖率 **85.7%（2318/2704）**（`src/host-contract.js` 163/163=100%，阈值 100%；所有既有阈值通过）、timeline/sidebar 两套真实 Chrome smoke 通过、真实 DSH 0.4.0-rc.2 四图像素回归 identical、`--dev` 构建通过；生产 `client.js` **544756 bytes**。新岁星火彩蛋与回归完整保留；版本号仍沿用 0.5.15（未发布）。
+
 ## 0.5.15 — 2027-01-01
 
 ### 审计整改正式版：状态正确性、生命周期与工程门禁

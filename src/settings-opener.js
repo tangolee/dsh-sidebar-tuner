@@ -3,8 +3,8 @@
  * this plugin's section. Owns the pending interval / timeout / MutationObserver
  * and exposes a stable cancel function that cancels whichever opener is live.
  * ------------------------------------------------------------------------- */
-const DSHST_SETTINGS_DIALOG = '[role="dialog"][aria-modal="true"][data-shortcut-modal="settings"]';
-const DSHST_SETTINGS_SECTION = 'sidebar-tuner';
+const DSHST_SETTINGS_DIALOG = DSHST_HOST.selectors.settingsDialog;
+const DSHST_SETTINGS_SECTION = DSHST_HOST.settings.sectionId;
 let dshstSettingsOpenCancel = null;
 
 /** Older hosts put Settings in the account menu. Its settings row is the first
@@ -12,9 +12,10 @@ let dshstSettingsOpenCancel = null;
  *  open menu structurally instead of matching localized visible labels. */
 function dshstLegacySettingsMenu() {
   try {
-    const menus = Array.from(document.querySelectorAll('[role="menu"]'));
-    return menus.find((menu) => !menu.hasAttribute('data-context-menu') && !menu.hasAttribute('data-model-menu')
-      && menu.getAttribute('aria-hidden') !== 'true' && menu.querySelector('button[role="menuitem"]')) || null;
+    const menus = Array.from(document.querySelectorAll(DSHST_HOST.selectors.menu));
+    return menus.find((menu) => !menu.hasAttribute(DSHST_HOST.attributes.contextMenu) && !menu.hasAttribute(DSHST_HOST.attributes.modelMenu)
+      && menu.getAttribute(DSHST_HOST.attributes.ariaHidden) !== DSHST_HOST.values.ariaTrue
+      && menu.querySelector(DSHST_HOST.selectors.menuItemButton)) || null;
   } catch (e) { return null; }
 }
 
@@ -46,9 +47,9 @@ function dshstOpenSettings() {
     if (stopped) return false;
     const dialog = document.querySelector(DSHST_SETTINGS_DIALOG);
     if (!dialog) return false;
-    const items = Array.from(dialog.querySelectorAll('button, a, [role="tab"], [role="option"], [role="menuitem"]'));
+    const items = Array.from(dialog.querySelectorAll(DSHST_HOST.selectors.settingsDialogItems));
     const item = items.find((el) => (el.textContent || '').trim() === DSHST_SETTINGS_SECTION)
-      || items.find((el) => /sidebar-tuner/i.test(el.textContent || ''));
+      || items.find((el) => DSHST_HOST.settings.sectionFallbackPattern.test(el.textContent || ''));
     if (item instanceof HTMLElement) { item.click(); return true; }
     return false;
   };
@@ -63,7 +64,7 @@ function dshstOpenSettings() {
     if (!reveal()) pollReveal();
     return cleanup;
   }
-  const trigger = document.querySelector('[data-slot="sidebar"] button[aria-haspopup="dialog"]');
+  const trigger = document.querySelector(DSHST_HOST.selectors.settingsTrigger);
   if (trigger instanceof HTMLElement) {
     trigger.click();
     pollReveal();
@@ -72,10 +73,10 @@ function dshstOpenSettings() {
   // Builds that fold Settings into the account menu: open that menu, then
   // click its first menuitem as soon as the menu exists (MutationObserver,
   // no fixed wait, so the menu never lingers on screen).
-  const menuTrigger = document.querySelector('[data-dshst-part~="foot-area"] button[aria-haspopup="menu"]')
-    || document.querySelector('[data-slot="sidebar"] button[aria-haspopup="menu"]');
+  const menuTrigger = document.querySelector(DSHST_HOST.selectors.accountMenuTrigger)
+    || document.querySelector(DSHST_HOST.selectors.sidebarMenuTrigger);
   if (menuTrigger instanceof HTMLElement) {
-    if (menuTrigger.getAttribute('aria-expanded') !== 'true') menuTrigger.click();
+    if (menuTrigger.getAttribute(DSHST_HOST.attributes.ariaExpanded) !== DSHST_HOST.values.ariaTrue) menuTrigger.click();
     const finishMenuWatch = () => {
       if (menuObserver !== null) { try { menuObserver.disconnect(); } catch (e) { /* ignore */ } menuObserver = null; }
       if (menuTimer !== 0) { try { window.clearTimeout(menuTimer); } catch (e) { /* ignore */ } menuTimer = 0; }
@@ -83,7 +84,7 @@ function dshstOpenSettings() {
     const clickSettingsItem = () => {
       if (stopped) return false;
       const menu = dshstLegacySettingsMenu();
-      const item = menu && menu.querySelector('button[role="menuitem"]');
+      const item = menu && menu.querySelector(DSHST_HOST.selectors.menuItemButton);
       if (!(item instanceof HTMLElement)) return false;
       finishMenuWatch();
       item.click();

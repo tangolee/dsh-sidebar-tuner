@@ -22,7 +22,7 @@ function useDshstRailEntries() {
     try {
       const slots = dshstGetSlots();
       if (slots && typeof slots.subscribe === 'function') {
-        const result = slots.subscribe('sidebar.panellist', refresh);
+        const result = slots.subscribe(DSHST_HOST.slots.panelList, refresh);
         if (typeof result === 'function') off = result;
         else if (result && typeof result.dispose === 'function') off = () => { try { result.dispose(); } catch (e) {} };
       }

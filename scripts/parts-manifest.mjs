@@ -10,8 +10,13 @@
  */
 export const PRODUCTION_PARTS = [
   {
-    file: 'bridge.js',
+    file: 'host-contract.js',
     deps: [],
+    exports: ['DSHST_HOST'],
+  },
+  {
+    file: 'bridge.js',
+    deps: ['DSHST_HOST'],
     exports: ['DSHST_PART', 'DSHST_BODY_ATTRS', 'DSHST_BODY_VARS', 'dshstClearBodyPublications', 'dshstSetHostCtx', 'dshstLiveService', 'dshstGetLayout', 'dshstInstallParts', 'dshstWatchSidebar'],
   },
   {
@@ -31,7 +36,7 @@ export const PRODUCTION_PARTS = [
   },
   {
     file: 'i18n.js',
-    deps: ['dshstLiveService', 'React'],
+    deps: ['dshstLiveService', 'DSHST_HOST', 'React'],
     exports: ['dshstLocaleWaiters', 'dshstLocaleLive', 'dshstBindLocaleService', 'dshstLocaleId', 'dshstLocaleBase', 'dshstUseLocaleRevision', 'dshstT', 'dshstFmtNumber', 'dshstFmtPercent', 'dshstFmtPx', 'dshstFmtEm', 'dshstFmtTimes'],
   },
   {
@@ -71,7 +76,7 @@ export const PRODUCTION_PARTS = [
   },
   {
     file: 'rail-actions.js',
-    deps: ['React', 'dshstGetLayout', 'dshstSetState', 'dshstNormalizeColor', 'DSHST_RAINBOW_MODES'],
+    deps: ['React', 'dshstGetLayout', 'DSHST_HOST', 'dshstSetState', 'dshstNormalizeColor', 'DSHST_RAINBOW_MODES'],
     exports: ['useDshstRailActions'],
   },
   {
@@ -81,12 +86,12 @@ export const PRODUCTION_PARTS = [
   },
   {
     file: 'settings-opener.js',
-    deps: [],
+    deps: ['DSHST_HOST'],
     exports: ['dshstSettingsOpenCleanup', 'dshstOpenSettings'],
   },
   {
     file: 'rail-shared.js',
-    deps: ['dshstT', 'dshstNormalizeColor', 'DSHST_LIBRARY', 'dshstLocaleBase', 'dshstGlyphName', 'dshstGlyph', 'h'],
+    deps: ['dshstT', 'dshstNormalizeColor', 'DSHST_LIBRARY', 'dshstLocaleBase', 'DSHST_HOST', 'dshstGlyphName', 'dshstGlyph', 'h'],
     exports: ['dshstSetSlots', 'dshstGetSlots', 'dshstUI', 'DSHST_COLOR_SWATCHES', 'dshstRailColorProps', 'dshstIconLabel', 'dshstReadEntries', 'dshstEntryGlyph'],
   },
   {
@@ -106,7 +111,7 @@ export const PRODUCTION_PARTS = [
   },
   {
     file: 'rail-host.js',
-    deps: ['React', 'dshstGetState', 'dshstSubscribeState', 'dshstReadEntries', 'dshstGetSlots', 'DSHST_BODY_ATTRS', 'DSHST_SURFACE_DEPTHS', 'DSHST_RAIL_WIDTHS', 'DSHST_BODY_VARS', 'DSHST_RAINBOW_MODES'],
+    deps: ['React', 'dshstGetState', 'dshstSubscribeState', 'dshstReadEntries', 'dshstGetSlots', 'DSHST_HOST', 'DSHST_BODY_ATTRS', 'DSHST_SURFACE_DEPTHS', 'DSHST_RAIL_WIDTHS', 'DSHST_BODY_VARS', 'DSHST_RAINBOW_MODES'],
     exports: ['useDshstRailStore', 'useDshstRailEntries', 'useDshstRailBodyPublishers', 'useDshstNativeCollapsedFlag'],
   },
   {
@@ -121,12 +126,12 @@ export const PRODUCTION_PARTS = [
   },
   {
     file: 'rail.js',
-    deps: ['React', 'ReactDOM', 'h', 'dshstGetState', 'dshstUI', 'dshstSetState', 'dshstSubscribeState', 'dshstLocaleLive', 'dshstLocaleWaiters', 'dshstWatchSidebar', 'DSHST_RAINBOW_MODES', 'DSHST_RAINBOW_TONES', 'dshstNormalizeColor', 'DSHST_LIBRARY', 'dshstGlyphMarkup', 'dshstUseLocaleRevision', 'useDshstRailStore', 'useDshstRailEntries', 'useDshstRailGeometry', 'useDshstTimelineAppearance', 'useDshstRailOverlays', 'useDshstRailBodyPublishers', 'dshstOrderEntries', 'useDshstRailDrag', 'useDshstRailActions', 'useDshstRailGripMove', 'DSHST_RAIL_WIDTHS', 'DSHST_ICON_SIZES', 'useDshstNativeCollapsedFlag', 'useDshstNewYearSpark', 'RailSurfaceView'],
+    deps: ['React', 'ReactDOM', 'h', 'dshstGetState', 'dshstUI', 'dshstSetState', 'dshstSubscribeState', 'dshstLocaleLive', 'dshstLocaleWaiters', 'dshstWatchSidebar', 'DSHST_HOST', 'DSHST_RAINBOW_MODES', 'DSHST_RAINBOW_TONES', 'dshstNormalizeColor', 'DSHST_LIBRARY', 'dshstGlyphMarkup', 'dshstUseLocaleRevision', 'useDshstRailStore', 'useDshstRailEntries', 'useDshstRailGeometry', 'useDshstTimelineAppearance', 'useDshstRailOverlays', 'useDshstRailBodyPublishers', 'dshstOrderEntries', 'useDshstRailDrag', 'useDshstRailActions', 'useDshstRailGripMove', 'DSHST_RAIL_WIDTHS', 'DSHST_ICON_SIZES', 'useDshstNativeCollapsedFlag', 'useDshstNewYearSpark', 'RailSurfaceView'],
     exports: ['dshstInstallFootToggle', 'dshstInstallWorkspaceIcons', 'SidebarRail'],
   },
   {
     file: 'plugin.js',
-    deps: ['dshstT', 'dshstSetSlots', 'dshstSetHostCtx', 'dshstLiveService', 'dshstBindLocaleService', 'dshstDevHooks', 'dshstLog', 'CSS', 'DSHST_BODY_ATTRS', 'dshstGetState', 'dshstInstallParts', 'dshstInstallFootToggle', 'dshstInstallWorkspaceIcons', 'DSHST_VERSION', 'dshstGetLayout', 'dshstSettingsOpenCleanup', 'dshstClearBodyPublications', 'DSHST_PART', 'SidebarRail', 'SidebarTunerSettingsPage', 'SidebarTunerSectionIcon', 'dshstGlyph', 'dshstRequestWorkspacePicker', 'dshstRequestWorkspaceColorPicker'],
+    deps: ['dshstT', 'dshstSetSlots', 'dshstSetHostCtx', 'dshstLiveService', 'DSHST_HOST', 'dshstBindLocaleService', 'dshstDevHooks', 'dshstLog', 'CSS', 'DSHST_BODY_ATTRS', 'dshstGetState', 'dshstInstallParts', 'dshstInstallFootToggle', 'dshstInstallWorkspaceIcons', 'DSHST_VERSION', 'dshstGetLayout', 'dshstSettingsOpenCleanup', 'dshstClearBodyPublications', 'DSHST_PART', 'SidebarRail', 'SidebarTunerSettingsPage', 'SidebarTunerSectionIcon', 'dshstGlyph', 'dshstRequestWorkspacePicker', 'dshstRequestWorkspaceColorPicker'],
     exports: [],
     entry: true,
   },

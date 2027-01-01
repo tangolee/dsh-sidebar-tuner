@@ -63,7 +63,7 @@
 - 浏览器 smoke：`npm run test:e2e` 通过（timeline + sidebar）
 - 构建：`client.js` 488,194 bytes（alpha.11）；`client.js.map` 已同步；CI 校验可复现
 - 真实宿主：当前宿主 `0.4.0-rc.2`（build `327753d5…`）通过 `test:host`
-  - 专用隔离 profile：`E:/AI/cache/dsh-sidebar-tuner-host-profile`（只作测试，不读写个人 desktop profile）
+- 专用隔离 profile：`<本机缓存目录>/dsh-sidebar-tuner-host-profile`（只作测试，不读写个人 desktop profile）
   - 新基线目录：`tests/host/baselines/win32-x64-dsh-0.4.0-rc.2-dsf-1/`
   - manifest：host `0.4.0-rc.2` / plugin `0.5.15-alpha.11` / 视口 1280×820 CSS @1x / zh-CN
   - 四张图：`01-native-light.png`、`02-settings-light.png`、`03-floating-light.png`、`04-floating-dark.png`
@@ -165,9 +165,9 @@ gh variable list
    - 版本升到 `0.5.15` 后设置页截图里的版本字串会变，而且新机器渲染像素可能不同，**必须重新生成 baseline**，不能沿用旧电脑的 `pluginVersion: 0.5.15-alpha.11`：
 
    ```powershell
-   $env:DSH_HOST_EXE = 'D:\Program Files\DSH\DeepSeek Harness.exe'   # 按新机实际路径改
-   # 如果 E:\AI\cache 不存在，脚本会使用用户目录 .cache 下的专用 profile；也可显式：
-   # $env:DSH_HOST_PROFILE_DIR = 'E:\AI\cache\dsh-sidebar-tuner-host-profile'
+   $env:DSH_HOST_EXE = '<已安装的 DeepSeek Harness.exe 路径>'   # 按新机实际路径改
+   # 如果 <本机缓存目录> 不存在，脚本会使用用户目录 .cache 下的专用 profile；也可显式：
+   # $env:DSH_HOST_PROFILE_DIR = '<本机缓存目录>/dsh-sidebar-tuner-host-profile'
    npm run test:host:update
    npm run test:host
    ```
@@ -256,7 +256,7 @@ npm trust github dsh-sidebar-tuner --file release.yml --repo tangolee/dsh-sideba
 # 正式版收口（版本/README/CHANGELOG 后）
 node build.mjs
 node scripts/check.mjs; npm test; npm run coverage; npm run test:e2e
-$env:DSH_HOST_EXE = 'D:\Program Files\DSH\DeepSeek Harness.exe'
+$env:DSH_HOST_EXE = '<已安装的 DeepSeek Harness.exe 路径>'
 npm run test:host:update; npm run test:host
 git add ...; git commit -m "release: 0.5.15 正式版（...）"; git push
 

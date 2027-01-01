@@ -13,7 +13,7 @@ function useDshstRailActions({ tip, overlays, dragRef }) {
     try {
       const layout = dshstGetLayout();
       if (id === null) {
-        const drawer = document.querySelector('[data-sidebar-drawer]');
+        const drawer = document.querySelector(DSHST_HOST.selectors.sidebarDrawer);
         if (drawer !== null && layout && typeof layout.toggleSidebar === 'function') { layout.toggleSidebar(); return; }
       }
       if (layout && typeof layout.selectPanel === 'function') layout.selectPanel(id);

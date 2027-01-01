@@ -11,7 +11,7 @@ const dshstLocaleWaiters = new Set();
 /** Resolve the optional locale service on first use; null until it is provided. */
 function dshstLocaleLive() {
   if (dshstLocaleService !== null) return dshstLocaleService;
-  const live = typeof dshstLiveService === 'function' ? dshstLiveService('locale') : null;
+  const live = typeof dshstLiveService === 'function' ? dshstLiveService(DSHST_HOST.services.locale) : null;
   if (live) dshstLocaleService = live;
   return dshstLocaleService;
 }

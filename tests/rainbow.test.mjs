@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url';
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const source = fs.readFileSync(path.join(root, 'src', 'rail.js'), 'utf8');
 const shared = fs.readFileSync(path.join(root, 'src', 'rail-shared.js'), 'utf8');
+const hostSource = fs.readFileSync(path.join(root, 'src', 'host-contract.js'), 'utf8');
 const controls = fs.readFileSync(path.join(root, 'src', 'picker-controls.js'), 'utf8');
 
 function makeSandbox(initial) {
@@ -92,6 +93,7 @@ function makeSandbox(initial) {
   };
   vm.createContext(sandbox);
   vm.runInContext(controls + '\n;', sandbox, { filename: 'src/picker-controls.js' });
+  vm.runInContext(hostSource + '\n;', sandbox, { filename: 'src/host-contract.js' });
   vm.runInContext(shared + '\n;this.__sharedApi = { dshstRailColorProps };', sandbox, { filename: 'src/rail-shared.js' });
   vm.runInContext(source + '\n;this.__api = { dshstInstallWorkspaceIcons, dshstRailColorProps: this.__sharedApi.dshstRailColorProps };', sandbox, { filename: 'src/rail.js' });
   const attr = (i) => rows[i].getAttribute('data-dshst-rainbow-index');

@@ -130,9 +130,9 @@ function dshstInstallWorkspaceIcons() {
   let stopWatch = null;
   let frame = 0;
   let unsubscribe = null;
-  const folderClass = /(?:^|[\s_-])folder(?:$|[\s_-])/;
+  const folderClass = DSHST_HOST.workspaceTree.folderClass;
   const isSessionRow = (node) => Boolean(node) && typeof node.getAttribute === 'function'
-    && String(node.getAttribute('data-row-key') || '').startsWith('session:');
+    && String(node.getAttribute(DSHST_HOST.workspaceTree.rowKey) || '').startsWith(DSHST_HOST.workspaceTree.sessionPrefix);
   // DSH wraps each ProjectRow/SessionRow in a HoverCard root span, so the
   // session rows owned by a workspace sit one wrapper below the group section.
   // Accept a bare row too (fixtures / a host without the wrapper) and only
@@ -180,11 +180,11 @@ function dshstInstallWorkspaceIcons() {
         workspaceColors = state.workspaceColors || {};
       }
     } catch (e) { icons = {}; rainbow = false; followSessions = false; }
-    const rows = document.querySelectorAll('[data-row-key^="workspace:"]');
+    const rows = document.querySelectorAll(DSHST_HOST.selectors.workspaceRows);
     let tone = 0;
     for (const row of rows) {
-      const rowKey = row.getAttribute('data-row-key') || '';
-      const id = rowKey.slice('workspace:'.length);
+      const rowKey = row.getAttribute(DSHST_HOST.workspaceTree.rowKey) || '';
+      const id = rowKey.slice(DSHST_HOST.workspaceTree.workspacePrefix.length);
       // A workspace row and the session rows directly inside its group share
       // one tone (and optional custom colour). The row is wrapped by HoverCard,
       // so climb to the group section that contains session rows. Nested

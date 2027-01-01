@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const source = fs.readFileSync(path.join(root, 'src', 'bridge.js'), 'utf8');
+const hostSource = fs.readFileSync(path.join(root, 'src', 'host-contract.js'), 'utf8');
 
 function makeSandbox() {
   let slot = null;
@@ -33,6 +34,7 @@ function makeSandbox() {
     },
   };
   vm.createContext(sandbox);
+  vm.runInContext(hostSource + '\n;', sandbox, { filename: 'src/host-contract.js' });
   vm.runInContext(source + '\n;this.__api = { dshstWatchSidebar };', sandbox, { filename: 'src/bridge.js' });
   return {
     api: sandbox.__api,
@@ -146,6 +148,7 @@ function makeDomSandbox() {
     },
   };
   vm.createContext(sandbox);
+  vm.runInContext(hostSource + '\n;', sandbox, { filename: 'src/host-contract.js' });
   vm.runInContext(source + '\n;this.__api = { dshstInstallParts };', sandbox, { filename: 'src/bridge.js' });
   return { api: sandbox.__api, intervals, mk, mountSlot(el) { slot = el; }, getSlot: () => slot };
 }
@@ -184,6 +187,7 @@ function makeBodyPublicationSandbox() {
   };
   const sandbox = { console, document: { body } };
   vm.createContext(sandbox);
+  vm.runInContext(hostSource + '\n;', sandbox, { filename: 'src/host-contract.js' });
   vm.runInContext(source + '\n;this.__api = { DSHST_BODY_ATTRS, DSHST_BODY_VARS, dshstClearBodyPublications };', sandbox, { filename: 'src/bridge.js' });
   return { api: sandbox.__api, attrs, vars };
 }
@@ -207,4 +211,32 @@ test('body publications: registry covers 18 attributes + 10 variables and clear 
   for (const name of varNames) assert.equal(h.vars.has(name), false, `${name} cleared`);
   assert.equal(h.attrs.get('data-dshst-not-owned'), 'keep');
   assert.equal(h.vars.get('--dshst-not-owned'), 'keep');
+});
+
+test('bridge helpers: local CSS-module name extraction and lazy host-service lookup via explicit ctx setter', () => {
+  const sandbox = { console };
+  vm.createContext(sandbox);
+  vm.runInContext(hostSource + '\n;', sandbox, { filename: 'src/host-contract.js' });
+  vm.runInContext(source + '\n;this.__api = { dshstLocalName, dshstSetHostCtx, dshstLiveService, dshstGetLayout, DSHST_LOCAL_PARTS };', sandbox, { filename: 'src/bridge.js' });
+  const api = sandbox.__api;
+  assert.equal(api.dshstLocalName('wtg9ga_root'), 'root');
+  assert.equal(api.dshstLocalName('_77Pn0W_navCell'), 'navCell');
+  assert.equal(api.dshstLocalName('_77Pn0W_'), null);
+  assert.equal(api.dshstLocalName('root'), null);
+  assert.equal(api.dshstLocalName('bad-Name'), null);
+  assert.equal(api.DSHST_LOCAL_PARTS.centerCol, 'center-col');
+  assert.equal(api.dshstLocalName('x__centerCol'), 'centerCol');
+  assert.equal(api.dshstGetLayout(), null);
+  const layout = { selectPanel() {} };
+  const locale = { getSnapshot() { return { active: 'en' }; } };
+  api.dshstSetHostCtx({
+    get(name) { return name === 'layout' ? layout : name === 'locale' ? locale : undefined; },
+  });
+  assert.equal(api.dshstGetLayout(), layout);
+  assert.equal(api.dshstLiveService('locale'), locale);
+  assert.equal(api.dshstLiveService('contextMenus'), null);
+  api.dshstSetHostCtx({ get() { throw new Error('late provider'); } });
+  assert.equal(api.dshstGetLayout(), null);
+  api.dshstSetHostCtx(null);
+  assert.equal(api.dshstGetLayout(), null);
 });

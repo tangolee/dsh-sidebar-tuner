@@ -76,6 +76,10 @@ git log --oneline -5
 
 ```text
 src/
+  host-contract.js  [0.5.16] 宿主契约单一登记：槽/服务/选择器/本地类名/workspace 行键/旧宿主标记/CSS 钩子清单/宿主版本矩阵/内核基线
+  element.js        [0.5.16] 共享 h = React.createElement
+  meta.js           [0.5.16] 版本号与日志
+  dev-hooks.js      [0.5.16] 仅 DEV 构建填充的可选 hook 注册表（生产为 null）
   bridge.js       宿主 DOM 局部类名 → data-dshst-part 标记；sidebar/centre 观察器
   i18n.js         8 语言 × ui/settings/common 文案；Intl 格式与 locale 绑定
   icons.js        Lucide 1.94.0 图标库 + SVG 序列化（生成数据，不要手改）
@@ -88,6 +92,10 @@ src/
   rail-surface-view.js rail nav/grip/按钮/ghost/retract 等纯渲染组合
   rail-host.js    store/entries 订阅 + 全部 body 属性/CSS 变量发布 effects + native-collapsed 标志
   rail-actions.js  [0.5.7-alpha.2 新增] useDshstRailActions：导航/显隐/图标/颜色/折叠/提示接线（纯搬移）
+  rail-shared.js   [0.5.16] 从 rail.js 拆出的共享 helper（UI 文案/色板/颜色属性/条目读取与标签/glyph）；slots 显式 getter/setter
+  settings-opener.js [0.5.16] 设置对话框打开/取消（含旧账号菜单结构化回退与 R-4 文本回退）
+  workspace-requests.js [0.5.16] 工作区菜单请求总线
+  newyear.js       [0.5.15] 新岁星火限时彩蛋（跨年窗口、年度去重、粒子与礼签、减弱动态）
   rail.js         左侧图标列主组件：只组合 hooks、派生展示值和视图 props
   timeline.js     [0.5.7-alpha.1 新增] 对话时间线外观设置 section + body 属性发布（纯外观）
   settings.js     DSH 原生设置页（主体）；时间线分组由 timeline.js 提供
@@ -102,12 +110,13 @@ client.js         build.mjs 产物，不要手改
 client.js.map     行级 source map 产物
 build.mjs         按 scripts/parts-manifest.mjs 的显式依赖为每个 part 生成独立 strict IIFE；CSS = rail.css + settings.css + timeline.css + newyear.css（DEV 再按顺序加 dev.css）；原子写入
 scripts/
-  check.mjs       15 条发布/架构/领域不变量（行为由单元与浏览器 smoke 覆盖）
+  check.mjs       28 条发布/架构/领域不变量（行为由单元与浏览器 smoke 覆盖）
   parts-manifest.mjs  每个 part 的 deps/exports 与执行顺序（插件唯一入口 plugin.js）
   module-graph.mjs    acorn + eslint-scope 真实作用域校验（构建前与 check.mjs 均调用）
+  host-contract-audit.mjs  宿主契约审计：JS 宿主字面量、CSS 钩子登记/多余条目、版本矩阵与引擎基线
   import-lucide.mjs 图标数据生成
 tests/
-  store / bridge / rainbow / i18n / rail-geometry 单元测试 + browser/ 两套 Playwright smoke
+  store / bridge / rainbow / i18n / rail-geometry / module-graph / host-contract / newyear 单元测试 + browser/ 两套 Playwright smoke
 docs/
   REQUIREMENTS.md 打包发布的需求文档
   HANDOFF.md      本文件（不发布到 npm）
@@ -117,6 +126,7 @@ docs/
 
 - 每个 `src/*.js` 在产物里是一个独立 strict IIFE，只通过 `__deps` 接收 manifest 声明的构建全局（`React` / `ReactDOM` / `CSS`）与前序 part 导出；不再共享同一个 `factory` 作用域，跨 part 引用必须显式登记在 `scripts/parts-manifest.mjs` 的 `deps` 与导出方的 `exports` 中。
 - `scripts/module-graph.mjs` 用 acorn + eslint-scope 校验：缺依赖、多余依赖、未声明全局、写入导入绑定、可变导出、顶层 `var`、非入口顶层 `return`、重复导出、前向依赖都会失败；`plugin.js` 是唯一入口并返回模块对象。
+- `src/host-contract.js` 是宿主侧唯一登记处：槽名与服务、设置入口/旧账号菜单回退、DOM 选择器、本地 CSS-module 类名、workspace 行键、插件 id、CSS 侧的 data/ARIA/变量/类钩子清单、宿主版本矩阵（0.3.x / 0.4.x 已验证探针与回退链）与内核基线（Electron 44.11.5，`:has()`/`color-mix()` 要求 Chromium ≥ 111）。`scripts/host-contract-audit.mjs` 拒绝 JS 中重复的宿主字面量、CSS 未登记或过期的钩子、版本矩阵与 `package.json` engines 不一致。
 - 新增/移动顶层声明后，用校验器输出的清单同步 manifest；不要手改 `client.js`。
 
 - 生产构建：`node build.mjs`（无 dev reload / dev panel）。

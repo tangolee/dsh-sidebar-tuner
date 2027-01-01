@@ -132,6 +132,7 @@ for (const script of result) {
 const MIN_LINE_COVERAGE = {
   'src/store.js': 95,
   'src/i18n.js': 97,
+  'src/host-contract.js': 100,
   'src/bridge.js': 77,
   'src/picker-controls.js': 100,
   'src/rail-geometry.js': 50,

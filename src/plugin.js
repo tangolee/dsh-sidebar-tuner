@@ -37,7 +37,7 @@ function dshstApply(ctx) {
   // lookup / optional child injects) so the rail mounts as soon as slots is up.
   dshstSetSlots(ctx.slots || null);
   dshstSetHostCtx(ctx);
-  const localeAtMount = dshstLiveService('locale');
+  const localeAtMount = dshstLiveService(DSHST_HOST.services.locale);
   if (localeAtMount) dshstBindLocaleService(localeAtMount);
   // Present only in dev builds (src/dev.js); production has no poller at all.
   const stopDev = typeof dshstDevHooks.startReload === 'function' ? dshstDevHooks.startReload() : () => {};
@@ -47,9 +47,10 @@ function dshstApply(ctx) {
   const legacyHostActive = () => {
     try {
       const root = document.documentElement;
-      return root.hasAttribute('data-dst-active') || root.hasAttribute('data-dst-rail') || root.hasAttribute('data-dst-ui')
-        || document.getElementById('dst-rail-entry') !== null
-        || document.querySelector('link[href*="/sidebar-tuner/tuner.css"]') !== null;
+      const legacy = DSHST_HOST.legacyHost;
+      return legacy.attributes.some((name) => root.hasAttribute(name))
+        || document.getElementById(legacy.entryId) !== null
+        || document.querySelector(legacy.stylesheetSelector) !== null;
     } catch (e) { return false; }
   };
   if (legacyHostActive()) {
@@ -102,10 +103,10 @@ function dshstApply(ctx) {
   // without making the initial mount wait for it.
   try {
     if (typeof ctx.inject === 'function') {
-      ctx.inject(['locale'], (scope) => {
+      ctx.inject([DSHST_HOST.services.locale], (scope) => {
         scope.effect(() => {
           let service = null;
-          try { service = scope.get('locale') || null; } catch (e) { service = null; }
+          try { service = scope.get(DSHST_HOST.services.locale) || null; } catch (e) { service = null; }
           dshstBindLocaleService(service);
           return () => { dshstBindLocaleService(null); };
         });
@@ -113,23 +114,23 @@ function dshstApply(ctx) {
     }
   } catch (e) { /* host without optional child inject: lazy lookup still works */ }
 
-  ctx.slots.inject('shell.overlay', () =>
-    ctx.slots.register({ name: 'shell.overlay', id: 'sidebar-tuner-rail', order: -90 }, SidebarRail));
+  ctx.slots.inject(DSHST_HOST.slots.shellOverlay, () =>
+    ctx.slots.register({ name: DSHST_HOST.slots.shellOverlay, id: DSHST_HOST.pluginIds.rail, order: DSHST_HOST.orders.rail }, SidebarRail));
 
   // Settings live in DSH's own settings modal (same pattern as islands-ui),
   // never in a self-drawn popover next to the rail.
-  ctx.slots.inject('settings.section', () =>
-    ctx.slots.register({ name: 'settings.section', id: 'sidebar-tuner', order: 32, label: 'sidebar-tuner' }, SidebarTunerSettingsPage));
-  ctx.slots.inject('settings.section.icon', () =>
-    ctx.slots.register({ name: 'settings.section.icon', id: 'sidebar-tuner' }, SidebarTunerSectionIcon));
+  ctx.slots.inject(DSHST_HOST.slots.settingsSection, () =>
+    ctx.slots.register({ name: DSHST_HOST.slots.settingsSection, id: DSHST_HOST.pluginIds.settingsSection, order: DSHST_HOST.orders.settingsSection, label: DSHST_HOST.settings.sectionId }, SidebarTunerSettingsPage));
+  ctx.slots.inject(DSHST_HOST.slots.settingsSectionIcon, () =>
+    ctx.slots.register({ name: DSHST_HOST.slots.settingsSectionIcon, id: DSHST_HOST.pluginIds.settingsSection }, SidebarTunerSectionIcon));
 
   // Leading glyphs for the workspace context-menu contributions, drawn from
   // the bundled Lucide library: palette for icon, swatch book for colour.
   try {
-    ctx.slots.inject('contextMenu.icon', () => {
-      ctx.slots.register({ name: 'contextMenu.icon', key: 'sidebar-tuner.workspaceIcon' },
+    ctx.slots.inject(DSHST_HOST.slots.contextMenuIcon, () => {
+      ctx.slots.register({ name: DSHST_HOST.slots.contextMenuIcon, key: DSHST_HOST.pluginIds.workspaceMenuIconKey },
         function SidebarTunerWorkspaceMenuIcon(props) { return dshstGlyph('palette', (props && props.size) || 16); });
-      ctx.slots.register({ name: 'contextMenu.icon', key: 'sidebar-tuner.workspaceColor' },
+      ctx.slots.register({ name: DSHST_HOST.slots.contextMenuIcon, key: DSHST_HOST.pluginIds.workspaceMenuColorKey },
         function SidebarTunerWorkspaceColorIcon(props) { return dshstGlyph('swatchBook', (props && props.size) || 16); });
     });
   } catch (e) { /* host without contextMenu.icon: item still works without glyph */ }
@@ -141,26 +142,26 @@ function dshstApply(ctx) {
   // inject as soon as its provider is ready.
   try {
     if (typeof ctx.inject === 'function') {
-      ctx.inject(['contextMenus'], (scope) => {
+      ctx.inject([DSHST_HOST.services.contextMenus], (scope) => {
         let menus = null;
-        try { menus = scope.get('contextMenus') || null; } catch (e) { menus = null; }
+        try { menus = scope.get(DSHST_HOST.services.contextMenus) || null; } catch (e) { menus = null; }
         if (!menus || typeof menus.register !== 'function') return;
         scope.effect(() => menus.register({
-          id: 'sidebar-tuner.workspaceIcon', target: 'workspace', order: 180,
+          id: DSHST_HOST.pluginIds.workspaceMenuIconKey, target: DSHST_HOST.contextMenu.target, order: DSHST_HOST.orders.workspaceMenu,
           resolve: (target) => {
             try { if (dshstGetState().enabled === false) return []; } catch (e) { /* default on */ }
             return [{
-              id: 'changeFolderIcon',
+              id: DSHST_HOST.pluginIds.workspaceIconItem,
               label: dshstT('ui', 'workspace.change'),
-              icon: { key: 'sidebar-tuner.workspaceIcon' },
+              icon: { key: DSHST_HOST.pluginIds.workspaceMenuIconKey },
               run: () => {
                 try { if (dshstGetState().enabled === false) return; } catch (e) { /* default on */ }
                 dshstRequestWorkspacePicker(target);
               },
             }, {
-              id: 'changeFolderColor',
+              id: DSHST_HOST.pluginIds.workspaceColorItem,
               label: dshstT('ui', 'workspace.color'),
-              icon: { key: 'sidebar-tuner.workspaceColor' },
+              icon: { key: DSHST_HOST.pluginIds.workspaceMenuColorKey },
               run: () => {
                 try { if (dshstGetState().enabled === false) return; } catch (e) { /* default on */ }
                 dshstRequestWorkspaceColorPicker(target);
@@ -173,4 +174,4 @@ function dshstApply(ctx) {
   } catch (e) { /* host without contextMenus: workspace menu item unavailable */ }
 }
 
-return { inject: ['slots'], apply: dshstApply };
+return { inject: [DSHST_HOST.services.slots], apply: dshstApply };

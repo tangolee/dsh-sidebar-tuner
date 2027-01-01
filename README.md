@@ -302,12 +302,15 @@ npm test                  # node --test tests/*.test.mjs（store/迁移/i18n 单
 
 构建把每个 `src/*.js` part 生成为独立的 strict IIFE：`scripts/parts-manifest.mjs` 显式列出各 part 的 `deps` / `exports`（`plugin.js` 是唯一入口，负责返回模块对象），`scripts/module-graph.mjs` 用 acorn + eslint-scope 对照真实作用域校验。缺失或多余的依赖、未声明全局、跨 part 写入、可变导出、顶层 `var`、非入口顶层 `return`、前向依赖都会让构建与 `node scripts/check.mjs` 失败；新增或移动声明时同步维护 manifest。
 
+宿主侧契约统一登记在 `src/host-contract.js`：槽名与服务、设置入口/旧账号菜单回退、DOM 选择器、本地 CSS-module 类名、工作区行键、插件注册 id，以及 CSS 侧的 data 属性/ARIA 钩子/宿主 CSS 变量/类钩子清单与宿主版本矩阵、内核基线。`scripts/host-contract-audit.mjs` 校验 JS 不再重复宿主字面量、CSS 只使用已登记的钩子且无多余条目、版本矩阵与 `package.json` 的 engines 一致。
+
 开发热重载：在插件目录放 `.dev-hot` 标志并加载一次宿主让 `index.js` 注册 dev 路由，再运行 `node build.mjs --watch --dev`；页面每 600ms 轮询 revision，变化即重载。结束后删除 `.dev-hot` 并重新 `node build.mjs`。生产构建不含任何轮询或 dev 路由引用。
 
 **开发调试面板（仅 dev 构建）**：用 `node build.mjs --dev` 或 `--watch --dev` 构建后，DSH 原生设置 → `sidebar-tuner` 标题区右上会出现 **「开启调试面板」** 按钮（8 语言本地化），点击即显示页面上方可拖动、可折叠的 **sidebar-tuner · Dev Lab** 浮层；再点或按面板标题栏的 `×` 可关闭，开关状态会记住。它可以实时调主会话悬浮卡片的 12 项参数（展开左间隙、折叠左间隙、顶/底/右间隙、圆角、描边宽度/强度、投影 Y/模糊/扩散/浓度），支持「重置外观」「复制当前变量」生成可直接粘贴的 CSS 变量块，还有「自定义 CSS」即时预览输入框；调参结果保存在 `localStorage['dshst:dev-lab:v1']`。展开左间隙默认 `0px`（紧贴侧栏），折叠左间隙默认 `10px`（折叠后不贴视口边）。该面板与按钮只在开发构建中内联，生产 `client.js` 不包含面板实现或样式。
 
 ```text
 src/
+  host-contract.js  宿主契约单一登记：槽/服务/选择器/本地类名/行键/CSS 钩子/宿主版本矩阵与内核基线
   bridge.js       宿主 DOM 令牌桥（侧栏槽 observer、center-col、旧宿主检测）
   element.js      共享 `h = React.createElement`
   meta.js         版本号与日志
@@ -330,8 +333,10 @@ src/
 tests/store.test.mjs  默认值/范围/迁移/排序单测
 tests/i18n.test.mjs   8 语言 settings/ui 覆盖/占位符/硬编码检查/locale 切换/Intl 单测
 tests/module-graph.test.mjs  作用域校验器失败模式单测
+tests/host-contract.test.mjs 宿主契约/审计失败模式单测
 scripts/parts-manifest.mjs   每个 part 的显式 deps/exports 与执行顺序
 scripts/module-graph.mjs     acorn + eslint-scope 真实作用域校验
+scripts/host-contract-audit.mjs  宿主契约审计（JS/CSS 漂移、版本矩阵与引擎基线）
 scripts/check.mjs     生产包静态断言
 ```
 

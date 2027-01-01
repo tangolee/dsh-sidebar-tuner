@@ -7,8 +7,10 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const source = fs.readFileSync(path.join(root, 'src', 'i18n.js'), 'utf8');
+const hostSource = fs.readFileSync(path.join(root, 'src', 'host-contract.js'), 'utf8');
 const sandbox = { console, Intl, navigator: { language: 'en-US' } };
 vm.createContext(sandbox);
+vm.runInContext(hostSource + '\n;', sandbox, { filename: 'src/host-contract.js' });
 vm.runInContext(source + `
   this.__api = {
     messages: DSHST_MESSAGES,

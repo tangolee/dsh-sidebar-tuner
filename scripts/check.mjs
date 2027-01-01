@@ -10,6 +10,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { validateParts } from './module-graph.mjs';
 import { PRODUCTION_PARTS, DEV_PARTS } from './parts-manifest.mjs';
+import { auditHostContract } from './host-contract-audit.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (relative) => fs.readFileSync(path.join(root, relative), 'utf8');
@@ -66,11 +67,12 @@ check('client.js 可解析，通过 DSH ModuleLoader 注册，且内联样式', 
   return client.includes('window.__ModuleLoader__.load({') && client.includes("id: 'dsh-sidebar-tuner'")
     && client.includes('const CSS = ') && client.includes('.dshst-rail');
 })());
-check('只强依赖 slots；layout/locale/contextMenus 经 ctx.get 或晚到子注入按需绑定', client.includes("inject: ['slots'], apply: dshstApply")
+check('只强依赖 slots；layout/locale/contextMenus 经 ctx.get 或晚到子注入按需绑定', client.includes('return { inject: [DSHST_HOST.services.slots], apply: dshstApply };')
   && !client.includes("inject: ['slots', 'layout'") && client.includes('function dshstLiveService(name)')
-  && client.includes("ctx.inject(['locale'], (scope) =>") && client.includes("ctx.inject(['contextMenus'], (scope) =>"));
-check('使用官方槽与宿主导航：sidebar.panellist / shell.overlay / settings.section，selectPanel + usePanelInfo', client.includes("entriesOfSlot('sidebar.panellist')")
-  && client.includes("ctx.slots.inject('shell.overlay'") && client.includes("ctx.slots.inject('settings.section'")
+  && client.includes('ctx.inject([DSHST_HOST.services.locale], (scope) =>') && client.includes('ctx.inject([DSHST_HOST.services.contextMenus], (scope) =>')
+  && client.includes('DSHST_HOST.services.layout'));
+check('使用官方槽与宿主导航：sidebar.panellist / shell.overlay / settings.section，selectPanel + usePanelInfo', client.includes('entriesOfSlot(DSHST_HOST.slots.panelList)')
+  && client.includes('ctx.slots.inject(DSHST_HOST.slots.shellOverlay') && client.includes('ctx.slots.inject(DSHST_HOST.slots.settingsSection')
   && client.includes('selectPanel') && client.includes('usePanelInfo'));
 const devOrLegacy = ['/sidebar-tuner-dev/revision', 'function dshstStartDevReload', 'function dshstStartDevPanel', 'data-dshst-devlab',
   'webserver/index-inject', '/sidebar-tuner/probe', '__dstDragScale', '__dstZoom', '__dstDrag', 'data-dst-tip', '#dst-rail-entry'];
@@ -125,9 +127,10 @@ check('.gitignore 不再忽略 CHANGELOG.md；仅本地审计草稿使用 docs/A
     && !rules.some((line) => line.includes('docs/audits'));
 })());
 check('生产非词典源文件无硬编码 CJK 文案（dev 面板除外）：设置入口旧宿主回退不匹配可见标签', (() => {
-  const files = ['bridge.js', 'element.js', 'meta.js', 'dev-hooks.js', 'plugin.js', 'store.js', 'rail.js', 'rail-actions.js', 'rail-drag.js', 'rail-geometry.js', 'rail-grip.js', 'rail-host.js', 'rail-overlays.js', 'rail-overlays-view.js', 'rail-surface-view.js', 'rail-shared.js', 'workspace-requests.js', 'settings-opener.js', 'picker-controls.js', 'settings.js', 'timeline.js', 'newyear.js'];
+  const files = ['host-contract.js', 'bridge.js', 'element.js', 'meta.js', 'dev-hooks.js', 'plugin.js', 'store.js', 'rail.js', 'rail-actions.js', 'rail-drag.js', 'rail-geometry.js', 'rail-grip.js', 'rail-host.js', 'rail-overlays.js', 'rail-overlays-view.js', 'rail-surface-view.js', 'rail-shared.js', 'workspace-requests.js', 'settings-opener.js', 'picker-controls.js', 'settings.js', 'timeline.js', 'newyear.js'];
   return files.every((name) => !/[\u3400-\u9fff]/.test(read('src/' + name)))
-    && pluginJs.includes("id: 'sidebar-tuner'")
+    && read('src/host-contract.js').includes("settingsSection: 'sidebar-tuner'")
+    && pluginJs.includes('id: DSHST_HOST.pluginIds.settingsSection')
     && read('src/settings-opener.js').includes('dshstSettingsOpenCleanup');
 })());
 check('模块边界：每个 part 独立 strict IIFE，manifest 依赖/导出与真实作用域一致，无跨 part 写入与未声明全局', (() => {
@@ -143,6 +146,9 @@ check('模块边界：每个 part 独立 strict IIFE，manifest 依赖/导出与
     && !/^var h\b/m.test(read('src/settings.js'))
     && !/^var h\b/m.test(client);
 })());
+const hostAudit = auditHostContract(root, PRODUCTION_PARTS, DEV_PARTS);
+check('宿主契约单点化：JS 不重复宿主字面量；CSS 宿主钩子全部登记且无多余条目；版本矩阵/引擎基线与 package engines 一致', hostAudit.errors.length === 0 && hostAudit.contract !== null);
+if (hostAudit.errors.length) for (const message of hostAudit.errors.slice(0, 12)) console.log('      ' + message);
 check('旧宿主冲突提示非阻塞：生产包不使用 window.alert/confirm，使用自包含 role="alert" 提示条', !/window\.(?:alert|confirm)\s*\(/.test(client)
   && pluginJs.includes('function dshstShowConflictNotice()') && pluginJs.includes("notice.setAttribute('role', 'alert')")
   && pluginJs.includes("dshstT('ui', 'legacy.alert')") && !pluginJs.includes('window.alert('));

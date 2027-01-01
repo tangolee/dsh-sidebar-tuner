@@ -304,12 +304,15 @@ npm test                  # node --test tests/*.test.mjs (store/migration/i18n)
 
 Every `src/*.js` part is emitted as its own strict IIFE. `scripts/parts-manifest.mjs` lists each part's explicit `deps` / `exports` (`plugin.js` is the single entry that returns the module object), and `scripts/module-graph.mjs` checks the manifest against real scopes with acorn + eslint-scope. Missing or unused deps, undeclared globals, writes to imported bindings, mutable exports, top-level `var`, top-level `return` outside the entry, and forward dependencies all fail the build and `node scripts/check.mjs`. Keep the manifest in sync when adding or moving declarations.
 
+The host contract lives in `src/host-contract.js`: slot names and services, settings entry / legacy account-menu fallbacks, DOM selectors, local CSS-module class names, workspace row keys, plugin registration ids, the CSS-facing data/ARIA/variable/class hook lists, the host version matrix and the engine floor. `scripts/host-contract-audit.mjs` rejects repeated host literals in JS, unregistered or stale CSS hooks, and version-matrix drift against `package.json` engines.
+
 Dev hot reload: place a `.dev-hot` marker in the plugin folder, load the host once so `index.js` registers the dev route, then run `node build.mjs --watch --dev`. The page polls the revision every 600ms and reloads on change. Remove `.dev-hot` and run `node build.mjs` when finished; production builds contain no polling or dev route references.
 
 **Dev Lab debug panel (dev builds only)**: build with `node build.mjs --dev` or `--watch --dev`; DSH native Settings → `sidebar-tuner` gains an **Open debug panel** button at the top-right of its title area (localized in all 8 languages). Click it to show the draggable, collapsible **sidebar-tuner · Dev Lab** overlay; click again or use its `×` close button to hide it, and the open state is remembered. It exposes live controls for the 12 floating-card parameters (expanded left gap, collapsed left gap, top/bottom/right gaps, radius, rim width/strength, shadow Y/blur/spread/opacity), Reset appearance, Copy current variables (a paste-ready CSS custom-property block), and a live Custom CSS box. Tuned values persist in `localStorage['dshst:dev-lab:v1']`. The expanded left gap defaults to `0px` (flush with the sidebar); the collapsed left gap defaults to `10px` so the card does not glue to the viewport edge when collapsed. The panel and button are inlined only in dev builds; the production `client.js` does not contain them.
 
 ```text
 src/
+  host-contract.js  single host registry: slots/services, selectors, local class names, row keys, CSS hooks, version matrix and engine floor
   bridge.js       host DOM token bridge (sidebar slots, footer parts, center-col, legacy host detection)
   element.js      shared `h = React.createElement`
   meta.js         version string and logging
@@ -332,8 +335,10 @@ src/
 tests/store.test.mjs  defaults, ranges, legacy mapping and ordering
 tests/i18n.test.mjs   settings/ui coverage in 8 locales, placeholders, hardcoded-copy check, locale switching, Intl
 tests/module-graph.test.mjs  failure-mode tests for the scope validator
+tests/host-contract.test.mjs failure-mode tests for the host contract audit
 scripts/parts-manifest.mjs   explicit deps/exports and execution order per part
 scripts/module-graph.mjs     acorn + eslint-scope scope validation
+scripts/host-contract-audit.mjs  host contract audit (JS/CSS drift, engine floor, version matrix)
 scripts/check.mjs     production bundle assertions
 ```
 
