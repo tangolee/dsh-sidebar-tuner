@@ -302,6 +302,8 @@ node scripts/check.mjs    # static assertions against the production build
 npm test                  # node --test tests/*.test.mjs (store/migration/i18n)
 ```
 
+Every `src/*.js` part is emitted as its own strict IIFE. `scripts/parts-manifest.mjs` lists each part's explicit `deps` / `exports` (`plugin.js` is the single entry that returns the module object), and `scripts/module-graph.mjs` checks the manifest against real scopes with acorn + eslint-scope. Missing or unused deps, undeclared globals, writes to imported bindings, mutable exports, top-level `var`, top-level `return` outside the entry, and forward dependencies all fail the build and `node scripts/check.mjs`. Keep the manifest in sync when adding or moving declarations.
+
 Dev hot reload: place a `.dev-hot` marker in the plugin folder, load the host once so `index.js` registers the dev route, then run `node build.mjs --watch --dev`. The page polls the revision every 600ms and reloads on change. Remove `.dev-hot` and run `node build.mjs` when finished; production builds contain no polling or dev route references.
 
 **Dev Lab debug panel (dev builds only)**: build with `node build.mjs --dev` or `--watch --dev`; DSH native Settings → `sidebar-tuner` gains an **Open debug panel** button at the top-right of its title area (localized in all 8 languages). Click it to show the draggable, collapsible **sidebar-tuner · Dev Lab** overlay; click again or use its `×` close button to hide it, and the open state is remembered. It exposes live controls for the 12 floating-card parameters (expanded left gap, collapsed left gap, top/bottom/right gaps, radius, rim width/strength, shadow Y/blur/spread/opacity), Reset appearance, Copy current variables (a paste-ready CSS custom-property block), and a live Custom CSS box. Tuned values persist in `localStorage['dshst:dev-lab:v1']`. The expanded left gap defaults to `0px` (flush with the sidebar); the collapsed left gap defaults to `10px` so the card does not glue to the viewport edge when collapsed. The panel and button are inlined only in dev builds; the production `client.js` does not contain them.
@@ -309,15 +311,29 @@ Dev hot reload: place a `.dev-hot` marker in the plugin folder, load the host on
 ```text
 src/
   bridge.js       host DOM token bridge (sidebar slots, footer parts, center-col, legacy host detection)
+  element.js      shared `h = React.createElement`
+  meta.js         version string and logging
+  dev-hooks.js    optional DEV hook registry (null in production builds)
   i18n.js         DSH ctx.locale binding, 8-language settings + ui catalogs, Intl helpers, namespaced t()
   icons.js        bundled Lucide 1.94.0 (326 icons) and SVG serialization
   store.js        localStorage state, clamping and legacy override mapping
-  rail.js         SidebarRail, icon picker, context menus/drag/collapse, footer fold bar, workspace icons
-  settings.js     native DSH settings page (all copy keyed)
-  plugin.js       client entry: slots/contextMenus/locale registration and cleanup
+  picker-controls.js / workspace-requests.js  picker request bus and workspace menu requests
+  rail-geometry.js / rail-drag.js / rail-grip.js / rail-actions.js  rail geometry, drag, grip and action hooks
+  rail-overlays.js / rail-overlays-view.js  overlay state and rendering (icon/color pickers, context menu)
+  rail-host.js    host-state subscriptions and body publication hooks
+  rail-shared.js  shared rail helpers (copy, swatches, color props, entry reading, labels, glyphs)
+  rail-surface-view.js  pure rail surface view
+  newyear.js      New Year spark easter egg (local window, yearly dedupe, particles/tag, reduced motion)
+  settings-opener.js  native settings dialog opener/cancel (including the structured legacy account-menu fallback)
+  rail.js         SidebarRail, drag/collapse, footer fold bar, workspace icon injection
+  timeline.js / settings.js  Clear Star Trail appearance and native DSH settings page (all copy keyed)
+  plugin.js       single client entry: slots/contextMenus/locale registration and cleanup
   styles/rail.css all styles gated by body[data-dshst-ui], flex/logical properties
 tests/store.test.mjs  defaults, ranges, legacy mapping and ordering
 tests/i18n.test.mjs   settings/ui coverage in 8 locales, placeholders, hardcoded-copy check, locale switching, Intl
+tests/module-graph.test.mjs  failure-mode tests for the scope validator
+scripts/parts-manifest.mjs   explicit deps/exports and execution order per part
+scripts/module-graph.mjs     acorn + eslint-scope scope validation
 scripts/check.mjs     production bundle assertions
 ```
 

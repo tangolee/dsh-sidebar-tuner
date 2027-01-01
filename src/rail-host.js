@@ -20,8 +20,9 @@ function useDshstRailEntries() {
     refresh();
     let off = null;
     try {
-      if (dshstSlots && typeof dshstSlots.subscribe === 'function') {
-        const result = dshstSlots.subscribe('sidebar.panellist', refresh);
+      const slots = dshstGetSlots();
+      if (slots && typeof slots.subscribe === 'function') {
+        const result = slots.subscribe('sidebar.panellist', refresh);
         if (typeof result === 'function') off = result;
         else if (result && typeof result.dispose === 'function') off = () => { try { result.dispose(); } catch (e) {} };
       }

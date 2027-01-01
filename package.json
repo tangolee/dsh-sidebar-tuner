@@ -87,6 +87,8 @@
     "test:host:web:update": "node build.mjs && node tests/host/dsh040-web-smoke.mjs --update"
   },
   "devDependencies": {
+    "acorn": "^8.19.2",
+    "eslint-scope": "^9.1.3",
     "playwright-core": "1.66.1",
     "react": "18.3.1",
     "react-dom": "18.3.1"

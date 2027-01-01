@@ -300,6 +300,8 @@ node scripts/check.mjs    # 静态断言（对生产构建运行）
 npm test                  # node --test tests/*.test.mjs（store/迁移/i18n 单测）
 ```
 
+构建把每个 `src/*.js` part 生成为独立的 strict IIFE：`scripts/parts-manifest.mjs` 显式列出各 part 的 `deps` / `exports`（`plugin.js` 是唯一入口，负责返回模块对象），`scripts/module-graph.mjs` 用 acorn + eslint-scope 对照真实作用域校验。缺失或多余的依赖、未声明全局、跨 part 写入、可变导出、顶层 `var`、非入口顶层 `return`、前向依赖都会让构建与 `node scripts/check.mjs` 失败；新增或移动声明时同步维护 manifest。
+
 开发热重载：在插件目录放 `.dev-hot` 标志并加载一次宿主让 `index.js` 注册 dev 路由，再运行 `node build.mjs --watch --dev`；页面每 600ms 轮询 revision，变化即重载。结束后删除 `.dev-hot` 并重新 `node build.mjs`。生产构建不含任何轮询或 dev 路由引用。
 
 **开发调试面板（仅 dev 构建）**：用 `node build.mjs --dev` 或 `--watch --dev` 构建后，DSH 原生设置 → `sidebar-tuner` 标题区右上会出现 **「开启调试面板」** 按钮（8 语言本地化），点击即显示页面上方可拖动、可折叠的 **sidebar-tuner · Dev Lab** 浮层；再点或按面板标题栏的 `×` 可关闭，开关状态会记住。它可以实时调主会话悬浮卡片的 12 项参数（展开左间隙、折叠左间隙、顶/底/右间隙、圆角、描边宽度/强度、投影 Y/模糊/扩散/浓度），支持「重置外观」「复制当前变量」生成可直接粘贴的 CSS 变量块，还有「自定义 CSS」即时预览输入框；调参结果保存在 `localStorage['dshst:dev-lab:v1']`。展开左间隙默认 `0px`（紧贴侧栏），折叠左间隙默认 `10px`（折叠后不贴视口边）。该面板与按钮只在开发构建中内联，生产 `client.js` 不包含面板实现或样式。
@@ -307,15 +309,29 @@ npm test                  # node --test tests/*.test.mjs（store/迁移/i18n 单
 ```text
 src/
   bridge.js       宿主 DOM 令牌桥（侧栏槽 observer、center-col、旧宿主检测）
+  element.js      共享 `h = React.createElement`
+  meta.js         版本号与日志
+  dev-hooks.js    仅 DEV 构建填充的可选 hook 注册表（生产为 null）
   i18n.js         DSH ctx.locale 绑定、8 语言 settings/ui 字典、Intl 数值/复数/日期与命名空间翻译
   icons.js        Lucide 1.94.0 326 枚图标库与 SVG 序列化
   store.js        localStorage 状态、上下界校验、旧 override 映射
-  rail.js         SidebarRail、图标选择器、右键菜单/拖动/收叠、底部折叠条、工作区图标注入
-  settings.js     DSH 原生设置页（全部 i18n key 化）
-  plugin.js       client 插件入口：slots/contextMenus/locale 注册、清理
+  picker-controls.js / workspace-requests.js  选择器请求总线与工作区菜单请求
+  rail-geometry.js / rail-drag.js / rail-grip.js / rail-actions.js  图标列几何、拖动、收放与动作 hooks
+  rail-overlays.js / rail-overlays-view.js  浮层状态与渲染（图标/颜色选择器、右键菜单）
+  rail-host.js    宿主状态订阅与 body 属性发布 hooks
+  rail-shared.js  图标列共享 helper（文案、色板、颜色属性、条目读取、标签与 glyph）
+  rail-surface-view.js  图标列纯渲染视图
+  newyear.js      新岁星火彩蛋（跨年窗口、年度去重、粒子与礼签、减弱动态）
+  settings-opener.js  原生设置对话框打开/取消（含旧宿主账号菜单结构化回退）
+  rail.js         SidebarRail、拖动/收叠、底部折叠条、工作区图标注入
+  timeline.js / settings.js  清透星轨外观、DSH 原生设置页（全部 i18n key 化）
+  plugin.js       client 唯一入口：slots/contextMenus/locale 注册、清理
   styles/rail.css 全部样式（body[data-dshst-ui] 门控，逻辑属性与弹性布局）
 tests/store.test.mjs  默认值/范围/迁移/排序单测
 tests/i18n.test.mjs   8 语言 settings/ui 覆盖/占位符/硬编码检查/locale 切换/Intl 单测
+tests/module-graph.test.mjs  作用域校验器失败模式单测
+scripts/parts-manifest.mjs   每个 part 的显式 deps/exports 与执行顺序
+scripts/module-graph.mjs     acorn + eslint-scope 真实作用域校验
 scripts/check.mjs     生产包静态断言
 ```
 

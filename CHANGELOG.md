@@ -1,5 +1,14 @@
 # Changelog
 
+## 未发布（0.5.16 开发中）
+
+### 第一刀：独立作用域与显式依赖
+
+- **每个 part 独立 strict IIFE**：`build.mjs` 不再把各 part 拼进同一个 `factory` 函数作用域。每个 `src/*.js` 生成为一个独立 strict IIFE，只通过 `__deps` 接收 `scripts/parts-manifest.mjs` 显式声明的构建全局（`React` / `ReactDOM` / `CSS`）与更早 part 的导出；`plugin.js` 是唯一入口并返回模块对象。`rail.js` / `settings.js` 中重复的 `var h` 已删除，`h` 统一从新 `element.js` 导入。
+- **作用域校验器成为构建门禁**：新增 `scripts/module-graph.mjs`（acorn + eslint-scope），在构建前与 `scripts/check.mjs` 中校验 manifest 与真实源码一致；缺失或多余依赖、未声明全局、跨 part 写入、可变导出、顶层 `var`、非入口顶层 `return`、重复导出与前向依赖都会失败。新增 7 项失败模式单测。
+- **拆分共享声明、解除依赖环**：从 `rail.js` 拆出 `rail-shared.js`（UI 文案/色板/颜色属性/条目读取与标签/glyph；slots 状态改为显式 `dshstGetSlots` / `dshstSetSlots`）、`settings-opener.js`（稳定取消函数，插件卸载仍可取消 pending opener）与 `workspace-requests.js`；从 `plugin.js` 拆出 `meta.js`（版本号与日志）；新增 `dev-hooks.js`（DEV 构建的调试/热重载入口通过显式 hook 注册表提供，生产代码不再引用未声明的 dev 全局）；`bridge.js` 通过 `dshstSetHostCtx` 显式注入宿主上下文。`store↔plugin`、`rail↔rail-host`、`rail↔rail-overlays`、`rail↔surface-view`、`rail↔timeline`、`settings↔plugin` 等环全部解除，依赖图按拓扑顺序执行。
+- **验证**：静态门禁 **27/27**、单测 **72/72**、VM 源码覆盖率 **84.5%**、timeline/sidebar 两套真实 Chrome smoke 通过、真实 DSH 0.4.0-rc.2 四图像素回归 identical；生产 `client.js` **534008 bytes**。新岁星火彩蛋、样式、文案与回归断言完整保留。版本号暂沿用 0.5.15（未发布），`0.5.16` 正式段待本版收口时补写。
+
 ## 0.5.15 — 2027-01-01
 
 ### 审计整改正式版：状态正确性、生命周期与工程门禁

@@ -6,75 +6,6 @@
  * icon component; a library icon is used only after the user picks one from
  * the right-click menu. Right-click also manages show/hide; drag reorders.
  * ------------------------------------------------------------------------- */
-var h = React.createElement;
-let dshstSlots = null;
-
-function dshstUI(key, params) { return dshstT('ui', key, params); }
-
-/** Curated swatches shown in the right-click colour card. The first sixteen
- * are vivid mid-tones; the last eight are deeper shades for light surfaces.
- * Native colour input and #rrggbb entry remain available for any other hue. */
-const DSHST_COLOR_SWATCHES = Object.freeze([
-  '#ef4444', '#f97316', '#f59e0b', '#eab308', '#84cc16', '#22c55e', '#14b8a6', '#06b6d4',
-  '#0ea5e9', '#3b82f6', '#6366f1', '#8b5cf6', '#a855f7', '#d946ef', '#ec4899', '#f43f5e',
-  '#be123c', '#c2410c', '#a16207', '#15803d', '#0369a1', '#1d4ed8', '#6d28d9', '#475569',
-]);
-
-function dshstRailColorProps(colors, id) {
-  const color = dshstNormalizeColor(colors && colors[id]);
-  return color === null ? {} : { 'data-dshst-color': '', style: { '--dshst-rail-color': color } };
-}
-
-/** Localised picker label: curated Chinese names for zh, Lucide id otherwise. */
-function dshstIconLabel(key) {
-  const item = DSHST_LIBRARY[key];
-  if (!item) return key;
-  if (dshstLocaleBase() === 'zh') return item.name;
-  const match = /lucide:([a-z0-9-]+)/i.exec(item.keys || '');
-  const id = match ? match[1] : key;
-  return id.split('-').map((part, index) => (index === 0 ? part.charAt(0).toUpperCase() + part.slice(1) : part)).join(' ');
-}
-
-function dshstEntryLabel(entry) {
-  const options = (entry && entry.options) || {};
-  let label = options.label;
-  if (typeof label === 'function') {
-    try { label = label(); } catch (e) { label = ''; }
-  }
-  if (label == null || label === '') label = options.title;
-  if (label == null || label === '') label = options.id;
-  return String(label == null ? '' : label);
-}
-
-/** Entries currently registered into the rail slot, deduped by id. */
-function dshstReadEntries() {
-  try {
-    const source = dshstSlots && typeof dshstSlots.entriesOfSlot === 'function'
-      ? dshstSlots.entriesOfSlot('sidebar.panellist')
-      : [];
-    const seen = new Set();
-    const out = [];
-    for (const entry of source || []) {
-      const options = (entry && entry.options) || {};
-      const id = options.id;
-      if (typeof id !== 'string' || id === '' || seen.has(id)) continue;
-      seen.add(id);
-      const label = dshstEntryLabel(entry);
-      out.push({ id, label, component: (entry && entry.component) || null, fallback: dshstGlyphName(id, label) });
-    }
-    return out;
-  } catch (e) { return []; }
-}
-
-/** Native component by default; library glyph only when the user chose one. */
-function dshstEntryGlyph(entry, selected, state, size) {
-  const override = state && state.icons ? state.icons[entry.id] : undefined;
-  if (typeof override === 'string' && override !== 'native' && DSHST_LIBRARY[override]) return dshstGlyph(override, size);
-  if (entry.component) {
-    try { return h(entry.component, { size, active: selected }); } catch (e) { /* fall through */ }
-  }
-  return dshstGlyph(entry.fallback || 'generic', size);
-}
 
 /* ------------------------------ tooltip ---------------------------------- */
 function useRailTip() {
@@ -122,99 +53,6 @@ function useRailTip() {
   return { show, hide, node };
 }
 
-/* --------------------------- native settings page ------------------------ */
-const DSHST_SETTINGS_DIALOG = '[role="dialog"][aria-modal="true"][data-shortcut-modal="settings"]';
-const DSHST_SETTINGS_SECTION = 'sidebar-tuner';
-let dshstSettingsOpenCleanup = null;
-
-/** Older hosts put Settings in the account menu. Its settings row is the first
- *  menuitem (verified in DSH 0.3.0-rc.5 and 0.4.0-rc.2 AccountMenu); target the
- *  open menu structurally instead of matching localized visible labels. */
-function dshstLegacySettingsMenu() {
-  try {
-    const menus = Array.from(document.querySelectorAll('[role="menu"]'));
-    return menus.find((menu) => !menu.hasAttribute('data-context-menu') && !menu.hasAttribute('data-model-menu')
-      && menu.getAttribute('aria-hidden') !== 'true' && menu.querySelector('button[role="menuitem"]')) || null;
-  } catch (e) { return null; }
-}
-
-/** Open the host Settings dialog on this plugin's section. Returns a cancel
- *  function; any previous pending opener is cancelled before starting anew. */
-function dshstOpenSettings() {
-  if (typeof dshstSettingsOpenCleanup === 'function') {
-    try { dshstSettingsOpenCleanup(); } catch (e) { /* cancel stale opener */ }
-  }
-  let stopped = false;
-  let pollTimer = 0;
-  let menuTimer = 0;
-  let menuObserver = null;
-  const cleanup = () => {
-    if (stopped) return;
-    stopped = true;
-    if (pollTimer !== 0) { try { window.clearInterval(pollTimer); } catch (e) { /* ignore */ } pollTimer = 0; }
-    if (menuTimer !== 0) { try { window.clearTimeout(menuTimer); } catch (e) { /* ignore */ } menuTimer = 0; }
-    if (menuObserver !== null) { try { menuObserver.disconnect(); } catch (e) { /* ignore */ } menuObserver = null; }
-    if (dshstSettingsOpenCleanup === cleanup) dshstSettingsOpenCleanup = null;
-  };
-  dshstSettingsOpenCleanup = cleanup;
-  const reveal = () => {
-    if (stopped) return false;
-    const dialog = document.querySelector(DSHST_SETTINGS_DIALOG);
-    if (!dialog) return false;
-    const items = Array.from(dialog.querySelectorAll('button, a, [role="tab"], [role="option"], [role="menuitem"]'));
-    const item = items.find((el) => (el.textContent || '').trim() === DSHST_SETTINGS_SECTION)
-      || items.find((el) => /sidebar-tuner/i.test(el.textContent || ''));
-    if (item instanceof HTMLElement) { item.click(); return true; }
-    return false;
-  };
-  const pollReveal = () => {
-    let tries = 0;
-    pollTimer = window.setInterval(() => {
-      if (stopped) return;
-      if (++tries > 30 || reveal()) cleanup();
-    }, 60);
-  };
-  if (document.querySelector(DSHST_SETTINGS_DIALOG) !== null) {
-    if (!reveal()) pollReveal();
-    return cleanup;
-  }
-  const trigger = document.querySelector('[data-slot="sidebar"] button[aria-haspopup="dialog"]');
-  if (trigger instanceof HTMLElement) {
-    trigger.click();
-    pollReveal();
-    return cleanup;
-  }
-  // Builds that fold Settings into the account menu: open that menu, then
-  // click its first menuitem as soon as the menu exists (MutationObserver,
-  // no fixed wait, so the menu never lingers on screen).
-  const menuTrigger = document.querySelector('[data-dshst-part~="foot-area"] button[aria-haspopup="menu"]')
-    || document.querySelector('[data-slot="sidebar"] button[aria-haspopup="menu"]');
-  if (menuTrigger instanceof HTMLElement) {
-    if (menuTrigger.getAttribute('aria-expanded') !== 'true') menuTrigger.click();
-    const finishMenuWatch = () => {
-      if (menuObserver !== null) { try { menuObserver.disconnect(); } catch (e) { /* ignore */ } menuObserver = null; }
-      if (menuTimer !== 0) { try { window.clearTimeout(menuTimer); } catch (e) { /* ignore */ } menuTimer = 0; }
-    };
-    const clickSettingsItem = () => {
-      if (stopped) return false;
-      const menu = dshstLegacySettingsMenu();
-      const item = menu && menu.querySelector('button[role="menuitem"]');
-      if (!(item instanceof HTMLElement)) return false;
-      finishMenuWatch();
-      item.click();
-      pollReveal();
-      return true;
-    };
-    if (!clickSettingsItem()) {
-      menuObserver = new MutationObserver(() => { clickSettingsItem(); });
-      try { menuObserver.observe(document.body, { childList: true, subtree: true }); } catch (e) { cleanup(); return cleanup; }
-      menuTimer = window.setTimeout(finishMenuWatch, 1000);
-    }
-    return cleanup;
-  }
-  cleanup();
-  return cleanup;
-}
 
 /* --------------------------- footer fold toggle --------------------------- */
 // Injects a slim chevron bar as the first child of the native foot area, above
@@ -283,19 +121,6 @@ function dshstInstallFootToggle() {
 }
 
 /* --------------------- workspace folder icon customisation ---------------- */
-// The native workspace menu contributions (registered through ctx.contextMenus)
-// share one pending-request bus. The mounted rail subscribes once and routes
-// "icon" requests to the icon picker and "color" requests to the colour card.
-const dshstWorkspaceRequestBus = dshstCreatePickerRequestBus();
-function dshstRequestWorkspaceTarget(kind, target) {
-  if (!target || target.workspaceId === undefined || target.workspaceId === null) return false;
-  const id = String(target.workspaceId);
-  const label = String(target.displayTitle || target.path || id);
-  return dshstWorkspaceRequestBus.request(kind, { id, label });
-}
-function dshstRequestWorkspacePicker(target) { return dshstRequestWorkspaceTarget('icon', target); }
-function dshstRequestWorkspaceColorPicker(target) { return dshstRequestWorkspaceTarget('color', target); }
-function dshstSubscribeWorkspaceRequests(listener) { return dshstWorkspaceRequestBus.subscribe(listener); }
 
 // Replace the glyph of workspace folder icons in the session tree without
 // touching React's own children: tag the native folder slot and hide its svg

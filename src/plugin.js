@@ -2,16 +2,6 @@
  * Plugin body (alpha.4). Concatenated last by build.mjs; runs inside the
  * module factory where `React`, `ReactDOM` and `CSS` are already in scope.
  * ------------------------------------------------------------------------- */
-const DSHST_VERSION = '0.5.15';
-
-function dshstLog() {
-  try {
-    if (typeof console !== 'undefined' && typeof console.info === 'function') {
-      console.info.apply(console, ['[dsh-sidebar-tuner]'].concat(Array.prototype.slice.call(arguments)));
-    }
-  } catch (e) { /* logging must never break the plugin */ }
-}
-
 /** Non-blocking, self-contained conflict notice. Inline styles keep it visible
  *  after the legacy-host cleanup removes this plugin's stylesheet; it never
  *  waits on window.alert/confirm. */
@@ -45,14 +35,14 @@ function dshstApply(ctx) {
   // `slots` factory; listing them in `inject` held the whole plugin back until
   // they were ready. They are resolved on demand (dshstGetLayout / lazy locale
   // lookup / optional child injects) so the rail mounts as soon as slots is up.
-  dshstSlots = ctx.slots || null;
-  dshstHostCtx = ctx;
+  dshstSetSlots(ctx.slots || null);
+  dshstSetHostCtx(ctx);
   const localeAtMount = dshstLiveService('locale');
   if (localeAtMount) dshstBindLocaleService(localeAtMount);
   // Present only in dev builds (src/dev.js); production has no poller at all.
-  const stopDev = typeof dshstStartDevReload === 'function' ? dshstStartDevReload() : () => {};
+  const stopDev = typeof dshstDevHooks.startReload === 'function' ? dshstDevHooks.startReload() : () => {};
   // Dev-only live visual lab (src/dev.js). Absent from production bundles.
-  const stopDevPanel = typeof dshstStartDevPanel === 'function' ? dshstStartDevPanel() : () => {};
+  const stopDevPanel = typeof dshstDevHooks.startPanel === 'function' ? dshstDevHooks.startPanel() : () => {};
 
   const legacyHostActive = () => {
     try {
@@ -80,7 +70,7 @@ function dshstApply(ctx) {
     const stopParts = dshstInstallParts();
     const stopFootToggle = dshstInstallFootToggle();
     const stopWorkspaceIcons = dshstInstallWorkspaceIcons();
-    dshstLog('mounted', DSHST_VERSION, 'slots=' + Boolean(dshstSlots), 'layout=' + Boolean(dshstGetLayout()));
+    dshstLog('mounted', DSHST_VERSION, 'slots=' + Boolean(ctx.slots), 'layout=' + Boolean(dshstGetLayout()));
     const conflictTimer = window.setTimeout(() => {
       if (!legacyHostActive()) return;
       dshstLog('legacy 0.4 host plugin detected after mount — disabling 0.5; uninstall the old plugin');

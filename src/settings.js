@@ -4,8 +4,6 @@
  * namespaced i18n catalog (`settings.*`), follows DSH's ctx.locale live, uses
  * placeholders/Intl for numbers and flex/logical CSS for long translations.
  * ------------------------------------------------------------------------- */
-var h = React.createElement;
-
 function SidebarTunerSectionIcon(props) {
   return dshstGlyph('sliders', (props && props.size) || 16);
 }
@@ -14,11 +12,11 @@ function SidebarTunerSettingsPage() {
   const [state, setState] = React.useState(() => dshstGetState());
   React.useEffect(() => dshstSubscribeState(setState), []);
   dshstUseLocaleRevision();
-  const devPanelAvailable = typeof dshstDevPanelIsOpen === 'function';
-  const [devPanelOpen, setDevPanelOpen] = React.useState(() => (devPanelAvailable ? dshstDevPanelIsOpen() : false));
+  const devPanelAvailable = typeof dshstDevHooks.panelIsOpen === 'function';
+  const [devPanelOpen, setDevPanelOpen] = React.useState(() => (devPanelAvailable ? dshstDevHooks.panelIsOpen() : false));
   React.useEffect(() => {
-    if (typeof dshstDevPanelSubscribe !== 'function') return undefined;
-    return dshstDevPanelSubscribe(setDevPanelOpen);
+    if (typeof dshstDevHooks.panelSubscribe !== 'function') return undefined;
+    return dshstDevHooks.panelSubscribe(setDevPanelOpen);
   }, []);
   const S = (key, params) => dshstT('settings', key, params);
   const version = typeof DSHST_VERSION === 'string' ? DSHST_VERSION : '';
@@ -90,7 +88,7 @@ function SidebarTunerSettingsPage() {
         type: 'button',
         className: 'dshst-devOpenBtn' + (devPanelOpen ? ' is-open' : ''),
         'aria-pressed': devPanelOpen ? 'true' : 'false',
-        onClick: () => { if (typeof dshstDevPanelSetOpen === 'function') dshstDevPanelSetOpen(!devPanelOpen); },
+        onClick: () => { if (typeof dshstDevHooks.panelSetOpen === 'function') dshstDevHooks.panelSetOpen(!devPanelOpen); },
       }, S(devPanelOpen ? 'devPanel.close' : 'devPanel.open')) : null,
     ),
     h('section', { className: 'dshst-setGroup dshst-setMaster' },

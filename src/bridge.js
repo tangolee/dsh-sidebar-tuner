@@ -63,6 +63,9 @@ function dshstClearBodyPublications() {
  * instead of being listed in the plugin's `inject`. Their providers ship in a
  * later boot stage than `slots`; waiting for them delayed the whole mount. */
 let dshstHostCtx = null;
+
+/** Publish the host plugin context; read lazily by dshstLiveService. */
+function dshstSetHostCtx(ctx) { dshstHostCtx = ctx || null; }
 function dshstLiveService(name) {
   try {
     const ctx = dshstHostCtx;

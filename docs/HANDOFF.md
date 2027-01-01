@@ -100,9 +100,11 @@ src/
     conversation.css [0.5.7-alpha.2 新增] 主会话「轻纸浮光」领域样式；纯 CSS、生产加载、不含时间线/串线
 client.js         build.mjs 产物，不要手改
 client.js.map     行级 source map 产物
-build.mjs         按 PARTS 顺序拼接源码；CSS = rail.css + settings.css + timeline.css（DEV 再按顺序加 dev.css）；原子写入
+build.mjs         按 scripts/parts-manifest.mjs 的显式依赖为每个 part 生成独立 strict IIFE；CSS = rail.css + settings.css + timeline.css + newyear.css（DEV 再按顺序加 dev.css）；原子写入
 scripts/
   check.mjs       15 条发布/架构/领域不变量（行为由单元与浏览器 smoke 覆盖）
+  parts-manifest.mjs  每个 part 的 deps/exports 与执行顺序（插件唯一入口 plugin.js）
+  module-graph.mjs    acorn + eslint-scope 真实作用域校验（构建前与 check.mjs 均调用）
   import-lucide.mjs 图标数据生成
 tests/
   store / bridge / rainbow / i18n / rail-geometry 单元测试 + browser/ 两套 Playwright smoke
@@ -111,14 +113,12 @@ docs/
   HANDOFF.md      本文件（不发布到 npm）
 ```
 
-构建顺序（`build.mjs`）：
+构建与模块边界（0.5.16 起）：
 
-```js
-PARTS = ['bridge.js','i18n.js','icons.js','store.js','rail-geometry.js','rail-drag.js','rail-grip.js','rail-overlays.js','rail.js','rail-host.js','rail-surface-view.js','rail-overlays-view.js','timeline.js','settings.js','plugin.js', ...DEV]
-CSS_FILES = ['rail.css','settings.css','timeline.css', ...(DEV ? ['dev.css'] : [])]
-```
+- 每个 `src/*.js` 在产物里是一个独立 strict IIFE，只通过 `__deps` 接收 manifest 声明的构建全局（`React` / `ReactDOM` / `CSS`）与前序 part 导出；不再共享同一个 `factory` 作用域，跨 part 引用必须显式登记在 `scripts/parts-manifest.mjs` 的 `deps` 与导出方的 `exports` 中。
+- `scripts/module-graph.mjs` 用 acorn + eslint-scope 校验：缺依赖、多余依赖、未声明全局、写入导入绑定、可变导出、顶层 `var`、非入口顶层 `return`、重复导出、前向依赖都会失败；`plugin.js` 是唯一入口并返回模块对象。
+- 新增/移动顶层声明后，用校验器输出的清单同步 manifest；不要手改 `client.js`。
 
-- 所有 JS 拼进同一个 `factory(require)` 作用域；跨文件函数/常量靠全局名字共享，**新增文件必须明确依赖顺序**。
 - 生产构建：`node build.mjs`（无 dev reload / dev panel）。
 - 开发构建：`node build.mjs --dev` 或 `npm run dev`（watch + `.dev-rev`；dev 面板不等于生产包）。
 - 构建写前 `new Function` 语法门禁、tmp + rename 原子替换；不要绕过构建直接改 `client.js`。

@@ -1,25 +1,28 @@
 #!/usr/bin/env node
 /**
- * sidebar-tuner 0.5.7 build.
+ * sidebar-tuner 0.5.16 build.
  *
- * Concatenates the ordered src/*.js parts into one self-contained client.js
- * registered with DSH's module loader, with the domain stylesheets (rail,
- * settings, timeline, conversation) inlined as a string. Writes atomically
- * (tmp + rename) and emits a line-level source map so a failed build never
- * replaces the last good bundle.
+ * Emits each ordered src part as its own strict IIFE. Dependencies are passed
+ * explicitly from scripts/parts-manifest.mjs (validated against acorn +
+ * eslint-scope analysis before generation): a part only receives the build
+ * globals and earlier-part exports it actually reads, so top-level names can
+ * no longer leak across parts by accident. The entry part (plugin.js) returns
+ * the module object. Domain stylesheets are inlined as a string. Writes
+ * atomically (tmp + rename) and emits a line-level source map.
  *
  *   node build.mjs            one-shot build
  *   node build.mjs --watch    rebuild on src/** changes (dev / hot reload)
+ *   node build.mjs --dev      include src/dev.js hooks in the bundle
  */
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { PRODUCTION_PARTS, DEV_PARTS } from './scripts/parts-manifest.mjs';
+import { validateParts } from './scripts/module-graph.mjs';
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const OUT = path.join(root, 'client.js');
 const DEV = process.argv.includes('--dev') || process.argv.includes('--watch');
-const PARTS = ['bridge.js', 'i18n.js', 'icons.js', 'store.js', 'rail-geometry.js', 'rail-drag.js', 'rail-grip.js', 'picker-controls.js', 'rail-overlays.js', 'rail-actions.js', 'newyear.js', 'rail.js', 'rail-host.js', 'rail-surface-view.js', 'rail-overlays-view.js', 'timeline.js', 'settings.js', 'plugin.js', ...(DEV ? ['dev.js'] : [])]
-  .map((f) => path.join(root, 'src', f));
 const CSS_FILES = ['rail.css', 'settings.css', 'timeline.css', 'conversation.css', 'composer.css', 'depth.css', 'newyear.css', ...(DEV ? ['dev.css'] : [])].map((f) => path.join(root, 'src', 'styles', f));
 const REV_FILE = path.join(root, '.dev-rev');
 const VERSION = JSON.parse(fs.readFileSync(path.join(root, 'package.json'), 'utf8')).version;
@@ -39,6 +42,14 @@ function vlq(value) {
 
 function build() {
   const started = Date.now();
+  const validation = validateParts(root, PRODUCTION_PARTS, DEV ? DEV_PARTS : []);
+  if (validation.errors.length) {
+    throw new Error('part manifest check failed:\n' + validation.errors.map((e) => '  - ' + e).join('\n'));
+  }
+  const activeParts = DEV ? [...PRODUCTION_PARTS, ...DEV_PARTS] : PRODUCTION_PARTS;
+  const exportOwner = new Map();
+  activeParts.forEach((part, index) => { for (const name of part.exports) exportOwner.set(name, index); });
+
   const css = CSS_FILES.map((file) => fs.readFileSync(file, 'utf8')).join('\n');
   const outLines = [];
   const sources = [];
@@ -59,20 +70,38 @@ function build() {
   push('    const React = require(\'react\');');
   push('    const ReactDOM = require(\'react-dom\');');
   push('    const CSS = ' + JSON.stringify(css) + ';');
-  for (const file of PARTS) {
-    const name = 'src/' + path.relative(path.join(root, 'src'), file).replace(/\\/g, '/');
-    const idx = addSource(name);
-    const body = fs.readFileSync(file, 'utf8');
+
+  for (let index = 0; index < activeParts.length; index += 1) {
+    const part = activeParts[index];
+    const file = path.join(root, 'src', part.file);
+    const name = 'src/' + part.file.replace(/\\/g, '/');
+    const srcIdx = addSource(name);
+    const body = fs.readFileSync(file, 'utf8').replace(/\r\n/g, '\n');
     const bodyLines = body.split('\n');
-    // prefix each source line with four spaces so the generated file stays readable
+    const varName = part.entry ? '__dshstModule' : '__dshstPart_' + index;
+    const args = part.deps.map((dep) => {
+      if (exportOwner.has(dep)) return dep + ': __dshstPart_' + exportOwner.get(dep) + '.' + dep;
+      return dep; // build-provided React / ReactDOM / CSS
+    }).join(', ');
+
     push('');
-    // blank line above belongs to the previous mapping; overwrite its mapping entry as null
-    lines[lines.length - 1] = null;
-    for (let i = 0; i < bodyLines.length; i++) {
-      outLines.push('    ' + bodyLines[i]);
-      lines.push({ src: idx, line: i });
+    push('    // part ' + index + ' · ' + part.file + ' — deps: ' + (part.deps.length ? part.deps.join(', ') : '(none)'));
+    push('    const ' + varName + ' = ((__deps) => {');
+    push('      \'use strict\';');
+    if (part.deps.length) push('      const { ' + part.deps.join(', ') + ' } = __deps;');
+    for (let i = 0; i < bodyLines.length; i += 1) {
+      outLines.push('      ' + bodyLines[i]);
+      lines.push({ src: srcIdx, line: i });
+    }
+    if (part.entry) {
+      push('    })({ ' + args + ' });');
+    } else {
+      push('      return { ' + part.exports.join(', ') + ' };');
+      push('    })({ ' + args + ' });');
     }
   }
+  push('');
+  push('    return __dshstModule;');
   push('  },');
   push('});');
   push('//# sourceMappingURL=client.js.map');
@@ -96,8 +125,7 @@ function build() {
     mappings: mappingLines.join(';'),
   };
 
-  // The four-space source indentation above must not turn blank source lines
-  // into trailing whitespace in the checked-in artifact.
+  // Indentation above must not turn blank source lines into trailing whitespace.
   const js = outLines.join('\n').replace(/[ \t]+$/gm, '') + '\n';
   // syntax gate before touching the published artifact
   // eslint-disable-next-line no-new-func

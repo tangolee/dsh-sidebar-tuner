@@ -438,3 +438,11 @@ function dshstStartDevPanel() {
     }
   };
 }
+
+/* DEV builds only: publish dev-only entry points to the production parts
+ * through the explicit registry (production bundles never include these). */
+dshstDevHooks.startReload = dshstStartDevReload;
+dshstDevHooks.startPanel = dshstStartDevPanel;
+dshstDevHooks.panelIsOpen = dshstDevPanelIsOpen;
+dshstDevHooks.panelSubscribe = dshstDevPanelSubscribe;
+dshstDevHooks.panelSetOpen = dshstDevPanelSetOpen;

@@ -8,6 +8,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { validateParts } from './module-graph.mjs';
+import { PRODUCTION_PARTS, DEV_PARTS } from './parts-manifest.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const read = (relative) => fs.readFileSync(path.join(root, relative), 'utf8');
@@ -123,10 +125,23 @@ check('.gitignore 不再忽略 CHANGELOG.md；仅本地审计草稿使用 docs/A
     && !rules.some((line) => line.includes('docs/audits'));
 })());
 check('生产非词典源文件无硬编码 CJK 文案（dev 面板除外）：设置入口旧宿主回退不匹配可见标签', (() => {
-  const files = ['bridge.js', 'plugin.js', 'store.js', 'rail.js', 'rail-actions.js', 'rail-drag.js', 'rail-geometry.js', 'rail-grip.js', 'rail-host.js', 'rail-overlays.js', 'rail-overlays-view.js', 'rail-surface-view.js', 'picker-controls.js', 'settings.js', 'timeline.js', 'newyear.js'];
+  const files = ['bridge.js', 'element.js', 'meta.js', 'dev-hooks.js', 'plugin.js', 'store.js', 'rail.js', 'rail-actions.js', 'rail-drag.js', 'rail-geometry.js', 'rail-grip.js', 'rail-host.js', 'rail-overlays.js', 'rail-overlays-view.js', 'rail-surface-view.js', 'rail-shared.js', 'workspace-requests.js', 'settings-opener.js', 'picker-controls.js', 'settings.js', 'timeline.js', 'newyear.js'];
   return files.every((name) => !/[\u3400-\u9fff]/.test(read('src/' + name)))
     && pluginJs.includes("id: 'sidebar-tuner'")
-    && read('src/rail.js').includes('dshstSettingsOpenCleanup');
+    && read('src/settings-opener.js').includes('dshstSettingsOpenCleanup');
+})());
+check('模块边界：每个 part 独立 strict IIFE，manifest 依赖/导出与真实作用域一致，无跨 part 写入与未声明全局', (() => {
+  const report = validateParts(root, PRODUCTION_PARTS, DEV_PARTS);
+  const expectedStrict = PRODUCTION_PARTS.length;
+  const strictCount = (client.match(/^      'use strict';$/gm) || []).length;
+  const wrappers = PRODUCTION_PARTS.filter((part) => !part.entry)
+    .every((part) => client.includes(`const __dshstPart_${PRODUCTION_PARTS.indexOf(part)} = ((__deps) => {`));
+  return report.errors.length === 0
+    && wrappers
+    && strictCount === expectedStrict
+    && !/^var h\b/m.test(read('src/rail.js'))
+    && !/^var h\b/m.test(read('src/settings.js'))
+    && !/^var h\b/m.test(client);
 })());
 check('旧宿主冲突提示非阻塞：生产包不使用 window.alert/confirm，使用自包含 role="alert" 提示条', !/window\.(?:alert|confirm)\s*\(/.test(client)
   && pluginJs.includes('function dshstShowConflictNotice()') && pluginJs.includes("notice.setAttribute('role', 'alert')")
