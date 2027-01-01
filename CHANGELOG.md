@@ -1,11 +1,13 @@
 # Changelog
 
-## 未发布（0.5.16 开发中）
+## 0.5.16 — 2027-01-01
+
+`0.5.16` 是结构治理版本：源码从逐 part 拼接迁移为真实 ESM + esbuild，宿主侧契约收敛到单一登记表，并新增 ESLint 与 TypeScript checkJs 门禁。运行时行为、界面与「新岁星火」限时彩蛋保持兼容；本版不包含 Lucide 升级。
 
 ### 模块边界：真实 ESM + esbuild 打包
 
 - **真实 ES modules**：`src/*.js` 改为静态 `import` / `export`；`plugin.js` 是唯一入口并导出 `inject` / `apply`。从 `rail.js` / `plugin.js` 拆出 `rail-shared.js`、`settings-opener.js`、`workspace-requests.js`、`meta.js`、`dev-hooks.js`、`element.js`；`h` 统一从 `element.js` 导入，`rail.js` / `settings.js` 中重复的 `var h` 已删除；slots 与宿主上下文改为显式 getter/setter（`dshstGetSlots` / `dshstSetSlots`、`dshstSetHostCtx`）；DEV 调试/热重载入口通过 `dshstDevHooks` 注册表注入，生产代码不再引用未声明的 dev 全局。原 `store↔plugin`、`rail↔rail-host`、`rail↔rail-overlays`、`rail↔surface-view`、`rail↔timeline`、`settings↔plugin` 等依赖环由真实模块图消除。
-- **esbuild 打包**：`build.mjs` 改用 esbuild 0.28.2：从 `plugin.js`（或 DEV 虚拟入口，副作用导入 `dev.js`）打包为可读 IIFE（`globalName: __dshstEntry`），再包进 `window.__ModuleLoader__.load` 的 `factory(require)`，工厂提供 `React` / `ReactDOM` / 内联 `CSS`。source map 逐行映射回全部 `src/*.js` 模块（已按包装前缀调整行偏移），并保留原子写入与 `--watch` / `--dev`。旧的 `scripts/parts-manifest.mjs`、`scripts/module-graph.mjs` 作用域校验与逐 part IIFE 拼接退役；依赖由静态 import / export 与 esbuild 保证，缺失导出或不存在的本地导入会直接构建失败。`scripts/source-parts.mjs` 只保留文件清单供宿主契约审计与门禁核对（`check.mjs` 校验其与 `src/*.js` 一致）。
+- **esbuild 打包**：`build.mjs` 改用 esbuild 0.28.2：从 `plugin.js`（或 DEV 虚拟入口，副作用导入 `dev.js`）打包为可读 IIFE（`globalName: __dshstEntry`），再包进 `window.__ModuleLoader__.load` 的 `factory(require)`，工厂提供 `React` / `ReactDOM` / 内联 `DSHST_CSS`。source map 逐行映射回全部 `src/*.js` 模块（已按包装前缀调整行偏移），并保留原子写入与 `--watch` / `--dev`。旧的 `scripts/parts-manifest.mjs`、`scripts/module-graph.mjs` 作用域校验与逐 part IIFE 拼接退役；依赖由静态 import / export 与 esbuild 保证，缺失导出或不存在的本地导入会直接构建失败。`scripts/source-parts.mjs` 只保留文件清单供宿主契约审计与门禁核对（`check.mjs` 校验其与 `src/*.js` 一致）。
 - **单测与覆盖率迁移**：新增 `tests/helpers/vm-modules.mjs`，用 Node `vm.SourceTextModule` 在沙箱中加载真实 ESM（可按 specifier 注入 SyntheticModule 依赖 stub，store / rainbow 用例保持隔离），模块 identifier 仍为 `src/<file>.js`。`npm test` 与 `npm run coverage` 带 `--experimental-vm-modules --no-warnings`；覆盖率脚本跳过 import / re-export 行，仍使用 inspector 精确范围。退役 7 项 module-graph 旧测试后共 **70** 项单测。
 
 ### 宿主契约单点化
@@ -14,7 +16,6 @@
 - **全部消费方改用契约**：`bridge.js`、`i18n.js`、`rail.js`、`rail-host.js`、`rail-shared.js`、`rail-actions.js`、`settings-opener.js`、`plugin.js` 读取 `DSHST_HOST` 字段，不再各自复制宿主字面量；`dshstOpenSettings` 的 R-4 文本回退（精确 `sidebar-tuner` 后 `/sidebar-tuner/i`）作为 `section-name-fallback` 策略登记进契约，适用 0.3.x / 0.4.x 并保留在精确 id 匹配之后。
 - **宿主契约审计 `scripts/host-contract-audit.mjs`**：校验契约深度冻结、`engineRange` 与 `package.json engines.dsh` 一致、回退 id 可解析、Chromium 下限覆盖全部 CSS 特性；扫描生产 CSS，拒绝未登记的宿主 data / ARIA / 变量 / 类钩子，并要求登记的每一项都真实被使用（双向无漂移）；按 ESM 语法扫描全部 JS 源文件字符串字面量，拒绝重复的宿主选择器、槽名、服务名、插件 id、旧宿主标记与 `data-slot` / `data-row-key` 等字面量。`scripts/check.mjs` 第 28 条断言调用该审计；新增 4 项宿主契约 / 审计失败模式单测。
 - **文档**：双语 README 与 `docs/HANDOFF.md` 更新为 ESM / esbuild / SourceTextModule 说明；`docs/HANDOFF-NEXT-20270101.md` 清理残留的本机路径（改为占位符）。
-- **验证**：静态门禁 **28/28**、单测 **70/70**、VM 源码覆盖率 **86.4%（2335/2704）**（`src/host-contract.js` 163/163=100%，阈值 100%；`src/newyear.js` 100%、`src/picker-controls.js` 100%、`src/i18n.js` 98.1%、`src/store.js` 95.7%、`src/bridge.js` 81.0%、`src/rail-geometry.js` 50.6%、`src/rail.js` 35.9%，总阈值 80% 全部通过）、timeline / sidebar 两套真实 Chrome smoke 通过（含主设置对话框触发 + R-4 大小写不敏感 section 回退、旧账号菜单回退、reveal 定时器清零、新岁星火自动播放 / 重播 / 减弱动态 / 清理断言）、真实 DSH 0.4.0-rc.2 四图像素回归 identical、`--dev` 构建通过；生产 `client.js` **516811 bytes**。新岁星火彩蛋、样式、文案与回归完整保留；版本号仍沿用 0.5.15（未发布），`0.5.16` 正式段待收口时补写。
 
 ### 工程化：ESLint 与 TypeScript checkJs 门禁
 
@@ -22,7 +23,12 @@
 - **TypeScript 7 `allowJs` + `checkJs`**：新增 `tsconfig.json`（`noEmit`、`skipLibCheck`、ES2022 + DOM、Bundler 解析、非 strict）与 `types/dsh-globals.d.ts`（用 `@types/react` / `@types/react-dom` 声明注入的 `React` / `ReactDOM`，声明 `DSHST_CSS: string` 与 `window.__dshstDevPanelState`）。构建工厂注入的样式常量由 `CSS` 改名为 `DSHST_CSS`，避免与 DOM 的 `CSS` 全局冲突。等价类型修复：`dshstLog(...args)` 用剩余参数替代 `arguments`；store 与 picker 订阅返回的 cleanup 从 `() => Set.delete(...)`（返回 boolean）改为块体返回 void，满足 React effect 清理类型；`DSHST_STATE_FIELDS` 增加 JSDoc 记录类型（可选 `clone` / `custom`）；6 处 input 事件 `event.target` 用 JSDoc 收窄为 `HTMLInputElement`。`npm run typecheck` 0 错误。
 - **门禁接入**：`package.json` 增加 `lint` / `typecheck` 脚本；`.github/workflows/ci.yml` 与 `release.yml` 在 Static invariants 之后分别执行 `npm run lint`、`npm run typecheck`。开发依赖新增 `eslint@^10.17.0`、`@eslint/js@^10.0.1`、`globals`、`typescript@^7.1.2`、`@types/react@^18.3.33`、`@types/react-dom@^18.3.7`。
 - **文档**：双语 README 与 `docs/HANDOFF.md` 补充工具链、配置与文件清单；HANDOFF 的检查命令与结果数字更新。
-- **验证**（2027-01-01）：`npm run lint` **0 错误**、`npm run typecheck` **0 错误**、静态门禁 **28/28**、单测 **70/70**、VM 源码覆盖率 **86.4%（2335/2704）** 全部阈值通过、timeline / sidebar 两套 Chrome smoke 通过、真实 DSH 0.4.0-rc.2 四图像素回归 identical；生产 `client.js` **517375 bytes**、source map **538505 bytes**、`--dev` 构建 **539717 bytes**。新岁星火彩蛋回归通过（仅按 lint 做等价 `let color;` 初始化清理）。版本号仍沿用 0.5.15（未发布）。
+
+### 验证（2027-01-01）
+
+- `npm run lint` **0 错误**、`npm run typecheck` **0 错误**、静态门禁 **28/28**、单测 **70/70**、VM 源码覆盖率 **86.4%（2335/2704）** 全部阈值通过（`src/host-contract.js` 163/163=100%，阈值 100%；`src/newyear.js` 100%、`src/picker-controls.js` 100%、`src/i18n.js` 98.1%、`src/store.js` 95.7%、`src/bridge.js` 81.0%、`src/rail-geometry.js` 50.6%、`src/rail.js` 35.9%；总阈值 80%）。
+- timeline / sidebar 两套真实 Chrome smoke 通过：设置主对话框触发 + R-4 大小写不敏感 section 回退、旧账号菜单回退、reveal 定时器清零、新岁星火自动播放 / 年度去重 / 重播 / 减弱动态 / 清理等断言全部保留；真实 DSH 0.4.0-rc.2 四图基线按 `0.5.16` 重新录制并通过逐图 identical 验证；`--dev` 构建通过。
+- 生产 `client.js` **517375 bytes**、`client.js.map` **538505 bytes**；`--dev` 构建 **539717 bytes**。源码、构建产物、`package.json`、`package-lock.json`、`DSHST_VERSION`、README 双语引用与 CHANGELOG 统一为 `0.5.16`；新岁星火彩蛋、样式、文案与回归完整保留。
 
 ## 0.5.15 — 2027-01-01
 

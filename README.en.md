@@ -6,7 +6,7 @@ A client-side tuning plugin for the DSH desktop sidebar and body typography: a m
 
 ![dsh-sidebar-tuner: icon rail, session tree, footer actions area and typography](https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/0.5.14/hero-1280x640.png)
 
-**Current version: `0.5.15` (stable)**
+**Current version: `0.5.16` (stable)**
 
 ## Screenshots
 
@@ -205,18 +205,18 @@ In DSH Plugin Manager → Add plugin → **Package name or address**, you can en
 
 ### Option 1: Direct GitHub Release tarball link (available now, recommended)
 
-Paste the v0.5.15 release asset URL into Plugin Manager:
+Paste the v0.5.16 release asset URL into Plugin Manager:
 
 ```text
-https://github.com/tangolee/dsh-sidebar-tuner/releases/download/v0.5.15/dsh-sidebar-tuner-0.5.15.tgz
+https://github.com/tangolee/dsh-sidebar-tuner/releases/download/v0.5.16/dsh-sidebar-tuner-0.5.16.tgz
 ```
 
-- Set to stable `0.5.15` (does not follow `main`). GitHub addresses and direct `.tgz` links bypass npm registries, so this machine must reach GitHub directly or through a configured proxy.
-- Release page: <https://github.com/tangolee/dsh-sidebar-tuner/releases/tag/v0.5.15>; the asset can also be downloaded manually for archival.
+- Set to stable `0.5.16` (does not follow `main`). GitHub addresses and direct `.tgz` links bypass npm registries, so this machine must reach GitHub directly or through a configured proxy.
+- Release page: <https://github.com/tangolee/dsh-sidebar-tuner/releases/tag/v0.5.16>; the asset can also be downloaded manually for archival.
 
 ### Option 2: Local directory / offline install
 
-Download and extract `dsh-sidebar-tuner-0.5.15.tgz` (an npm tarball extracts to a `package` directory), then enter that directory's absolute path in Plugin Manager, for example:
+Download and extract `dsh-sidebar-tuner-0.5.16.tgz` (an npm tarball extracts to a `package` directory), then enter that directory's absolute path in Plugin Manager, for example:
 
 ```text
 D:\plugins\sidebar-tuner\package
@@ -234,15 +234,15 @@ Installs from the repository and follows the latest commit on the default branch
 
 ### Option 4: npm package name
 
-Now that `0.5.15` is published to npm, install the stable release by package name in Plugin Manager:
+Install the npm-published `0.5.16` by package name in Plugin Manager:
 
 ```text
-dsh-sidebar-tuner@0.5.15
+dsh-sidebar-tuner@0.5.16
 ```
 
-When a newer stable version is published (e.g. `0.5.16`), the native manager reads available versions from the configured npm registry and offers an update on the detail page. If `0.5.15` is not yet visible in the manager, use Option 1 or 2 (GitHub Release or local directory).
+When a newer stable version is published, the native manager reads available versions from the configured npm registry and offers an update on the detail page. If `0.5.16` is not yet visible in the manager, use Option 1 or 2 (GitHub Release or local directory).
 
-> Prereleases (such as `0.5.0-alpha.10`) are hidden behind “Show prerelease versions” in the native version list; stable `0.5.15` needs no checkbox.
+> Prereleases (such as `0.5.0-alpha.10`) are hidden behind “Show prerelease versions” in the native version list; stable `0.5.16` needs no checkbox.
 
 ### Requirements
 
@@ -252,7 +252,7 @@ When a newer stable version is published (e.g. `0.5.16`), the native manager rea
 ## Upgrading from 0.4.x
 
 1. Uninstall the enabled 0.4.x plugin and restart DSH.
-2. Install `0.5.15`. If the old folder still has `override.json`, first launch read-only maps `listScale`, `railWidth→Compact/Comfortable/Wide`, `foldedGap→icon spacing`, `terminalLigatures` and restored body-typography fields. The old icon rowHeight is not mapped to the new session-tree rowHeight; retired fields are dropped and existing 0.5 state is never overwritten.
+2. Install `0.5.16`. If the old folder still has `override.json`, first launch read-only maps `listScale`, `railWidth→Compact/Comfortable/Wide`, `foldedGap→icon spacing`, `terminalLigatures` and restored body-typography fields. The old icon rowHeight is not mapped to the new session-tree rowHeight; retired fields are dropped and existing 0.5 state is never overwritten.
 3. The five-page custom panel is gone: use DSH **native Settings → sidebar-tuner**. State stays in local storage; `override.json` and `live.css` are no longer written.
 4. Font family/size now belong to native DSH font settings; the old sidebar font family and terminal tracking are no longer offered.
 

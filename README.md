@@ -6,7 +6,7 @@
 
 ![dsh-sidebar-tuner：图标列、会话树、底部操作区与正文排版](https://raw.githubusercontent.com/tangolee/dsh-sidebar-tuner/main/assets/screenshots/0.5.14/hero-1280x640.png)
 
-**当前版本：`0.5.15` 正式版**
+**当前版本：`0.5.16` 正式版**
 
 ## 界面预览
 
@@ -203,18 +203,18 @@ DSH 插件管理页 → 添加插件 →「包名或地址」支持填写 **npm 
 
 ### 方式一：GitHub Release 压缩包直链（当前立即可用，推荐）
 
-把 v0.5.15 附件的直链粘贴到插件管理页：
+把 v0.5.16 附件的直链粘贴到插件管理页：
 
 ```text
-https://github.com/tangolee/dsh-sidebar-tuner/releases/download/v0.5.15/dsh-sidebar-tuner-0.5.15.tgz
+https://github.com/tangolee/dsh-sidebar-tuner/releases/download/v0.5.16/dsh-sidebar-tuner-0.5.16.tgz
 ```
 
-- 指定 `0.5.15` 正式版，不随 `main` 变化；GitHub 地址和 `.tgz` 直链不经过 npm 安装源，需要本机能直接访问 GitHub 或已配置代理。
-- 发布页：<https://github.com/tangolee/dsh-sidebar-tuner/releases/tag/v0.5.15>；附件也可手动下载留档。
+- 指定 `0.5.16` 正式版，不随 `main` 变化；GitHub 地址和 `.tgz` 直链不经过 npm 安装源，需要本机能直接访问 GitHub 或已配置代理。
+- 发布页：<https://github.com/tangolee/dsh-sidebar-tuner/releases/tag/v0.5.16>；附件也可手动下载留档。
 
 ### 方式二：本地目录 / 离线安装
 
-下载 `dsh-sidebar-tuner-0.5.15.tgz` 并解压（npm 压缩包解压后得到 `package` 目录），在插件管理页填写该目录的绝对路径，例如：
+下载 `dsh-sidebar-tuner-0.5.16.tgz` 并解压（npm 压缩包解压后得到 `package` 目录），在插件管理页填写该目录的绝对路径，例如：
 
 ```text
 D:\plugins\sidebar-tuner\package
@@ -232,15 +232,15 @@ https://github.com/tangolee/dsh-sidebar-tuner
 
 ### 方式四：npm 包名
 
-在 npm 上已发布 `0.5.15` 后，可在插件管理页按包名安装正式版：
+已发布到 npm 的 `0.5.16` 可在插件管理页按包名安装：
 
 ```text
-dsh-sidebar-tuner@0.5.15
+dsh-sidebar-tuner@0.5.16
 ```
 
-后续发布更高的正式版本（如 `0.5.16`）时，原生插件管理页会从配置的 npm 安装源读取版本信息并显示可更新版本；在详情页更新即可。若管理页暂时搜不到 `0.5.15`，请使用方式一/二（GitHub Release 或本地目录）。
+后续发布更高的正式版本时，原生插件管理页会从配置的 npm 安装源读取版本信息并显示可更新版本；在详情页更新即可。若管理页暂时搜不到 `0.5.16`，请使用方式一/二（GitHub Release 或本地目录）。
 
-> 预发布版本（如 `0.5.0-alpha.10`）在原生版本列表中默认归入「显示预发布版本」，正式版 `0.5.15` 不需要勾选。
+> 预发布版本（如 `0.5.0-alpha.10`）在原生版本列表中默认归入「显示预发布版本」，正式版 `0.5.16` 不需要勾选。
 
 ### 环境要求
 
@@ -250,7 +250,7 @@ dsh-sidebar-tuner@0.5.15
 ## 从旧版 0.4.x 升级
 
 1. 先卸载仍启用的 0.4.x 插件并重启 DSH，避免同时加载。
-2. 安装 `0.5.15`；若旧目录仍有 `override.json`，首次启动会只读映射 `listScale`、`railWidth→紧凑/舒适/宽松`、`foldedGap→图标间距`、`terminalLigatures` 及已恢复的正文排版字段。旧图标行高不映射到新会话树行高；退役字段丢弃，已有新状态不会被覆盖。
+2. 安装 `0.5.16`；若旧目录仍有 `override.json`，首次启动会只读映射 `listScale`、`railWidth→紧凑/舒适/宽松`、`foldedGap→图标间距`、`terminalLigatures` 及已恢复的正文排版字段。旧图标行高不映射到新会话树行高；退役字段丢弃，已有新状态不会被覆盖。
 3. 旧版五页自绘面板已移除：现在使用 DSH **原生设置 → sidebar-tuner**，改动保存到本机 state，不再写 `override.json` 或注入 `live.css`。
 4. 字体族与字号改用 DSH 原生字体设置；旧版侧栏字体族、终端字距等不再提供。
 
